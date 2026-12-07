@@ -30,6 +30,7 @@ final class AppServiceRegistry {
     let ttsPreviewPlayer: TTSPreviewPlayer
     let whisperService: WhisperService
     let parakeetService: ParakeetService
+    let parakeetUltraService: ParakeetService
     let activeProviderRouter: SwitchableDictationProvider
     let ttsManager: TTSManager
     let pocketTTSModelManager: PocketTTSModelManager
@@ -528,6 +529,7 @@ final class AppServiceRegistry {
         self.ttsPreviewPlayer = ttsPreviewPlayer
         self.whisperService = whisperService
         self.parakeetService = parakeetService
+        self.parakeetUltraService = parakeetUltraService
         self.activeProviderRouter = activeProviderRouter
         self.ttsManager = ttsManager
         self.pocketTTSModelManager = pocketTTSModelManager
