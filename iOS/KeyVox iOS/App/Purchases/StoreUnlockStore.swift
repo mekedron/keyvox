@@ -8,10 +8,26 @@ struct StoreUnlockProduct: Equatable {
 }
 
 protocol StoreUnlockStore {
+    /// Whether every product counts as unlocked without asking the App Store. The personal fork
+    /// installs builds outside the App Store, so it unlocks Vibes and Speak this way.
+    var unlocksEverything: Bool { get }
     func loadUnlockProduct(productID: String) async throws -> StoreUnlockProduct?
     func isUnlocked(productID: String) async throws -> Bool
     func purchase(productID: String) async throws -> Bool
     func restore(productID: String) async throws -> Bool
+}
+
+extension StoreUnlockStore {
+    var unlocksEverything: Bool { false }
+}
+
+/// The store the personal fork uses: every feature is unlocked and nothing is sold.
+struct PersonalUnlockStore: StoreUnlockStore {
+    var unlocksEverything: Bool { true }
+    func loadUnlockProduct(productID: String) async throws -> StoreUnlockProduct? { nil }
+    func isUnlocked(productID: String) async throws -> Bool { true }
+    func purchase(productID: String) async throws -> Bool { true }
+    func restore(productID: String) async throws -> Bool { true }
 }
 
 struct AppStoreUnlockStore: StoreUnlockStore {

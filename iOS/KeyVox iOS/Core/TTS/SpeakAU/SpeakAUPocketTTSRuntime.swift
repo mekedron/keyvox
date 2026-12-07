@@ -10,7 +10,7 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
 
     private let client: any SpeakAUConnection
     private let assetRootPath: String
-    private let workQueue = DispatchQueue(label: "com.cueit.keyvox.speak-au-runtime", attributes: .concurrent)
+    private let workQueue = DispatchQueue(label: "com.mekedron.keyvox.speak-au-runtime", attributes: .concurrent)
 
     init(assetLayout: KeyVoxTTSAssetLayout, client: any SpeakAUConnection = SpeakAUClient()) {
         self.client = client

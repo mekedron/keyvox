@@ -74,6 +74,10 @@ struct InstalledDictationModelLocator {
         resolvedInstallRootURL(for: .parakeetTdtV3)
     }
 
+    func resolvedParakeetUltraModelDirectoryURL() -> URL? {
+        resolvedInstallRootURL(for: .parakeetUltra)
+    }
+
     func resolvedInstallRootURL(for modelID: DictationModelID) -> URL? {
         if modelID == .whisperBase {
             migrateLegacyWhisperInstallIfNeeded()

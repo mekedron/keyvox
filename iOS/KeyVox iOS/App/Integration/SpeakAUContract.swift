@@ -5,7 +5,7 @@ import Foundation
 /// synthesis. The component codes repeat the ones in the extension's Info.plist, which cannot
 /// read code.
 nonisolated enum SpeakAUContract {
-    static let messageChannelName = "com.cueit.keyvox.speak-au"
+    static let messageChannelName = "com.mekedron.keyvox.speak-au"
 
     /// How long a `prepare` or `poll` waits in the extension for something to report before it
     /// answers with nothing new.

@@ -4,7 +4,7 @@ import Foundation
 /// The message contract between the keyboard and the Transcription AU extension it hosts.
 /// The component codes repeat the ones in the extension's Info.plist, which cannot read code.
 nonisolated enum TranscriptionAUContract {
-    static let messageChannelName = "com.cueit.keyvox.transcription-au"
+    static let messageChannelName = "com.mekedron.keyvox.transcription-au"
 
     static var componentDescription: AudioComponentDescription {
         AudioComponentDescription(

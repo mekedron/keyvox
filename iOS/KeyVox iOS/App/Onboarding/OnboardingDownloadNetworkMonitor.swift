@@ -11,7 +11,7 @@ final class OnboardingDownloadNetworkMonitor: ObservableObject {
 
     convenience init(
         pathMonitor: NWPathMonitor = NWPathMonitor(),
-        queue: DispatchQueue = DispatchQueue(label: "com.cueit.keyvox.ios.onboarding-network-monitor")
+        queue: DispatchQueue = DispatchQueue(label: "com.mekedron.keyvox.ios.onboarding-network-monitor")
     ) {
         self.init { update in
             pathMonitor.pathUpdateHandler = { path in

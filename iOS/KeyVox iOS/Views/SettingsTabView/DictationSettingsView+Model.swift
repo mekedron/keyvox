@@ -341,6 +341,8 @@ extension DictationSettingsView {
             return ApproximateDownloadSize.whisperBase
         case .parakeetTdtV3:
             return ApproximateDownloadSize.parakeet
+        case .parakeetUltra:
+            return ApproximateDownloadSize.parakeetUltra
         }
     }
 
@@ -350,6 +352,8 @@ extension DictationSettingsView {
             return String(localized: "Accurate and lightweight.", comment: "Short description of the Whisper Base dictation model on its row in dictation settings.")
         case .parakeetTdtV3:
             return String(localized: "Lightning fast, heavier footprint.", comment: "Short description of the Parakeet dictation model on its row in dictation settings: very fast, but uses more storage and memory.")
+        case .parakeetUltra:
+            return String(localized: "Most accurate, largest download.", comment: "Short description of the Parakeet Ultra dictation model on its row in dictation settings.")
         }
     }
 
@@ -373,7 +377,7 @@ extension DictationSettingsView {
         let language: DictationLanguage = switch settingsStore.activeDictationProvider {
         case .whisper:
             settingsStore.whisperDictationLanguage
-        case .parakeet:
+        case .parakeet, .parakeetUltra:
             .automatic
         }
 
@@ -384,7 +388,7 @@ extension DictationSettingsView {
         switch settingsStore.activeDictationProvider {
         case .whisper:
             return String(localized: "Choose the language KeyVox uses for dictation.", comment: "Description under the dictation Language setting when Whisper is the active model. KeyVox is a brand name and stays in English.")
-        case .parakeet:
+        case .parakeet, .parakeetUltra:
             return String(localized: "Parakeet automatically detects the language used for dictation. Visit the FAQ in the Need Help? card to see its supported languages.", comment: "Description under the dictation Language setting when Parakeet is the active model. Parakeet is a brand name and stays in English. Need Help? is the title of a card in Settings; translate it the same way as that card's title.")
         }
     }

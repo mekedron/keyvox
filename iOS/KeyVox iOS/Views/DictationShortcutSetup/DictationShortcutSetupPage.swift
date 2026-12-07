@@ -9,11 +9,21 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
     case actionButtonShortcutSelection
     case actionButtonDemoPaste
     case actionButtonDemoHandoff
+    case backTap
 
-    /// The pages shown on a device. A device without an Action Button skips those pages, and its
-    /// setup ends once the shortcut is added.
-    static func available(hasActionButton: Bool) -> [Self] {
-        hasActionButton ? allCases : allCases.filter { $0.isActionButtonPage == false }
+    /// The pages shown on a device. A device without an Action Button skips those pages; an
+    /// iPhone without one is taught Back Tap instead, and an iPad's setup ends once the shortcut
+    /// is added.
+    static func available(
+        hasActionButton: Bool,
+        hasBackTap: Bool = AppActionButtonPresence.hasBackTap(isPad: AppDevice.isPad)
+    ) -> [Self] {
+        if hasActionButton {
+            return allCases.filter { $0 != .backTap }
+        }
+        return allCases.filter { page in
+            page.isActionButtonPage == false && (page != .backTap || hasBackTap)
+        }
     }
 
     /// The last page shown on a device.
@@ -25,7 +35,7 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
     /// Whether this page teaches the Action Button.
     var isActionButtonPage: Bool {
         switch self {
-        case .shortcutIntro, .addShortcut:
+        case .shortcutIntro, .addShortcut, .backTap:
             false
         case .actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption,
              .actionButtonShortcutSelection, .actionButtonDemoPaste, .actionButtonDemoHandoff:
@@ -61,7 +71,7 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
 
     var videoAccessibilityLabel: String? {
         switch self {
-        case .shortcutIntro:
+        case .shortcutIntro, .backTap:
             nil
         case .addShortcut:
             String(localized: "Tap the button below to add the KeyVox shortcut.", comment: "VoiceOver label for the dictation shortcut setup video on the Add Shortcut page. KeyVox is a brand name and stays in English.")
@@ -82,6 +92,8 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
 
     var videoAsset: DictationShortcutSetupVideoAsset? {
         switch self {
+        case .backTap:
+            nil
         case .shortcutIntro:
             DictationShortcutSetupVideoAsset(
                 name: "ShortcutHero",

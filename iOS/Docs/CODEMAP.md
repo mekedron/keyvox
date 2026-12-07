@@ -1709,7 +1709,7 @@ Packages/
 - `KeyVox iOS/Core/ModelDownloader/InstalledDictationModelLocator.swift`
   - Rooted install/staging locator plus legacy Whisper migration and lightweight installed-model resolution helpers for Whisper and Parakeet.
 - `KeyVox iOS/Core/ModelDownloader/ModelBackgroundDownloadCoordinator.swift`
-  - Dictation-specific owner of the reusable foreground/background transport and the existing `com.cueit.keyvox.model-download.background-session` namespace.
+  - Dictation-specific owner of the reusable foreground/background transport and the existing `com.mekedron.keyvox.model-download.background-session` namespace.
   - Reconciles the persisted Dictation job with both sessions, prepares staged artifact downloads, and limits cancellation and recovery to the active Dictation job.
 - `KeyVox iOS/Core/ModelDownloader/ModelBackgroundDownloadCoordinator+Transport.swift`
   - Recreates every unfinished Dictation artifact in the destination session during foreground/background handoff.
@@ -1748,7 +1748,7 @@ Packages/
 - `KeyVox iOS/Core/LocalRewriteModel/LocalRewriteBackgroundDownloadJobStore.swift`
   - Atomic JSON persistence seam for the active Vibes job at `Models/rewrite/background-download-job.json`.
 - `KeyVox iOS/Core/LocalRewriteModel/LocalRewriteBackgroundDownloadCoordinator.swift`
-  - Vibes-specific owner of the reusable foreground/background transport and the unique `com.cueit.keyvox.vibes-download.background-session` namespace.
+  - Vibes-specific owner of the reusable foreground/background transport and the unique `com.mekedron.keyvox.vibes-download.background-session` namespace.
   - Reconciles persisted state with both sessions, prevents progress regression across handoffs, and limits cancellation and recovery to the active Vibes job.
 - `KeyVox iOS/Core/LocalRewriteModel/LocalRewriteBackgroundDownloadCoordinator+Transport.swift`
   - Recreates the active Vibes transfer in the destination session during a foreground/background handoff.

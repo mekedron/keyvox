@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum SharedPaths {
-    static let appGroupID = "group.com.cueit.keyvox"
+    static let appGroupID = "group.com.mekedron.keyvox"
 
     static func appGroupUserDefaults() -> UserDefaults? {
         UserDefaults(suiteName: appGroupID)

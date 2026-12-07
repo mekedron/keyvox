@@ -20,7 +20,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     private static let instantiationTimeout: TimeInterval = 10
     private static let outcomePollInterval: TimeInterval = 0.05
 
-    private let queue = DispatchQueue(label: "com.cueit.keyvox.keyboard.dictation-audio-unit")
+    private let queue = DispatchQueue(label: "com.mekedron.keyvox.keyboard.dictation-audio-unit")
     // Both are used only on `queue`.
     private var audioUnit: AVAudioUnit?
     private var messageChannel: (any AUMessageChannel)?

@@ -4,11 +4,13 @@ import Foundation
 enum ApproximateDownloadSize {
     static let whisperBaseBytes: Int64 = 190_000_000
     static let parakeetBytes: Int64 = 335_000_000
+    static let parakeetUltraBytes: Int64 = 631_000_000
     static let vibesAIBytes: Int64 = 491_000_000
     static let speakEngineBytes: Int64 = 642_000_000
 
     static var whisperBase: String { text(for: whisperBaseBytes) }
     static var parakeet: String { text(for: parakeetBytes) }
+    static var parakeetUltra: String { text(for: parakeetUltraBytes) }
     static var vibesAI: String { text(for: vibesAIBytes) }
     static var speakEngine: String { text(for: speakEngineBytes) }
 

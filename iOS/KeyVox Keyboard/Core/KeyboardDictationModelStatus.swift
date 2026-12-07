@@ -10,6 +10,7 @@ enum KeyboardDictationModelStatus {
     private enum Provider: String {
         case whisper
         case parakeet
+        case parakeetUltra
 
         var displayName: String {
             switch self {
@@ -17,6 +18,8 @@ enum KeyboardDictationModelStatus {
                 return "Whisper"
             case .parakeet:
                 return "Parakeet"
+            case .parakeetUltra:
+                return "Parakeet Ultra"
             }
         }
     }
@@ -67,6 +70,8 @@ enum KeyboardDictationModelStatus {
             return whisperState(in: modelsDirectory, fileManager: fileManager)
         case .parakeet:
             return parakeetState(in: modelsDirectory, fileManager: fileManager)
+        case .parakeetUltra:
+            return parakeetState(in: modelsDirectory, fileManager: fileManager, directoryName: "parakeet-ultra")
         }
     }
 
@@ -97,8 +102,12 @@ enum KeyboardDictationModelStatus {
         return .ready
     }
 
-    private static func parakeetState(in modelsDirectory: URL, fileManager: FileManager) -> ModelState {
-        let rootURL = modelsDirectory.appendingPathComponent("parakeet", isDirectory: true)
+    private static func parakeetState(
+        in modelsDirectory: URL,
+        fileManager: FileManager,
+        directoryName: String = "parakeet"
+    ) -> ModelState {
+        let rootURL = modelsDirectory.appendingPathComponent(directoryName, isDirectory: true)
         let manifestURL = rootURL.appendingPathComponent("install-manifest.json", isDirectory: false)
         let configURL = rootURL.appendingPathComponent("config.json", isDirectory: false)
         let vocabURL = rootURL.appendingPathComponent("parakeet_vocab.json", isDirectory: false)
@@ -125,8 +134,11 @@ enum KeyboardDictationModelStatus {
         let hasBaseArtifacts = fileManager.fileExists(atPath: manifestURL.path)
             && fileManager.fileExists(atPath: configURL.path)
             && fileManager.fileExists(atPath: vocabURL.path)
-        let hasCurrentArtifacts = fileManager.fileExists(atPath: currentEncoderURL.path)
-            && fileManager.fileExists(atPath: currentJointURL.path)
+        // Parakeet Ultra keeps v3's joint with an int8 encoder named `Encoder.mlmodelc`.
+        let hasCurrentArtifacts = (
+            fileManager.fileExists(atPath: currentEncoderURL.path)
+                || fileManager.fileExists(atPath: legacyEncoderURL.path)
+        ) && fileManager.fileExists(atPath: currentJointURL.path)
         let hasLegacyArtifacts = fileManager.fileExists(atPath: legacyEncoderURL.path)
             && (
                 fileManager.fileExists(atPath: legacyJointURL.path)

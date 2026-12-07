@@ -5,7 +5,7 @@ extension ModelManager {
         switch modelID {
         case .parakeetTdtV3:
             return requiresCurrentParakeetArtifacts()
-        case .whisperBase:
+        case .whisperBase, .parakeetUltra:
             return false
         }
     }

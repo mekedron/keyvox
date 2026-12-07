@@ -13,7 +13,7 @@ enum SessionDisableTiming: String, CaseIterable, Identifiable {
     case oneHour
     case never
 
-    nonisolated static let `default`: SessionDisableTiming = .fifteenMinutes
+    nonisolated static let `default`: SessionDisableTiming = .immediately
 
     var id: String { rawValue }
 
@@ -116,8 +116,14 @@ final class AppSettingsStore: ObservableObject {
     enum ActiveDictationProvider: String, CaseIterable, Identifiable {
         case whisper
         case parakeet
+        case parakeetUltra
 
         var id: String { rawValue }
+
+        /// Whether the provider runs a Parakeet model, which detects the spoken language itself.
+        var isParakeet: Bool {
+            self != .whisper
+        }
 
         var displayName: String {
             switch self {
@@ -125,6 +131,8 @@ final class AppSettingsStore: ObservableObject {
                 return "Whisper Base"
             case .parakeet:
                 return "Parakeet v3"
+            case .parakeetUltra:
+                return "Parakeet Ultra"
             }
         }
 
@@ -134,6 +142,8 @@ final class AppSettingsStore: ObservableObject {
                 return .whisperBase
             case .parakeet:
                 return .parakeetTdtV3
+            case .parakeetUltra:
+                return .parakeetUltra
             }
         }
 
@@ -141,7 +151,7 @@ final class AppSettingsStore: ObservableObject {
             switch self {
             case .whisper:
                 return String(localized: "Whisper model not found.", comment: "Dictation error message when the selected model is missing. Whisper is a brand name and stays in English.")
-            case .parakeet:
+            case .parakeet, .parakeetUltra:
                 return String(localized: "Parakeet model not found.", comment: "Dictation error message when the selected model is missing. Parakeet is a brand name and stays in English.")
             }
         }
@@ -150,7 +160,7 @@ final class AppSettingsStore: ObservableObject {
             switch self {
             case .whisper:
                 return .whisper
-            case .parakeet:
+            case .parakeet, .parakeetUltra:
                 return .parakeet
             }
         }

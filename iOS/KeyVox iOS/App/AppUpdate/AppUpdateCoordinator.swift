@@ -35,6 +35,11 @@ final class AppUpdateCoordinator: ObservableObject {
     }
 
     func handleAppDidBecomeActive() {
+        // The personal fork is installed outside the App Store, so the App Store's release of
+        // KeyVox is never an update for it.
+        clearCachedDecision()
+        activePrompt = nil
+        return
         restoreCachedPromptIfNeeded()
 
         guard refreshTask == nil else { return }

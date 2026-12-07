@@ -16,7 +16,9 @@ struct DictationShortcutSetupPageView: View {
     }
 
     var body: some View {
-        if let videoAsset = page.videoAsset {
+        if page == .backTap {
+            BackTapSetupPageView()
+        } else if let videoAsset = page.videoAsset {
             if page == .shortcutIntro {
                 ShortcutIntroView(
                     purpose: .dictation,

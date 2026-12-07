@@ -5,6 +5,7 @@ import KeyVoxCore
 enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
     case whisperBase = "whisper-base"
     case parakeetTdtV3 = "parakeet-tdt-v3"
+    case parakeetUltra = "parakeet-ultra"
 
     nonisolated var id: String { rawValue }
 
@@ -14,6 +15,8 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
             return "whisper"
         case .parakeetTdtV3:
             return "parakeet"
+        case .parakeetUltra:
+            return "parakeet-ultra"
         }
     }
 
@@ -23,6 +26,8 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
             return "Whisper"
         case .parakeetTdtV3:
             return "Parakeet"
+        case .parakeetUltra:
+            return "Parakeet Ultra"
         }
     }
 
@@ -32,6 +37,8 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
             return .whisper
         case .parakeetTdtV3:
             return .parakeet
+        case .parakeetUltra:
+            return .parakeetUltra
         }
     }
 }
@@ -59,6 +66,10 @@ struct DictationModelDescriptor: Equatable, Sendable {
 enum DictationModelCatalog {
     nonisolated static let manifestFilename = "install-manifest.json"
     nonisolated private static let parakeetRevision = "aed02740059203c4a87495924f685de3722ae9ce"
+    nonisolated private static let parakeetRepository = "FluidInference/parakeet-tdt-0.6b-v3-coreml"
+    /// moondream's post-training of Parakeet TDT v3, converted to Core ML with v3's file contract.
+    nonisolated private static let parakeetUltraRevision = "95eaa59a39d4394f047a4dc5cce480388a60d1b6"
+    nonisolated private static let parakeetUltraRepository = "FluidInference/parakeet-ultra-coreml"
 
     nonisolated private static let whisperCoreMLZipURL = URL(
         string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/\(WhisperBaseModelArtifact.revision)/ggml-base-encoder.mlmodelc.zip"
@@ -97,7 +108,53 @@ enum DictationModelCatalog {
                 artifacts: parakeetArtifacts,
                 requiredDownloadBytes: 360_000_000
             )
+        case .parakeetUltra:
+            return DictationModelDescriptor(
+                id: .parakeetUltra,
+                displayName: "Parakeet Ultra",
+                installLayout: .subdirectory("parakeet-ultra"),
+                artifacts: parakeetUltraArtifacts,
+                requiredDownloadBytes: 680_000_000
+            )
         }
+    }
+
+    nonisolated private static var parakeetUltraArtifacts: [DictationModelArtifact] {
+        [
+            ultraArtifact("config.json", "965c69bf500c7be18958df6438dc1ba897721690ae412937ca7c91e28cec1870", 1),
+            ultraArtifact("parakeet_vocab.json", "7ec60e05f1b24480736ec0eed40900f4626bce1fa9a60fd700ec7e2a59198735", 1),
+            ultraArtifact("Preprocessor.mlmodelc/analytics/coremldata.bin", "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d", 1),
+            ultraArtifact("Preprocessor.mlmodelc/coremldata.bin", "dbde3f2300842c1fd51ef3ff948a0bcffe65ffd2dca10707f2509f32c1d65b1d", 1),
+            ultraArtifact("Preprocessor.mlmodelc/metadata.json", "2a98699e22d279dd37fa1d238aeb1c6db1df0d6fad687775324157689d8f3acf", 1),
+            ultraArtifact("Preprocessor.mlmodelc/model.mil", "4b8518a956450fec57f06c2a21bdffc26973f7f1fa6842fb38fe917f896b6b93", 1),
+            ultraArtifact("Preprocessor.mlmodelc/weights/weight.bin", "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea", 491_072),
+            ultraArtifact("Encoder.mlmodelc/analytics/coremldata.bin", "d87101d824d6723cf95304da33755c3c60e762663b9ef2b0c4bd0aa166a09a0d", 1),
+            ultraArtifact("Encoder.mlmodelc/coremldata.bin", "397a84a4062f563cbc5f56077c674f09a61d85be5090f61d2f1932afb92ac0fe", 1),
+            ultraArtifact("Encoder.mlmodelc/model.mil", "f5d601568a4171d99a314c0fe3f6bc67715da2623732a3fb566e050ea83e5848", 1),
+            ultraArtifact("Encoder.mlmodelc/weights/weight.bin", "315ba01f33cadbf601d43ac7f5c86208b7aa75fdaa34705c9869d5abe3521c9b", 594_211_328),
+            ultraArtifact("Decoder.mlmodelc/analytics/coremldata.bin", "fe92b6cfaa012abd5248c0bc877832f19807015abffc60d87b8ccc8ccb48b3b5", 1),
+            ultraArtifact("Decoder.mlmodelc/coremldata.bin", "3b06e66768f0df7e21795f50e2b29300e33eeb1a2579dc42c695279c2d308497", 1),
+            ultraArtifact("Decoder.mlmodelc/model.mil", "956f600207f88396017ca5c96cfa3acd5bfee60835a5b44b762e033a8fb28955", 1),
+            ultraArtifact("Decoder.mlmodelc/weights/weight.bin", "02a0d219f281b9665bc10c8768649403b2eebbbf4b44c627041d948e0de11bb4", 23_604_992),
+            ultraArtifact("JointDecisionv3.mlmodelc/analytics/coremldata.bin", "68d38ca646aebafa7a9329e2efda50f5767c49e89fdb5f77f212072bb66f97c4", 1),
+            ultraArtifact("JointDecisionv3.mlmodelc/coremldata.bin", "5e3af5a4ce686f6c237cadbd9284e10d333bc0e1546633cd0e430e6194044bc4", 1),
+            ultraArtifact("JointDecisionv3.mlmodelc/model.mil", "791b3c3cf3eb2079c84623fc880f6bba008d1366e5f8b03e9a8ed8bd4d7194a0", 1),
+            ultraArtifact("JointDecisionv3.mlmodelc/weights/weight.bin", "3f310b85b82341c53ec383025ab094a4e462ee1c592e1ad7c6bfe39cff66ca25", 12_642_764),
+        ]
+    }
+
+    nonisolated private static func ultraArtifact(
+        _ relativePath: String,
+        _ sha256: String,
+        _ progressTotalBytes: Int64
+    ) -> DictationModelArtifact {
+        artifact(
+            relativePath,
+            sha256,
+            progressTotalBytes,
+            repository: parakeetUltraRepository,
+            revision: parakeetUltraRevision
+        )
     }
 
     nonisolated private static var parakeetArtifacts: [DictationModelArtifact] {
@@ -150,9 +207,11 @@ enum DictationModelCatalog {
     nonisolated private static func artifact(
         _ relativePath: String,
         _ sha256: String,
-        _ progressTotalBytes: Int64
+        _ progressTotalBytes: Int64,
+        repository: String = parakeetRepository,
+        revision: String = parakeetRevision
     ) -> DictationModelArtifact {
-        var url = URL(string: "https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml/resolve/\(parakeetRevision)")!
+        var url = URL(string: "https://huggingface.co/\(repository)/resolve/\(revision)")!
         for component in relativePath.split(separator: "/") {
             url.appendPathComponent(String(component), isDirectory: false)
         }

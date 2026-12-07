@@ -31,6 +31,8 @@ enum PendingDownloadConfirmation: Identifiable, Equatable {
                 return String(localized: "Download Whisper Base?", comment: "Title of the confirmation shown before downloading a dictation model. Whisper Base is a brand name and stays in English.")
             case .parakeetTdtV3:
                 return String(localized: "Download Parakeet v3?", comment: "Title of the confirmation shown before downloading a dictation model. Parakeet v3 is a brand name and stays in English.")
+            case .parakeetUltra:
+                return String(localized: "Download Parakeet Ultra?", comment: "Title of the confirmation shown before downloading a dictation model. Parakeet Ultra is a brand name and stays in English.")
             }
         case .keyVoxVibesAI:
             return String(localized: "Download KeyVox Vibes AI?", comment: "Title of the confirmation shown before downloading the Vibes AI model. KeyVox Vibes AI is a brand name and stays in English.")
@@ -49,6 +51,8 @@ enum PendingDownloadConfirmation: Identifiable, Equatable {
             switch modelID {
             case .whisperBase:
                 return String(localized: "Download the Whisper Base dictation model (\(ApproximateDownloadSize.whisperBase)) before using local dictation on this device?", comment: "Message in the confirmation shown before downloading a dictation model. Whisper Base is a brand name and stays in English. The value in parentheses is the approximate download size.")
+            case .parakeetUltra:
+                return String(localized: "Download the Parakeet Ultra dictation model (\(ApproximateDownloadSize.parakeetUltra)), a more accurate Parakeet for 25 European languages including Russian?", comment: "Message in the confirmation shown before downloading a dictation model. Parakeet Ultra is a brand name and stays in English. The value in parentheses is the approximate download size.")
             case .parakeetTdtV3:
                 return String(localized: "Download the Parakeet v3 dictation model (\(ApproximateDownloadSize.parakeet)) for faster on-device dictation on this device?", comment: "Message in the confirmation shown before downloading a dictation model. Parakeet v3 is a brand name and stays in English. The value in parentheses is the approximate download size.")
             }

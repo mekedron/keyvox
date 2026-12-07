@@ -151,6 +151,7 @@ final class AppServiceRegistry {
         )
         whisperService.updateLanguage(settingsStore.whisperDictationLanguage)
         let parakeetService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetModelDirectoryURL)
+        let parakeetUltraService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetUltraModelDirectoryURL)
         let activeProviderRouter = SwitchableDictationProvider(initialProvider: whisperService)
         let modelManager = ModelManager(
             fileManager: fileManager,
@@ -162,6 +163,8 @@ final class AppServiceRegistry {
                     return whisperService
                 case .parakeetTdtV3:
                     return parakeetService
+                case .parakeetUltra:
+                    return parakeetUltraService
                 }
             },
             backgroundDownloadCoordinator: backgroundDownloadCoordinator
@@ -447,7 +450,8 @@ final class AppServiceRegistry {
             platform: .iOS,
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
             defaults: settingsDefaults,
-            usesBundledManifest: runtimeFlags.useLocalPromotionManifest,
+            // The personal fork reads only the campaigns bundled with it, never upstream's live list.
+            usesBundledManifest: true,
             previewCampaignID: runtimeFlags.promotionPreviewCampaignID,
             screens: IOSPromotionScreen.names,
             facts: IOSPromotionFact.facts(from: settingsStore, hingePresence: hingePresence),
@@ -602,6 +606,8 @@ final class AppServiceRegistry {
             whisperService
         case .parakeet:
             parakeetService
+        case .parakeetUltra:
+            parakeetUltraService
         }
 
         // The model loads when a dictation starts and unloads when the session ends.

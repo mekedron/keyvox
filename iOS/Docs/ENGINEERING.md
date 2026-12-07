@@ -162,7 +162,7 @@ The share extension does **not** own:
 - KeyVox Vibes runs through the local Vibes model and LoRA adapter path, so it is supported on the app's iOS 18.6+ deployment target.
 - The containing app declares:
   - `UIBackgroundModes = ["audio"]`
-  - `BGTaskSchedulerPermittedIdentifiers = ["com.cueit.keyvox.model-download"]`
+  - `BGTaskSchedulerPermittedIdentifiers = ["com.mekedron.keyvox.model-download"]`
   - URL scheme `keyvoxios`
   - the `inter-app-audio` entitlement, which the app needs to find the Speak AU extension's Audio Unit
 - The keyboard extension declares:
@@ -179,9 +179,9 @@ The share extension does **not** own:
 - The share extension declares:
   - `NSExtensionPointIdentifier = com.apple.share-services`
 - Both the app and keyboard extension require the App Group entitlement:
-  - `group.com.cueit.keyvox`
+  - `group.com.mekedron.keyvox`
 - The share extension, the Transcription AU extension, and the Speak AU extension also require the App Group entitlement:
-  - `group.com.cueit.keyvox`
+  - `group.com.mekedron.keyvox`
 - The widget target also depends on the shared code/project wiring needed for ActivityKit and the shared App Group-backed session state.
 - The app, keyboard, Transcription AU extension, Speak AU extension, share, and widget targets each ship a `PrivacyInfo.xcprivacy` declaring no tracking and no collected data, with required-reason entries only for the APIs that target uses: UserDefaults in all six, file timestamps in the app and keyboard, disk space in the app, and system boot time in the keyboard. The app's privacy manifest is not a member of the unit test target.
 - Among the shipping targets, only the keyboard extension links `KeyVoxPredictiveKeyboard` and `KeyVoxEmoji`.
@@ -955,33 +955,33 @@ Current rules:
 
 ### Darwin Notification Names
 
-- `com.cueit.keyvox.startRecording`
-- `com.cueit.keyvox.stopRecording`
-- `com.cueit.keyvox.cancelRecording`
-- `com.cueit.keyvox.disableSession`
-- `com.cueit.keyvox.recordingStarted`
-- `com.cueit.keyvox.recordingStartFailed`
-- `com.cueit.keyvox.transcribingStarted`
-- `com.cueit.keyvox.transcriptionReady`
-- `com.cueit.keyvox.noSpeech`
-- `com.cueit.keyvox.startTTS`
-- `com.cueit.keyvox.stopTTS`
-- `com.cueit.keyvox.pauseTTS`
-- `com.cueit.keyvox.resumeTTS`
-- `com.cueit.keyvox.ttsPreparing`
-- `com.cueit.keyvox.ttsPlaying`
-- `com.cueit.keyvox.ttsPaused`
-- `com.cueit.keyvox.ttsResumed`
-- `com.cueit.keyvox.ttsFinished`
-- `com.cueit.keyvox.ttsStopped`
-- `com.cueit.keyvox.ttsFailed`
-- `com.cueit.keyvox.pendingURLRouteReady`
-- `com.cueit.keyvox.vibeSelectionChanged`
-- `com.cueit.keyvox.listFormattingChanged`
-- `com.cueit.keyvox.autoParagraphsChanged`
-- `com.cueit.keyvox.autoCapitalizationChanged`
-- `com.cueit.keyvox.autoCorrectionChanged`
-- `com.cueit.keyvox.styleRewriteRequested`
+- `com.mekedron.keyvox.startRecording`
+- `com.mekedron.keyvox.stopRecording`
+- `com.mekedron.keyvox.cancelRecording`
+- `com.mekedron.keyvox.disableSession`
+- `com.mekedron.keyvox.recordingStarted`
+- `com.mekedron.keyvox.recordingStartFailed`
+- `com.mekedron.keyvox.transcribingStarted`
+- `com.mekedron.keyvox.transcriptionReady`
+- `com.mekedron.keyvox.noSpeech`
+- `com.mekedron.keyvox.startTTS`
+- `com.mekedron.keyvox.stopTTS`
+- `com.mekedron.keyvox.pauseTTS`
+- `com.mekedron.keyvox.resumeTTS`
+- `com.mekedron.keyvox.ttsPreparing`
+- `com.mekedron.keyvox.ttsPlaying`
+- `com.mekedron.keyvox.ttsPaused`
+- `com.mekedron.keyvox.ttsResumed`
+- `com.mekedron.keyvox.ttsFinished`
+- `com.mekedron.keyvox.ttsStopped`
+- `com.mekedron.keyvox.ttsFailed`
+- `com.mekedron.keyvox.pendingURLRouteReady`
+- `com.mekedron.keyvox.vibeSelectionChanged`
+- `com.mekedron.keyvox.listFormattingChanged`
+- `com.mekedron.keyvox.autoParagraphsChanged`
+- `com.mekedron.keyvox.autoCapitalizationChanged`
+- `com.mekedron.keyvox.autoCorrectionChanged`
+- `com.mekedron.keyvox.styleRewriteRequested`
 
 ### Shared Recording States
 
@@ -1630,7 +1630,7 @@ Rules:
 - `LocalRewriteBackgroundDownloadJob` persists the fixed Vibes artifact identity, remote URL, expected byte count, transfer progress, task identity, error, and finalization state
 - the active job is stored as `Models/rewrite/background-download-job.json`
 - the installed model remains `Models/rewrite/qwen2-5-0-5b-instruct/`, and incomplete work remains under `Models/rewrite/.staging/qwen2-5-0-5b-instruct/`
-- Vibes owns a dedicated transport instance and background session named `com.cueit.keyvox.vibes-download.background-session`; it does not reuse or cancel Speak or Dictation tasks
+- Vibes owns a dedicated transport instance and background session named `com.mekedron.keyvox.vibes-download.background-session`; it does not reuse or cancel Speak or Dictation tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Vibes background session, and `.active` hands an unfinished transfer back to the foreground session
 - persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count
 - app activation serializes job reconciliation and restart so repeated active events cannot schedule duplicate tasks for the same persisted job
@@ -1654,7 +1654,7 @@ Rules:
 - each model download is tracked inside a single persisted job carrying a stable UUID, its `modelID`, per-artifact state, and a monotonic aggregate progress floor
 - the active job remains stored at `Models/model-download-job.json`; incomplete artifacts remain under `Models/.staging/<model-id>/`, and final Whisper and Parakeet locations are unchanged
 - every URLSession task uses the shared `jobID` plus artifact-relative-path descriptor so multi-artifact Dictation jobs can be reconciled independently
-- Dictation retains the existing `com.cueit.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
+- Dictation retains the existing `com.mekedron.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Dictation background session, and `.active` hands unfinished artifacts back to the foreground session before recovery continues
 - persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values
 - rediscovered foreground or background tasks are resumed on relaunch, not just relabeled
@@ -1893,7 +1893,7 @@ The keyboard consumes this artifact for long-press Vibes revert/restyle, paragra
 
 `KeyVoxVibesPurchaseController` is the containing-app owner for Vibes access.
 
-- the unlocked product identifier is `com.cueit.keyvox.vibes.unlocked`
+- the unlocked product identifier is `com.mekedron.keyvox.vibes.unlocked`
 - the product is a non-consumable unlock named `KeyVox Vibes Unlock`
 - the local trial starts only when the user taps `Try Now`
 - trial resets are handled by versioning the trial-start defaults key, not by clearing intro, interaction, unlock, model, or selected-Vibe defaults
