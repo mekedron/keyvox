@@ -1,8 +1,11 @@
 name: iOS
 
-# Personal fork CI/CD: every PR and push builds the iOS app and runs the package tests that the
-# fork's changes touch; every push to main (or a manual run) also archives a signed build and
-# uploads it to TestFlight (internal testing only), from where it installs on the iPhone.
+# Personal fork CI/CD, kept fast because it shares the owner's laptop:
+# - Pull requests run the iOS unit tests, plus the tests of only the packages the PR changes
+#   (KeyVoxPredictiveKeyboard's take 10+ minutes in Debug, so they never run needlessly).
+# - Pushes to main skip the tests (the PR already ran them) and go straight to archiving a signed
+#   build and uploading it to TestFlight (internal testing only). A manual run does both.
+# Quick looks on the phone don't wait for any of this: builds go on over USB.
 #
 # Runs on a self-hosted runner on the owner's Mac (labels self-hosted, macOS, ARM64, keyvox):
 # GitHub doesn't assign hosted macOS runners to this account. Pull requests from forks never run
@@ -26,16 +29,27 @@ env:
 
 jobs:
   test:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, macOS, ARM64, keyvox]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Package tests
+      - name: Package tests (only packages the change touches)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          swift test --package-path Packages/KeyVoxParakeet
-          swift test --package-path Packages/KeyVoxPredictiveKeyboard
+          for package in KeyVoxParakeet KeyVoxPredictiveKeyboard; do
+            if [ -n "$BASE_SHA" ] && git diff --quiet "$BASE_SHA" HEAD -- "Packages/$package"; then
+              echo "Skipping $package: unchanged"
+              continue
+            fi
+            swift test --package-path "Packages/$package"
+          done
 
       - name: iOS unit tests
         run: |
@@ -51,7 +65,6 @@ jobs:
 
   testflight:
     if: github.event_name != 'pull_request'
-    needs: test
     runs-on: [self-hosted, macOS, ARM64, keyvox]
     timeout-minutes: 90
     env:
