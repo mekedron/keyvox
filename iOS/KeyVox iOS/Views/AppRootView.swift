@@ -25,7 +25,6 @@ struct AppRootView: View {
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @EnvironmentObject private var appUpdateCoordinator: AppUpdateCoordinator
     @EnvironmentObject private var appReviewRequestCoordinator: AppReviewRequestCoordinator
-    @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
     @State private var previousDestination: RootDestination?
     @State private var onboardingOverlayState: RootOverlayState = .hidden
@@ -310,7 +309,7 @@ struct AppRootView: View {
                 currentVersion: appUpdateCoordinator.currentAppVersion?.rawValue
             ),
             requestReview: {
-                requestReview()
+                // The personal fork isn't on the App Store, so it never asks for a rating.
             }
         )
     }
