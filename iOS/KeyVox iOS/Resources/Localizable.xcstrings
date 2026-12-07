@@ -19667,7 +19667,7 @@
       "comment" : "Name of the Russian keyboard letter layout, as the system's Keyboard settings show it."
     },
     "Show Words While Speaking" : {
-      "comment" : "Keyboard settings toggle, shown when Dictation First is on, that shows the words being dictated under the microphone while the user speaks.",
+      "comment" : "Keyboard settings toggle, shown when Full-Screen Dictation is on, that shows the words being dictated on the dictation screen while the user speaks.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19736,76 +19736,6 @@
         }
       }
     },
-    "Dictation First" : {
-      "comment" : "Keyboard settings toggle that makes the keyboard open on a dictation screen with one big microphone, showing the letter keys only when needed.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diktat zuerst"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Primero dictado"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Primero dictado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dictée d’abord"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dictée d’abord"
-          }
-        }
-      }
-    },
-    "Open on one big microphone. The keyboard key, or selecting text, brings back the keys, and the microphone goes back to dictating." : {
-      "comment" : "Description under the Dictation First toggle in keyboard settings.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Öffnet mit einem großen Mikrofon. Die Tastaturtaste oder eine Textauswahl holt die Tasten zurück, das Mikrofon führt wieder zum Diktat."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se abre con un gran micrófono. La tecla de teclado o seleccionar texto muestra las teclas, y el micrófono vuelve al dictado."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se abre con un gran micrófono. La tecla de teclado o seleccionar texto muestra las teclas, y el micrófono vuelve al dictado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "S’ouvre sur un grand micro. La touche clavier ou une sélection de texte affiche les touches, et le micro revient à la dictée."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "S’ouvre sur un grand micro. La touche clavier ou une sélection de texte affiche les touches, et le micro revient à la dictée."
-          }
-        }
-      }
-    },
     "Type While Speaking" : {
       "comment" : "Keyboard settings toggle, shown when Show Words While Speaking is on, that types the words being dictated straight into the text field while the user speaks.",
       "localizations" : {
@@ -19841,37 +19771,177 @@
         }
       }
     },
-    "Type the words into the text as you speak. When you stop, they are replaced with the full transcription." : {
-      "comment" : "Description under the Type While Speaking toggle: the words typed while speaking are replaced by the final transcription when the user stops.",
+    "Full-Screen Dictation" : {
+      "comment" : "Keyboard settings toggle that makes the keyboard's microphone open a dictation screen over the whole keyboard and start recording at once.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tippt die Wörter beim Sprechen in den Text. Beim Beenden werden sie durch die vollständige Transkription ersetzt."
+            "value" : "Vollbild-Diktat"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Escribe las palabras en el texto mientras hablas. Al terminar, se sustituyen por la transcripción completa."
+            "value" : "Dictado a pantalla completa"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Escribe las palabras en el texto mientras hablas. Al terminar, se sustituyen por la transcripción completa."
+            "value" : "Dictado a pantalla completa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Saisit les mots dans le texte pendant que vous parlez. À la fin, ils sont remplacés par la transcription complète."
+            "value" : "Dictée plein écran"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Saisit les mots dans le texte pendant que vous parlez. À la fin, ils sont remplacés par la transcription complète."
+            "value" : "Dictée plein écran"
+          }
+        }
+      }
+    },
+    "The microphone covers the keyboard with a dictation screen and starts recording at once. When you finish, you're back where you were." : {
+      "comment" : "Description under the Full-Screen Dictation toggle in keyboard settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Mikrofon legt einen Diktatbildschirm über die Tastatur und startet sofort die Aufnahme. Danach bist du wieder dort, wo du warst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El micrófono cubre el teclado con una pantalla de dictado y empieza a grabar al instante. Al terminar, vuelves a donde estabas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El micrófono cubre el teclado con una pantalla de dictado y empieza a grabar al instante. Al terminar, vuelves a donde estabas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le micro couvre le clavier d’un écran de dictée et lance l’enregistrement aussitôt. À la fin, vous revenez là où vous étiez."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le micro couvre le clavier d’un écran de dictée et lance l’enregistrement aussitôt. À la fin, vous revenez là où vous étiez."
+          }
+        }
+      }
+    },
+    "Type the words into the text as you speak. When you stop, they are replaced with the full transcription. Moving the cursor stops dictation and keeps the words typed so far." : {
+      "comment" : "Description under the Type While Speaking toggle: the words typed while speaking are replaced by the final transcription when the user stops, and moving the cursor during dictation stops it, leaving the words already typed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippt die Wörter beim Sprechen in den Text. Beim Beenden werden sie durch die vollständige Transkription ersetzt. Wenn du den Cursor bewegst, endet das Diktat und die bisher getippten Wörter bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe las palabras en el texto mientras hablas. Al terminar, se sustituyen por la transcripción completa. Mover el cursor detiene el dictado y conserva las palabras ya escritas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe las palabras en el texto mientras hablas. Al terminar, se sustituyen por la transcripción completa. Mover el cursor detiene el dictado y conserva las palabras ya escritas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisit les mots dans le texte pendant que vous parlez. À la fin, ils sont remplacés par la transcription complète. Déplacer le curseur arrête la dictée et garde les mots déjà saisis."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisit les mots dans le texte pendant que vous parlez. À la fin, ils sont remplacés par la transcription complète. Déplacer le curseur arrête la dictée et garde les mots déjà saisis."
+          }
+        }
+      }
+    },
+    "Open on Dictation Screen" : {
+      "comment" : "Keyboard settings toggle, shown when Full-Screen Dictation is on, that makes the keyboard open on the dictation screen with one big microphone, showing the letter keys only when needed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mit Diktatbildschirm öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir en la pantalla de dictado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir en la pantalla de dictado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrir sur l’écran de dictée"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrir sur l’écran de dictée"
+          }
+        }
+      }
+    },
+    "Open on one big microphone. The keyboard key, or selecting text, brings back the keys." : {
+      "comment" : "Description under the Open on Dictation Screen toggle in keyboard settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnet mit einem großen Mikrofon. Die Tastaturtaste oder eine Textauswahl holt die Tasten zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se abre con un gran micrófono. La tecla de teclado o seleccionar texto muestra las teclas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se abre con un gran micrófono. La tecla de teclado o seleccionar texto muestra las teclas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "S’ouvre sur un grand micro. La touche clavier ou une sélection de texte affiche les touches."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "S’ouvre sur un grand micro. La touche clavier ou une sélection de texte affiche les touches."
           }
         }
       }

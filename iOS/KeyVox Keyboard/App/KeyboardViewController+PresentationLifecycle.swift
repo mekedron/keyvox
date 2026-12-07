@@ -153,13 +153,12 @@ extension KeyboardViewController {
         }
         indicatorDriver.onUpdate = { [weak self] timelineState in
             guard let self else { return }
-            if self.isDictationOnly {
+            if self.showsDictationPanel {
                 self.applyDictationOnlyTimelineState(timelineState)
                 return
             }
             self.rootContainerView?.logoBarView.applyTimelineState(timelineState)
             self.rootContainerView?.logoBarView.applyPlaybackProgress(self.ipcManager.currentTTSPlaybackProgress())
-            self.refreshLiveTyping()
         }
         bindDictationOnlyView()
 
@@ -253,6 +252,7 @@ extension KeyboardViewController {
         ) { [weak self] _ in
             self?.extensionHostIsActive = false
             self?.rootContainerView?.keyGridView.resetInteractionState()
+            self?.fullScreenDictation.hostWillResignActive()
             self?.dictationController.endStandaloneRecordingForHostLeaving()
         }
 
@@ -271,6 +271,7 @@ extension KeyboardViewController {
             self.syncCapsLockState()
             // The keys were reset as the host left; a finger already back on them is a real press.
             self.dictationController.syncStateFromSharedState()
+            self.fullScreenDictation.hostDidBecomeActive()
             self.ttsController.syncStateFromSharedState()
             KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: self.hasFullAccess)
             KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()

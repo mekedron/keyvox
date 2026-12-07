@@ -8,13 +8,11 @@ struct KeyboardTextInsertionResult: Equatable {
     let documentContextBeforeInput: String?
 }
 
-/// A dictation's words typed into the field while it records, for Type While Speaking.
-struct KeyboardLiveDictationPartial: Equatable {
-    /// The text before the cursor when the first words went in, which their spacing and
-    /// capitalization follow.
-    let documentContextBeforeInput: String?
-    /// The words as they stand in the field, ending at the cursor.
-    let typedText: String
+/// A dictation's text as it goes into the field, from `composedDictationText`.
+struct KeyboardDictationComposition: Equatable {
+    let text: String
+    /// Whether the text's closing punctuation replaces the mark right after the cursor.
+    let replacesFollowingPunctuation: Bool
 }
 
 protocol KeyboardTextDocumentProxying: AnyObject {
@@ -331,148 +329,196 @@ final class KeyboardTextInputController {
         insertTranscriptionWithResult(text) != nil
     }
 
-    /// Inserts a dictation's transcript at the cursor, spaced and capitalized for the text before
-    /// it. With `partial`, the words Type While Speaking typed for the same dictation, the
-    /// transcript replaces them, spaced and capitalized for the text before them as if they had
-    /// never been typed, deleting and typing only the end that differs. A partial no longer at the
-    /// cursor is left as it is, and the transcript goes in at the cursor.
-    func insertTranscriptionWithResult(
-        _ text: String,
-        replacingLivePartial partial: KeyboardLiveDictationPartial? = nil
-    ) -> KeyboardTextInsertionResult? {
+    /// Inserts a dictation's transcript at the cursor, or in place of the selection, composed for
+    /// the text on both sides (`composedDictationText`).
+    func insertTranscriptionWithResult(_ text: String) -> KeyboardTextInsertionResult? {
         willEdit()
         defer { didEdit() }
-        let replacedPartial = partial.flatMap { isLiveDictationPartialInPlace($0) ? $0 : nil }
+        guard let cleanedText = Self.cleanedTranscript(text) else {
+            return nil
+        }
+
+        let compositionContextBeforeInput = contextAfterCorrectingPendingSelectionDeletion(
+            documentProxy.documentContextBeforeInput
+        )
+        let contextAfterInput = documentProxy.documentContextAfterInput
+        pendingSelectionDeletion = nil
+        let composition = composedDictationText(
+            cleanedText,
+            before: compositionContextBeforeInput,
+            after: contextAfterInput
+        )
+        documentProxy.insertText(composition.text)
+        if composition.replacesFollowingPunctuation {
+            documentProxy.adjustTextPosition(byCharacterOffset: 1)
+            documentProxy.deleteBackward()
+        }
+        return KeyboardTextInsertionResult(
+            sourceText: cleanedText,
+            insertedText: composition.text,
+            documentContextBeforeInput: compositionContextBeforeInput
+        )
+    }
+
+    /// A transcript with trailing line breaks dropped, or nil when nothing but whitespace is left.
+    static func cleanedTranscript(_ text: String) -> String? {
         let cleanedText = text.replacingOccurrences(
             of: #"[\r\n]+$"#,
             with: "",
             options: .regularExpression
         )
         guard !cleanedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            if let replacedPartial {
-                pendingSelectionDeletion = nil
-                replaceTypedText(replacedPartial.typedText, with: "")
-            }
             return nil
         }
+        return cleanedText
+    }
 
-        let contextBeforeInput = documentProxy.documentContextBeforeInput
-        let compositionContextBeforeInput: String?
-        if let replacedPartial {
-            compositionContextBeforeInput = Self.context(
-                contextBeforeInput ?? "",
-                before: replacedPartial
-            )
-        } else {
-            compositionContextBeforeInput = contextAfterCorrectingPendingSelectionDeletion(
-                contextBeforeInput
-            )
-        }
-        let contextAfterInput = documentProxy.documentContextAfterInput
-        let followingCharacter = contextAfterInput?.first
-        let followingNonWhitespaceCharacter = contextAfterInput?.first(where: {
-            $0.isWhitespace == false
-        })
-        pendingSelectionDeletion = nil
-        let preparedText = preparedTranscriptionText(
-            cleanedText,
-            documentContextBeforeInput: compositionContextBeforeInput
-        )
+    /// `text` as it goes in between `before` and `after`, the text on either side of the cursor or
+    /// the selection: capitalized for the text before, with a space before it unless the text
+    /// before ends in one, a space after it when the text after starts with a word, never two
+    /// spaces in a row, and without its closing period when the text after carries the sentence
+    /// on (a lowercase word, a number, or punctuation). Punctuation it ends with replaces the same
+    /// kind of mark right after the cursor (`replacesFollowingPunctuation`).
+    func composedDictationText(
+        _ text: String,
+        before: String?,
+        after: String?
+    ) -> KeyboardDictationComposition {
+        let preparedText = preparedTranscriptionText(text, documentContextBeforeInput: before)
+        let followingCharacter = after?.first
+        let followingNonWhitespaceCharacter = after?.first(where: { $0.isWhitespace == false })
         let punctuationResolution = TerminalPunctuationCompositionPolicy.resolve(
             text: preparedText,
             followingCharacter: followingCharacter,
             followingNonWhitespaceCharacter: followingNonWhitespaceCharacter,
-            followingText: contextAfterInput
+            followingText: after
         )
-        let insertionText = TrailingSeparatorCompositionPolicy.applyIfNeeded(
-            to: punctuationResolution.text,
-            followingCharacter: followingCharacter
-        )
-        if let replacedPartial {
-            replaceTypedText(replacedPartial.typedText, with: insertionText)
-        } else {
-            documentProxy.insertText(insertionText)
+        var composedText = punctuationResolution.text
+        // A number after the cursor carries the sentence on too.
+        if composedText.last == ".",
+           !punctuationResolution.shouldReplaceFollowingPunctuation,
+           let followingCharacter,
+           !followingCharacter.isNewline,
+           followingNonWhitespaceCharacter?.isNumber == true {
+            composedText.removeLast()
         }
-        if punctuationResolution.shouldReplaceFollowingPunctuation {
+        // The text after already starts with a space.
+        if let followingCharacter, followingCharacter == " " || followingCharacter == "\t" {
+            while let last = composedText.last, last == " " || last == "\t" {
+                composedText.removeLast()
+            }
+        }
+        return KeyboardDictationComposition(
+            text: TrailingSeparatorCompositionPolicy.applyIfNeeded(
+                to: composedText,
+                followingCharacter: followingCharacter
+            ),
+            replacesFollowingPunctuation: punctuationResolution.shouldReplaceFollowingPunctuation
+        )
+    }
+
+    // MARK: - Full-Screen Dictation
+
+    /// The text around the cursor, or around the selection, as a dictation starts.
+    func captureDictationAnchor() -> KeyboardDictationAnchor {
+        let selectedText = documentProxy.selectedText.flatMap { $0.isEmpty ? nil : $0 }
+        return KeyboardDictationAnchor(
+            before: contextAfterCorrectingPendingSelectionDeletion(documentProxy.documentContextBeforeInput) ?? "",
+            after: documentProxy.documentContextAfterInput ?? "",
+            selectedText: selectedText
+        )
+    }
+
+    /// Whether the field still looks the way Type While Speaking left it
+    /// (`KeyboardDictationPlacement`).
+    func isLiveDictationInPlace(_ live: KeyboardLiveDictationText) -> Bool {
+        KeyboardDictationPlacement.matches(
+            live,
+            before: documentProxy.documentContextBeforeInput ?? "",
+            after: documentProxy.documentContextAfterInput ?? "",
+            selectedText: documentProxy.selectedText
+        )
+    }
+
+    /// Types `words`, the dictation so far, in place of the words typed before, or of the
+    /// selection the dictation replaces, composed for the text around the anchor as the
+    /// transcript will be. Only the end that differs is deleted and typed again. Returns nil,
+    /// changing nothing, when the field no longer looks the way the dictation left it.
+    func typeLiveDictationWords(
+        _ words: String,
+        into live: KeyboardLiveDictationText
+    ) -> KeyboardLiveDictationText? {
+        willEdit()
+        defer { didEdit() }
+        guard isLiveDictationInPlace(live) else { return nil }
+        pendingSelectionDeletion = nil
+        let trimmedWords = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedWords.isEmpty else { return live }
+        // Live words never take the mark after the cursor; the transcript does.
+        let typedText = composedDictationText(
+            trimmedWords,
+            before: live.anchor.before,
+            after: live.anchor.after
+        ).text
+        var updated = live
+        if live.hasTyped {
+            replaceTypedText(live.typedText, with: typedText)
+        } else {
+            // The first words replace the selection, when there is one.
+            documentProxy.insertText(typedText)
+            updated.hasTyped = true
+        }
+        updated.typedText = typedText
+        return updated
+    }
+
+    /// The transcript in place of Type While Speaking's words, composed exactly as a plain
+    /// insertion at the anchor would be, deleting and typing only the end that differs. An empty
+    /// transcript restores the field as it was (`restoreLiveDictation`). The caller checks the
+    /// words are in place first.
+    func finishLiveDictation(
+        _ transcript: String,
+        replacing live: KeyboardLiveDictationText
+    ) -> KeyboardTextInsertionResult? {
+        guard let cleanedText = Self.cleanedTranscript(transcript) else {
+            restoreLiveDictation(live)
+            return nil
+        }
+        guard live.hasTyped else {
+            // Nothing typed yet, so the field is as it was at the anchor.
+            return insertTranscriptionWithResult(cleanedText)
+        }
+        willEdit()
+        defer { didEdit() }
+        pendingSelectionDeletion = nil
+        let composition = composedDictationText(
+            cleanedText,
+            before: live.anchor.before,
+            after: live.anchor.after
+        )
+        replaceTypedText(live.typedText, with: composition.text)
+        if composition.replacesFollowingPunctuation {
             documentProxy.adjustTextPosition(byCharacterOffset: 1)
             documentProxy.deleteBackward()
         }
         return KeyboardTextInsertionResult(
             sourceText: cleanedText,
-            insertedText: insertionText,
-            documentContextBeforeInput: compositionContextBeforeInput
+            insertedText: composition.text,
+            documentContextBeforeInput: live.anchor.before
         )
     }
 
-    /// The least of a partial the text before the cursor must show for the partial to count as in
-    /// place, when the host hands over less than the whole partial.
-    static let liveDictationPartialMinimumCheckedLength = 24
-
-    /// Types `text`, the words of a dictation so far, at the cursor in place of `partial`, the
-    /// words typed before, deleting and typing only the end that differs. The words are spaced
-    /// and capitalized for the text before the first of them, as the transcript will be. Returns
-    /// the words now in the field, or nil, changing nothing, when there is a selection or the
-    /// text before the cursor no longer ends with `partial`.
-    func typeLiveDictationPartial(
-        _ text: String,
-        replacing partial: KeyboardLiveDictationPartial?
-    ) -> KeyboardLiveDictationPartial? {
-        willEdit()
-        defer { didEdit() }
-        let anchor: String?
-        let previousText: String
-        if let partial {
-            guard isLiveDictationPartialInPlace(partial) else { return nil }
-            anchor = partial.documentContextBeforeInput
-            previousText = partial.typedText
-        } else {
-            guard documentProxy.selectedText?.isEmpty ?? true else { return nil }
-            anchor = contextAfterCorrectingPendingSelectionDeletion(documentProxy.documentContextBeforeInput)
-            previousText = ""
-        }
-        pendingSelectionDeletion = nil
-        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let typedText = words.isEmpty ? "" : preparedTranscriptionText(words, documentContextBeforeInput: anchor)
-        replaceTypedText(previousText, with: typedText)
-        return KeyboardLiveDictationPartial(documentContextBeforeInput: anchor, typedText: typedText)
-    }
-
-    /// Deletes the words Type While Speaking typed when they are still at the cursor, returning
-    /// whether they were.
+    /// Deletes Type While Speaking's words and puts back the selected text they replaced, when
+    /// they are still in place. Returns whether the field is as it was.
     @discardableResult
-    func removeLiveDictationPartial(_ partial: KeyboardLiveDictationPartial) -> Bool {
+    func restoreLiveDictation(_ live: KeyboardLiveDictationText) -> Bool {
         willEdit()
         defer { didEdit() }
-        guard isLiveDictationPartialInPlace(partial) else { return false }
+        guard isLiveDictationInPlace(live) else { return false }
+        guard live.hasTyped else { return true }
         pendingSelectionDeletion = nil
-        replaceTypedText(partial.typedText, with: "")
+        replaceTypedText(live.typedText, with: live.anchor.selectedText ?? "")
         return true
-    }
-
-    /// Whether `partial` still ends at the cursor with nothing selected.
-    func isLiveDictationPartialInPlace(_ partial: KeyboardLiveDictationPartial) -> Bool {
-        guard documentProxy.selectedText?.isEmpty ?? true else { return false }
-        return Self.text(documentProxy.documentContextBeforeInput ?? "", endsWith: partial.typedText)
-    }
-
-    /// Whether `context`, the text before the cursor, ends with `typedText`. Hosts hand over only
-    /// the end of a long text, so a shorter context only has to match the end of the words, and
-    /// at least `liveDictationPartialMinimumCheckedLength` of them.
-    static func text(_ context: String, endsWith typedText: String) -> Bool {
-        guard !typedText.isEmpty else { return true }
-        if context.count >= typedText.count {
-            return context.hasSuffix(typedText)
-        }
-        return context.count >= liveDictationPartialMinimumCheckedLength && typedText.hasSuffix(context)
-    }
-
-    /// The text before `partial`, from the text before the cursor when it shows all of it, or as
-    /// it was when the partial's first words went in.
-    private static func context(_ context: String, before partial: KeyboardLiveDictationPartial) -> String? {
-        guard context.count >= partial.typedText.count else {
-            return partial.documentContextBeforeInput
-        }
-        return String(context.dropLast(partial.typedText.count))
     }
 
     /// Turns `oldText`, which ends at the cursor, into `newText`, deleting and typing only the end

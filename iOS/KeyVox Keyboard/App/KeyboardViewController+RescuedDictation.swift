@@ -44,10 +44,10 @@ extension KeyboardViewController {
     }
 
     /// Records that the offered dictation is on screen, which only some pages and modes allow, and
-    /// never Dictation First's dictation screen, which hides the suggestion bar with the keys.
+    /// never while Full-Screen Dictation's panel hides the suggestion bar with the keys.
     func noteRescuedDictationVisibility() {
         guard isShowingRescuedDictation,
-              !isDictationOnly,
+              !showsDictationPanel,
               rootContainerView?.suggestionBarView.isHidden == false else { return }
         hasShownRescuedDictation = true
     }
@@ -60,6 +60,16 @@ extension KeyboardViewController {
     }
 
     private func refreshRescuedDictation() {
+        // A Full-Screen Dictation finished in the background replaces the words Type While
+        // Speaking typed for it with its transcript, which then is offered no more.
+        if let rescued = rescuedDictationStore.dictation,
+           !awaitsFieldState,
+           let ending = fullScreenDictation.rescuedTranscriptArrived(rescued.text) {
+            finishRescuedSession(ending, rescued: rescued)
+            if rescuedDictationStore.dictation == nil {
+                return
+            }
+        }
         let text = rescuedDictationStore.dictation?.text
         isShowingRescuedDictation = text != nil
         if text == nil {
@@ -67,7 +77,8 @@ extension KeyboardViewController {
         }
         rootContainerView?.suggestionBarView.showRescuedDictation(text)
         if text != nil {
-            dictationFirstMode.rescuedDictationOffered(isDictating: keyboardState.isDictating)
+            // The suggestion bar offering it shows only with the keys.
+            fullScreenDictation.rescuedDictationOffered()
         }
         updateUI()
     }
