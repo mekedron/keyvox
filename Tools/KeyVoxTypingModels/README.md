@@ -859,3 +859,43 @@ less every measured sentence, as the bundled context model has seen them:
 
 Latin American Spanish types with the same files and rules for words, so it scores as Spanish does on
 every plan it was typed on.
+
+### Russian
+
+Russian's files (`PredictiveData/ru`), this fork's addition, were built on December 7, 2026 from the
+Russian language build (`Tools/KeyVoxLanguageModel/README.md`, "Russian") with `--language ru` and
+the package's `ru/language.json`, on the `Russian` (ЙЦУКЕН) layout, with the typo calibration of
+"Training on simulated typing" run afresh (`measure_ite_typing.py`, `fit_touch_spread.py`, and
+`calibrate_typo_simulator.py` on the ITE files alone; its 12 rounds took about 90 minutes). The
+toolchain was Apple clang `clang-2100.1.1.101`, not one `build_native_tools.sh` verifies, so it was
+built with `KEYVOX_ALLOW_UNVERIFIED_TOOLCHAIN=1`; ties between equal LatinIME scores may order
+otherwise than on a verified one, which matters only for rebuilding these files byte for byte.
+Multilingual HateCheck has no Russian dataset, so the dictionary leaves no word out.
+
+| | ru |
+| --- | --- |
+| Dictionary words | 219,219 |
+| Word pairs, three-word sequences | 160,000, 60,000 |
+| `dictionary.body` | 10,418,708 bytes |
+| `accent_overlay.bin` | 12 bytes, no entries |
+| Simulation sentences | 362,660 |
+| Corrections, words typed as meant, completions simulated | 355,139, 284,244, 195,907 |
+
+"ё" has no key: it is offered on a long press of "е", and WildChat's Russian turns write "е" for it in
+71.2% of 32,327 words (`measure_accent_typing.py`), the rate the simulator types it plain. Measured
+by the trainers on the held-out simulation buckets 8-9, as in "Measured on simulated typing":
+
+| Measure | ru |
+| --- | --- |
+| Correction: intended word among the 8 candidates | 91.6% |
+| Correction: first, LatinIME's order / reranked | 85.2% / 86.6% |
+| Correction: in the top 3, reranked | 91.3% |
+| Completion: intended word among the 8 candidates | 49.2% |
+| Completion: first, LatinIME's order / reranked | 18.9% / 35.5% |
+| Completion: in the top 3, reranked | 45.4% |
+| Final words correct, action model at 0.9 (1,282,437 words, 71,349 mistyped) | 95.75% |
+| Mistyped words fixed / changed to another word, at 0.9 | 24.6% / 0.21% |
+| Correctly typed words wrongly changed, at 0.9 | 0.057% |
+
+Russian was not typed through `Tools/KeyVoxTypingHarness`'s plans or against Apple's Russian keyboard;
+its typing regression cases are 30 held-out simulation sentences (seed 1, noise 0.25).

@@ -9,7 +9,7 @@
 # vocabulary leave out the words of [left-out-words], a pattern a line (Tools/KeyVoxTypingModels
 # writes a language's as work/offensive_words.txt); give "" as [dictionary-words] to leave them
 # out without building a swipe vocabulary.
-# <language> names a build in languages.py (en, de, de-bundestag, es, fr).
+# <language> names a build in languages.py (en, de, de-bundestag, es, fr, ru).
 # The builders share the source readers and the normalizing code, so a change made for one can
 # change another's output; rebuild every language after changing any tool here.
 # Set PYTHON to the interpreter with requirements.txt installed (default: python3).

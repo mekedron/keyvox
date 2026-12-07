@@ -31,6 +31,8 @@ nonisolated enum KeyboardLetterLayoutName {
             String(localized: "QWERTY – Spanish", comment: "Name of the Spanish QWERTY keyboard letter layout, as the system's Keyboard settings show it.")
         case "QWERTZ-German":
             String(localized: "QWERTZ – German", comment: "Name of the German QWERTZ keyboard letter layout, as the system's Keyboard settings show it.")
+        case "Russian":
+            String(localized: "ЙЦУКЕН", comment: "Name of the Russian keyboard letter layout, as the system's Keyboard settings show it.")
         default:
             nil
         }
