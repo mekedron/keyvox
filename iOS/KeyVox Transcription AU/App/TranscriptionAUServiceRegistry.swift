@@ -20,6 +20,7 @@ final class TranscriptionAUServiceRegistry {
     private let whisperService: WhisperService
     private let parakeetService: ParakeetService
     private let parakeetUltraService: ParakeetService
+    private let gigaAMService: ParakeetService
     private let postProcessorLoading: Task<TranscriptionPostProcessor, Never>
 
     init(fileManager: FileManager = .default) {
@@ -37,6 +38,7 @@ final class TranscriptionAUServiceRegistry {
         )
         let parakeetService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetModelDirectoryURL)
         let parakeetUltraService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetUltraModelDirectoryURL)
+        let gigaAMService = GigaAMDictationModel.makeService(modelURLResolver: modelLocator.resolvedGigaAMModelDirectoryURL)
         let localRewriteModelLocator = InstalledLocalRewriteModelLocator(fileManager: fileManager)
         let localRewriteInferenceService = LocalRewriteInferenceService(
             modelURLProvider: {
@@ -64,6 +66,7 @@ final class TranscriptionAUServiceRegistry {
         self.whisperService = whisperService
         self.parakeetService = parakeetService
         self.parakeetUltraService = parakeetUltraService
+        self.gigaAMService = gigaAMService
         self.activeProviderRouter = SwitchableDictationProvider(initialProvider: whisperService)
         // Building the post-processor loads its language data, which takes long enough to hold
         // up the start of a dictation, so it loads off the main thread while the user speaks.
@@ -110,6 +113,8 @@ final class TranscriptionAUServiceRegistry {
             parakeetService
         case .parakeetUltra:
             parakeetUltraService
+        case .gigaAM:
+            gigaAMService
         }
         activeProviderRouter.replaceActiveProvider(with: activeProvider, warmNewProviderIfReady: true)
         activeProviderSelection = selection
@@ -120,6 +125,7 @@ final class TranscriptionAUServiceRegistry {
         whisperService.unloadModel()
         parakeetService.unloadModel()
         parakeetUltraService.unloadModel()
+        gigaAMService.unloadModel()
     }
 
     /// Records a finished dictation's words the way the containing app does.

@@ -78,6 +78,27 @@ struct InstalledDictationModelLocator {
         resolvedInstallRootURL(for: .parakeetUltra)
     }
 
+    /// The GigaAM install, once its packages have been compiled, so no process ever compiles them
+    /// while dictating.
+    func resolvedGigaAMModelDirectoryURL() -> URL? {
+        guard let installRootURL = resolvedInstallRootURL(for: .gigaAMV4),
+              hasCompiledGigaAMModels(at: installRootURL) else {
+            return nil
+        }
+        return installRootURL
+    }
+
+    func hasCompiledGigaAMModels(at installRootURL: URL) -> Bool {
+        DictationModelCatalog.gigaAMCompiledModelDirectoryNames.allSatisfy { name in
+            fileManager.fileExists(
+                atPath: installRootURL
+                    .appendingPathComponent(name, isDirectory: true)
+                    .appendingPathComponent("coremldata.bin", isDirectory: false)
+                    .path
+            )
+        }
+    }
+
     func resolvedInstallRootURL(for modelID: DictationModelID) -> URL? {
         if modelID == .whisperBase {
             migrateLegacyWhisperInstallIfNeeded()

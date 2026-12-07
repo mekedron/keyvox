@@ -57,6 +57,7 @@ The current default runtime flow is:
 - **`../Packages/KeyVoxTextComposition/`**: platform-neutral leading-capitalization, leading-spacing, quotation-mark context, sentence-boundary, adjacent terminal-punctuation, and trailing-separator policy used immediately before insertion.
 - **`../Packages/KeyVoxWhisper/`**: local `whisper.cpp` wrapper package consumed through the shared `WhisperService`, including request parameters and snapshots, compute policy, encoder configuration, segments, and iterable language identifiers.
 - **`../Packages/KeyVoxParakeet/`**: local Parakeet runtime package with a public backend seam and the Core ML backend used by the iOS app.
+- **`../Packages/KeyVoxGigaAM/`**: GigaAM-v4 e2e RNN-T runtime behind the Parakeet backend seam: Swift log-mel front end, Core ML encoder/prediction/joint inference, greedy RNN-T decoding, pause-aware windowing past 30 s, SentencePiece text, on-device compilation of the downloaded model packages, and package tests (a mel fixture from GigaAM's own preprocessor, and opt-in live transcription with `KEYVOX_RUN_GIGAAM_LIVE_TESTS=1`).
 - **`../Packages/KeyVoxTTS/`**: PocketTTS runtime actor, its warm-up, Core ML inference helpers, tokenizer support, text normalization, chunk planning, audio-frame streaming contract with each frame's chunk compute, and package tests for deterministic text preparation behavior.
 - **`../Packages/KeyVoxLocalInference/`**: llama.cpp-backed local GGUF inference package with chat-template formatting, optional LoRA adapter attachment, quiet llama logging, cancellation, greedy decoding, token accounting, and opt-in live model tests.
 - **`../Packages/KeyVoxVibesAdapters/`**: bundled KeyVox-trained LoRA adapter resources and typed adapter catalog used by the app's local Vibes model manager.
@@ -1235,6 +1236,11 @@ Packages/
 │   ├── Package.swift
 │   ├── Sources/KeyVoxParakeet/
 │   └── Tests/KeyVoxParakeetTests/
+├── KeyVoxGigaAM/
+│   ├── Package.swift
+│   ├── Scripts/make_log_mel_reference.py
+│   ├── Sources/KeyVoxGigaAM/
+│   └── Tests/KeyVoxGigaAMTests/
 ├── KeyVoxVibesAdapters/
 │   ├── Package.swift
 │   ├── Sources/KeyVoxVibesAdapters/
@@ -1705,9 +1711,9 @@ Packages/
   - Observable owner of per-model install state, active-install gating, user-facing download/delete/repair actions, relaunch recovery, and Dictation transport lifecycle handoffs.
   - Enforces one active download/install at a time and keeps provider selection persistence outside the model manager.
 - `KeyVox iOS/Core/ModelDownloader/DictationModelCatalog.swift`
-  - iOS-local model descriptor catalog for `Whisper Base` and `Parakeet TDT v3`, including artifact metadata and rooted install layout rules.
+  - iOS-local model descriptor catalog for `Whisper Base`, `Parakeet TDT v3`, `Parakeet Ultra`, and `GigaAM v4`, including artifact metadata and rooted install layout rules.
 - `KeyVox iOS/Core/ModelDownloader/InstalledDictationModelLocator.swift`
-  - Rooted install/staging locator plus legacy Whisper migration and lightweight installed-model resolution helpers for Whisper and Parakeet.
+  - Rooted install/staging locator plus legacy Whisper migration and lightweight installed-model resolution helpers for Whisper, Parakeet, and GigaAM (resolved only once its compiled models are in place).
 - `KeyVox iOS/Core/ModelDownloader/ModelBackgroundDownloadCoordinator.swift`
   - Dictation-specific owner of the reusable foreground/background transport and the existing `com.mekedron.keyvox.model-download.background-session` namespace.
   - Reconciles the persisted Dictation job with both sessions, prepares staged artifact downloads, and limits cancellation and recovery to the active Dictation job.
@@ -1992,6 +1998,8 @@ Packages/
   - Assembles each Whisper chunk off the main actor, passing the detected language into conservative continuation-name analysis and casing repair backed by an immutable pronunciation lookup snapshot.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Parakeet/ParakeetService+TranscriptionCore.swift`
   - Loads the shared VAD analyzer in a background warmup through `SpeechModelLoadQueue`, ends a cancelled request once that load finishes, rejects a whole capture when no speech is detected, and otherwise preserves the original chunk audio for Parakeet decoding.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/GigaAM/GigaAMDictationModel.swift`
+  - Builds the GigaAM `ParakeetService` on the `KeyVoxGigaAM` Core ML backend and compiles a downloaded install's model packages for the app's installer.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Parakeet/ParakeetService+Backend.swift`
   - Adapts the service to the package's backend contract while retaining Core ML as the iOS runtime.
 - `Packages/KeyVoxWhisper/Sources/KeyVoxWhisper/`

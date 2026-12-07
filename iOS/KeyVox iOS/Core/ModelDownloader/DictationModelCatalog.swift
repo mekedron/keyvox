@@ -6,6 +6,7 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
     case whisperBase = "whisper-base"
     case parakeetTdtV3 = "parakeet-tdt-v3"
     case parakeetUltra = "parakeet-ultra"
+    case gigaAMV4 = "gigaam-v4"
 
     nonisolated var id: String { rawValue }
 
@@ -17,6 +18,8 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
             return "parakeet"
         case .parakeetUltra:
             return "parakeet-ultra"
+        case .gigaAMV4:
+            return "gigaam"
         }
     }
 
@@ -28,6 +31,8 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
             return "Parakeet"
         case .parakeetUltra:
             return "Parakeet Ultra"
+        case .gigaAMV4:
+            return "GigaAM"
         }
     }
 
@@ -39,6 +44,8 @@ enum DictationModelID: String, CaseIterable, Identifiable, Codable, Sendable {
             return .parakeet
         case .parakeetUltra:
             return .parakeetUltra
+        case .gigaAMV4:
+            return .gigaAM
         }
     }
 }
@@ -70,6 +77,12 @@ enum DictationModelCatalog {
     /// moondream's post-training of Parakeet TDT v3, converted to Core ML with v3's file contract.
     nonisolated private static let parakeetUltraRevision = "95eaa59a39d4394f047a4dc5cce480388a60d1b6"
     nonisolated private static let parakeetUltraRepository = "FluidInference/parakeet-ultra-coreml"
+    /// Sber's GigaAM-v4 e2e RNN-T head (punctuated, capitalized Russian and English), exported to
+    /// Core ML as `.mlpackage` bundles that the install compiles on the device.
+    nonisolated private static let gigaAMRevision = "4501b92b55f6a6d22adc2bbd3f58491b999e0d32"
+    nonisolated private static let gigaAMRepository = "smkrv/gigaam-v4-e2e-rnnt-coreml"
+    /// The compiled bundles a GigaAM install keeps in place of the downloaded packages.
+    nonisolated static let gigaAMCompiledModelDirectoryNames = GigaAMDictationModel.compiledModelDirectoryNames
 
     nonisolated private static let whisperCoreMLZipURL = URL(
         string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/\(WhisperBaseModelArtifact.revision)/ggml-base-encoder.mlmodelc.zip"
@@ -116,7 +129,55 @@ enum DictationModelCatalog {
                 artifacts: parakeetUltraArtifacts,
                 requiredDownloadBytes: 680_000_000
             )
+        case .gigaAMV4:
+            return DictationModelDescriptor(
+                id: .gigaAMV4,
+                displayName: "GigaAM v4",
+                installLayout: .subdirectory("gigaam"),
+                artifacts: gigaAMArtifacts,
+                // The download, plus room for the compiled copy made before the packages go.
+                requiredDownloadBytes: 1_000_000_000
+            )
         }
+    }
+
+    /// The model packages are compiled at install and then deleted, so only their hashes stay,
+    /// in the manifest; the compiled bundles are checked in their place.
+    nonisolated private static var gigaAMArtifacts: [DictationModelArtifact] {
+        [
+            gigaAMArtifact("tokens.json", "378b4f20614bff4a70560d1b2b434a78a4d2e38dca24b4a80d8765149acf061d", 1, retained: true),
+            gigaAMArtifact("GigaAMv4Encoder.mlpackage/Manifest.json", "0630272118ee26be7fcdc12f25ee31ad03b9ed736fccef2ace635fb176894a00", 1),
+            gigaAMArtifact("GigaAMv4Encoder.mlpackage/Data/com.apple.CoreML/model.mlmodel", "8a7ccad1d408d7bd0abf1cb33ea4230cb42e5907792f63e1a82f87f5f2dcc695", 1_192_895),
+            gigaAMArtifact("GigaAMv4Encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin", "4b603bf7fd65eb51f271b4104afcf6345ec6f3c46fc559cb4551a9cd4e9fd6f8", 474_624_576),
+            gigaAMArtifact("GigaAMv4DecoderStep.mlpackage/Manifest.json", "17318ef018cd07c2f0e3846df372cb71ffb26428e3900a011372ab292b843395", 1),
+            gigaAMArtifact("GigaAMv4DecoderStep.mlpackage/Data/com.apple.CoreML/model.mlmodel", "6c38066ce00c07e8f7b09204b62dfd0a7a377d59d1c98b8a8bba3791951c9e4b", 1),
+            gigaAMArtifact("GigaAMv4DecoderStep.mlpackage/Data/com.apple.CoreML/weights/weight.bin", "b31da45fb56c79e1b9cb2d39ff63ef907e8eb8d554f21f5506e9bf8ed8f24b46", 4_594_240),
+            gigaAMArtifact("GigaAMv4JointStep.mlpackage/Manifest.json", "1ae2246d802402d8edff4c3e9c0afe697f3b8e24c54d1c90287ecd7bd84c1cf0", 1),
+            gigaAMArtifact("GigaAMv4JointStep.mlpackage/Data/com.apple.CoreML/model.mlmodel", "37ba1347756fa1c3f248b8eb8490ac05f7b07b1c3852aa4d5ba6d859867054a2", 1),
+            gigaAMArtifact("GigaAMv4JointStep.mlpackage/Data/com.apple.CoreML/weights/weight.bin", "504e10d0822ad73a34702686a08dca7851a3cced785a986521377a12042846dd", 2_711_808),
+        ]
+    }
+
+    nonisolated private static func gigaAMArtifact(
+        _ relativePath: String,
+        _ sha256: String,
+        _ progressTotalBytes: Int64,
+        retained: Bool = false
+    ) -> DictationModelArtifact {
+        let downloaded = artifact(
+            relativePath,
+            sha256,
+            progressTotalBytes,
+            repository: gigaAMRepository,
+            revision: gigaAMRevision
+        )
+        return DictationModelArtifact(
+            relativePath: downloaded.relativePath,
+            remoteURL: downloaded.remoteURL,
+            expectedSHA256: downloaded.expectedSHA256,
+            progressTotalBytes: downloaded.progressTotalBytes,
+            retainedAfterInstall: retained
+        )
     }
 
     nonisolated private static var parakeetUltraArtifacts: [DictationModelArtifact] {

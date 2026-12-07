@@ -5,7 +5,7 @@ extension ModelManager {
         switch modelID {
         case .parakeetTdtV3:
             return requiresCurrentParakeetArtifacts()
-        case .whisperBase, .parakeetUltra:
+        case .whisperBase, .parakeetUltra, .gigaAMV4:
             return false
         }
     }
@@ -94,6 +94,15 @@ extension ModelManager {
            ),
            let structureIssue = Self.validateExtractedCoreMLBundle(at: coreMLDirectoryURL, fileManager: fileManager) {
             return .failed(message: structureIssue)
+        }
+
+        if modelID == .gigaAMV4 {
+            for name in DictationModelCatalog.gigaAMCompiledModelDirectoryNames {
+                let bundleURL = installRootURL.appendingPathComponent(name, isDirectory: true)
+                if let structureIssue = Self.validateExtractedCoreMLBundle(at: bundleURL, fileManager: fileManager) {
+                    return .failed(message: structureIssue)
+                }
+            }
         }
 
         return .ready
