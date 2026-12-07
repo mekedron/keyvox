@@ -92,7 +92,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION=$((100 + ${{ github.run_number }})) \
+            CURRENT_PROJECT_VERSION=$((200 + ${{ github.run_number }})) \
             archive
 
       - name: Upload to TestFlight
