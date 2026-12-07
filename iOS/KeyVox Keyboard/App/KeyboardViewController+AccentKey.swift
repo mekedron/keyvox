@@ -4,11 +4,15 @@ import UIKit
 /// The accent key some letter layouts draw beside the letters, in a typing language that drives
 /// it: it shows and types the mark the language's accent key puts on the letter before the cursor,
 /// the apostrophe, or its own character, as on the system keyboard (`AccentKey`), in the text the
-/// keys type into: the emoji search's while it is open, the document's otherwise.
+/// keys type into: the emoji search's while it is open, the draft's while it shows, the
+/// document's otherwise.
 extension KeyboardViewController {
     /// The text before the cursor of what the keys type into.
     private var accentKeyText: String? {
-        emojiPanel == .searching ? emojiSearchText : textDocumentProxy.documentContextBeforeInput
+        if emojiPanel == .searching {
+            return emojiSearchText
+        }
+        return showsDraft ? draftEditor.draft.textBeforeSelection : textDocumentProxy.documentContextBeforeInput
     }
 
     /// Shows on the accent key what it types after the text as it is now: the letter's usual mark
@@ -40,6 +44,9 @@ extension KeyboardViewController {
         }
         if emojiPanel == .searching {
             setEmojiSearchText(String(emojiSearchText.dropLast(edit.deleteCount)) + edit.insertText)
+        } else if showsDraft {
+            draftEditor.apply(edit)
+            synchronizeDraftLetterCase()
         } else {
             textInputController.apply(edit)
             handleTypingContextChange()

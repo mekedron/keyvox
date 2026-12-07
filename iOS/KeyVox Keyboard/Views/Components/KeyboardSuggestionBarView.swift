@@ -7,15 +7,18 @@ import UIKit
 /// ellipsis (`KeyboardSuggestionWordButton`). The trailing
 /// slot splits evenly among the bar's first emoji when it has any, as on the system keyboard. An
 /// emoji that would blend into its key gets a soft glow so it stays easy to see. A rescued
-/// dictation shows as one suggestion across the whole bar in their place, and a status, such as Edit
-/// Field's "Reading text…", across the bar in place of both. While the space bar is a trackpad, the
-/// suggestions go blank as the keys do.
+/// dictation shows as one suggestion across the whole bar in their place, and otherwise the chip
+/// that reopens the keyboard's draft, or a short notice about it; a status, such as Edit Field's
+/// "Reading text…", shows across the bar in place of all of them. While the space bar is a
+/// trackpad, the suggestions go blank as the keys do.
 final class KeyboardSuggestionBarView: UIView {
     var onItemSelected: ((SuggestionBar.Item) -> Void)?
     /// Called when the rescued dictation is tapped.
     var onRescuedDictationSelected: (() -> Void)?
     /// Called when the status is tapped.
     var onStatusSelected: (() -> Void)?
+    /// Called when the chip that reopens the keyboard's draft is tapped.
+    var onDraftChipSelected: (() -> Void)?
     /// Called when a suggestion is pressed and held, instead of selecting it.
     var onItemLongPressed: ((SuggestionBar.Item) -> Void)?
 
@@ -51,6 +54,8 @@ final class KeyboardSuggestionBarView: UIView {
     /// The trailing slot's emoji, drawn by the shared emoji renderer, one per emoji button.
     private var emojiGlyphViews: [KeyboardEmojiGlyphView] = []
     private var items: [SuggestionBar.Item?] = Array(repeating: nil, count: 3 + emojiSlots)
+    private var rescuedDictationText: String?
+    private var draftChip: (title: String, isNotice: Bool)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -190,14 +195,38 @@ final class KeyboardSuggestionBarView: UIView {
 
     /// Shows `text` as one suggestion across the bar, or the bar's own suggestions when nil.
     func showRescuedDictation(_ text: String?) {
+        rescuedDictationText = text
+        applySingleItem()
+    }
+
+    /// Shows the chip that reopens the keyboard's draft, titled `title`, across the bar, or with
+    /// `isNotice` a short notice that takes no taps; a rescued dictation shows before either.
+    func showDraftChip(_ title: String?, isNotice: Bool = false) {
+        draftChip = title.map { ($0, isNotice) }
+        applySingleItem()
+    }
+
+    /// The draft chip's title as shown, for tests.
+    var shownDraftChipTitle: String? {
+        rescuedDictationText == nil ? draftChip?.title : nil
+    }
+
+    private func applySingleItem() {
+        let text = rescuedDictationText ?? draftChip?.title
         showsRescuedDictation = text != nil
         applyVisibility()
         guard let text else { return }
+        let isDraftChip = rescuedDictationText == nil
         let singleLine = text.components(separatedBy: .newlines).joined(separator: " ")
         rescuedDictationButton.configuration?.attributedTitle = AttributedString(
             singleLine,
             attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: Self.textPointSize, weight: .medium)])
         )
+        rescuedDictationButton.configuration?.image = isDraftChip && draftChip?.isNotice == false
+            ? UIImage(systemName: "doc.text", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
+            : nil
+        rescuedDictationButton.configuration?.imagePadding = 6
+        rescuedDictationButton.isUserInteractionEnabled = !(isDraftChip && draftChip?.isNotice == true)
         rescuedDictationButton.accessibilityLabel = text
         applyKeyAppearance(to: rescuedDictationButton, isShown: true)
     }
@@ -301,7 +330,11 @@ final class KeyboardSuggestionBarView: UIView {
 
     @objc
     private func handleRescuedDictationTap() {
-        onRescuedDictationSelected?()
+        if rescuedDictationText != nil {
+            onRescuedDictationSelected?()
+        } else if draftChip?.isNotice == false {
+            onDraftChipSelected?()
+        }
     }
 
     @objc

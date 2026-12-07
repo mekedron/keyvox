@@ -5,6 +5,7 @@ import Testing
 @MainActor
 struct KeyboardViewControllerTests {
     @Test func disappearanceLeavesTheConstrainedViewsMountedAndStopsIPC() throws {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
         controller.viewWillAppear(false)
@@ -25,6 +26,7 @@ struct KeyboardViewControllerTests {
     }
 
     @Test func reappearingShowsAndRebindsTheSameViews() throws {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
         controller.viewWillAppear(false)
@@ -40,6 +42,7 @@ struct KeyboardViewControllerTests {
     }
 
     @Test func fullAccessInstructionsCloseAcrossPresentations() throws {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
         controller.viewWillAppear(false)
@@ -58,6 +61,7 @@ struct KeyboardViewControllerTests {
     }
 
     @Test func hostBackgroundingKeepsThePresentationBound() throws {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
         controller.viewWillAppear(false)
@@ -77,6 +81,7 @@ struct KeyboardViewControllerTests {
     @Test func deallocationLeavesRemovalToTheHostViewOwner() throws {
         weak var releasedController: KeyboardViewController?
         let (hostView, root) = try autoreleasepool {
+            KeyboardTestAppGroup.resetDictation()
             let controller = KeyboardViewController(nibName: nil, bundle: nil)
             controller.loadViewIfNeeded()
             controller.viewWillAppear(false)

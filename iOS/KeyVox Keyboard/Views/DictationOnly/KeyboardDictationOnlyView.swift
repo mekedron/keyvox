@@ -1,11 +1,13 @@
 import UIKit
 
 /// Full-Screen Dictation's panel, which covers the whole keyboard at the keyboard's height while a
-/// dictation runs, in a solid fill so nothing behind it shows through. The status sits at the top;
-/// the big stop button sits over waves that follow the voice, with cancel, a smaller circle, on
-/// its left; under it the latest lines of the words recorded so far; and along the bottom a row
-/// with the globe where the keyboard must show one, space, delete, and return. While dictating, a
-/// key of the row ends the dictation and acts once the text is in.
+/// dictation of the toolbar's microphone runs, in a solid fill so nothing behind it shows through.
+/// The status sits at the top; on one line over waves that follow the voice sit cancel, the big
+/// stop button, which sends the text to the draft, and ✓, which inserts it into the field, the
+/// two small circles on either side; under them the latest lines of the words recorded so far;
+/// and along the bottom a row with the globe where the keyboard must show one, space, delete, and
+/// return. While dictating, a key of the row ends the dictation as ✓ does and acts once the text
+/// is in.
 ///
 /// Every measurement follows the panel's height, so it fits the keyboard upright, on its side,
 /// under Display Zoom, and on iPad.
@@ -14,6 +16,8 @@ final class KeyboardDictationOnlyView: UIView {
     struct Content: Equatable {
         var status: KeyboardDictationOnlyStatus = .starting
         var showsCancel = false
+        /// Whether ✓ shows, while recording.
+        var showsInsert = false
         var showsNextKeyboardKey = false
         var returnKey = KeyboardReturnKeyStyle.standard
         var isReturnKeyEnabled = true
@@ -41,6 +45,7 @@ final class KeyboardDictationOnlyView: UIView {
 
     var onMicrophone: (() -> Void)?
     var onCancel: (() -> Void)?
+    var onInsert: (() -> Void)?
     var onSpace: (() -> Void)?
     var onReturn: (() -> Void)?
     var onDeleteBegan: (() -> Void)?
@@ -52,6 +57,8 @@ final class KeyboardDictationOnlyView: UIView {
     private let statusLabel = UILabel()
     private let cancelButton = UIControl()
     private let cancelImageView = UIImageView()
+    private let insertButton = UIControl()
+    private let insertImageView = UIImageView()
     private let waveformView = KeyboardDictationWaveformView()
     private let microphoneButton = UIControl()
     private let microphoneImageView = UIImageView()
@@ -84,6 +91,9 @@ final class KeyboardDictationOnlyView: UIView {
 
     /// The cancel button's frame, for tests of the layout.
     var cancelFrame: CGRect { cancelButton.frame }
+    /// ✓'s frame, for tests of the layout.
+    var insertFrame: CGRect { insertButton.frame }
+    var showsInsertButton: Bool { !insertButton.isHidden }
     /// The stop button's frame without its growth with the voice, for tests of the layout.
     var microphoneFrame: CGRect {
         let center = microphoneButton.center
@@ -141,6 +151,17 @@ final class KeyboardDictationOnlyView: UIView {
         cancelImageView.isUserInteractionEnabled = false
         cancelButton.addSubview(cancelImageView)
 
+        insertButton.isAccessibilityElement = true
+        insertButton.accessibilityTraits = .button
+        insertButton.accessibilityLabel = String(localized: "Stop and edit in draft", comment: "VoiceOver label for the small draft button beside the big stop button on the keyboard's dictation panel; tapping it stops recording and puts the text in the keyboard's draft to fix before inserting it.")
+        insertButton.layer.cornerCurve = .circular
+        insertButton.addTarget(self, action: #selector(handleInsert), for: .touchUpInside)
+        insertButton.addTarget(self, action: #selector(handleInsertHighlight), for: [.touchDown, .touchDragEnter, .touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel])
+        insertImageView.image = UIImage(systemName: "square.and.pencil")
+        insertImageView.contentMode = .center
+        insertImageView.isUserInteractionEnabled = false
+        insertButton.addSubview(insertImageView)
+
         microphoneButton.isAccessibilityElement = true
         microphoneButton.accessibilityTraits = .button
         microphoneButton.layer.cornerCurve = .circular
@@ -168,7 +189,7 @@ final class KeyboardDictationOnlyView: UIView {
         deleteKey.addTarget(self, action: #selector(handleDeleteEnded), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         returnKey.addTarget(self, action: #selector(handleReturn), for: .touchUpInside)
 
-        for view in [waveformView, statusLabel, microphoneButton, cancelButton, previewLabel, nextKeyboardKey, spaceKey, deleteKey, returnKey] as [UIView] {
+        for view in [waveformView, statusLabel, microphoneButton, cancelButton, insertButton, previewLabel, nextKeyboardKey, spaceKey, deleteKey, returnKey] as [UIView] {
             addSubview(view)
         }
     }
@@ -248,6 +269,15 @@ final class KeyboardDictationOnlyView: UIView {
             pointSize: cancelDiameter * Metrics.cancelSymbolRatio,
             weight: .bold
         )
+        insertButton.frame = CGRect(
+            x: min(width - inset - cancelDiameter, microphoneFrame.maxX + cancelGap),
+            y: microphoneFrame.midY - cancelDiameter / 2,
+            width: cancelDiameter,
+            height: cancelDiameter
+        )
+        insertButton.layer.cornerRadius = cancelDiameter / 2
+        insertImageView.frame = insertButton.bounds
+        insertImageView.preferredSymbolConfiguration = cancelImageView.preferredSymbolConfiguration
 
         waveformView.frame = CGRect(
             x: inset,
@@ -271,11 +301,12 @@ final class KeyboardDictationOnlyView: UIView {
         statusLabel.text = status.title
         statusLabel.textColor = status.isWarning ? .systemRed : KeyboardStyle.secondaryLabelColor
         cancelButton.isHidden = !content.showsCancel
+        insertButton.isHidden = !content.showsInsert
 
         microphoneButton.alpha = microphoneRestingAlpha
         if status == .listening {
             microphoneImageView.image = UIImage(systemName: "stop.fill")
-            microphoneButton.accessibilityLabel = String(localized: "Stop dictation", comment: "VoiceOver label for the big button of the dictation-only keyboard while it records; tapping it stops recording and inserts the text.")
+            microphoneButton.accessibilityLabel = String(localized: "Stop and insert", comment: "VoiceOver label for the big stop button on the keyboard's dictation panel while it records; tapping it stops recording and inserts the text into the text field at the cursor.")
         } else {
             microphoneImageView.image = UIImage(systemName: "mic.fill")
             microphoneButton.accessibilityLabel = String(localized: "Dictate", comment: "VoiceOver label for the big microphone button of the dictation-only keyboard, which starts dictating.")
@@ -339,6 +370,8 @@ final class KeyboardDictationOnlyView: UIView {
         activityIndicator.color = KeyboardStyle.microphoneForegroundColor
         cancelButton.backgroundColor = KeyboardStyle.microphoneBackgroundColor
         cancelImageView.tintColor = KeyboardStyle.cancelButtonIconColor
+        insertButton.backgroundColor = KeyboardStyle.microphoneBackgroundColor
+        insertImageView.tintColor = KeyboardStyle.insertButtonIconColor
     }
 
     @objc private func handleMicrophone() {
@@ -360,6 +393,14 @@ final class KeyboardDictationOnlyView: UIView {
 
     @objc private func handleCancel() {
         onCancel?()
+    }
+
+    @objc private func handleInsert() {
+        onInsert?()
+    }
+
+    @objc private func handleInsertHighlight() {
+        insertButton.alpha = insertButton.isHighlighted ? 0.6 : 1
     }
 
     @objc private func handleSpace() {

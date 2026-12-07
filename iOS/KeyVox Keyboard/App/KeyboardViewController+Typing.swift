@@ -23,9 +23,10 @@ extension KeyboardViewController {
         updateSwipeTyping()
         fieldHasLetters = fieldHoldsLetters()
         isReturnKeyEnabled = fieldAllowsReturn()
+        // The draft takes prose, so a numbers-only field's number pad waits until it closes.
         applyOpeningLayout(
             prefersNumberPage: typingTraits.prefersNumberPage,
-            opensNumberPad: fieldOpensNumberPad
+            opensNumberPad: fieldOpensNumberPad && !showsDraft
         )
         predictionCoordinator.reset()
         if typingTraits.allowsPredictions {
@@ -147,6 +148,12 @@ extension KeyboardViewController {
         finishPendingSwipe()
         if emojiPanel == .searching {
             return deleteEmojiSearchWords(count)
+        }
+        if showsDraft {
+            guard draftEditor.deleteWordsBackward(count) else { return false }
+            keypressHaptics.emitKeypressIfEnabled()
+            synchronizeDraftLetterCase()
+            return true
         }
         dismissRescuedDictation()
         return textInputController.deleteWordsBackward(count) { [weak self] in
@@ -338,9 +345,14 @@ extension KeyboardViewController {
         rootContainerView?.keyGridView.setLetterCase(letterCaseController.letterCase)
     }
 
-    /// Matches the letter case to the text; the emoji search keeps its own.
+    /// Matches the letter case to the text; the emoji search keeps its own, and the draft
+    /// follows its own text.
     private func synchronizeLetterCase() {
         guard emojiPanel != .searching else { return }
+        guard !showsDraft else {
+            synchronizeDraftLetterCase()
+            return
+        }
         letterCaseController.synchronize(
             textBeforeCursor: textDocumentProxy.documentContextBeforeInput,
             autocapitalization: typingTraits.autocapitalization,

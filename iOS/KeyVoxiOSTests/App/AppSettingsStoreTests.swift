@@ -97,54 +97,19 @@ struct AppSettingsStoreTests {
         #expect(AppSettingsStore(defaults: defaults).fullScreenDictationEnabled == false)
     }
 
-    @Test func typeWhileSpeakingDefaultsOffPersistsAndStandsWithoutFullScreenDictation() {
+    @Test func removedDictationSettingsAreIgnored() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)
-        let store = AppSettingsStore(defaults: defaults)
-
-        #expect(store.dictationTypeWhileSpeakingEnabled == false)
-        store.fullScreenDictationEnabled = false
-        store.dictationTypeWhileSpeakingEnabled = true
-
-        #expect(defaults.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool == true)
-        let restored = AppSettingsStore(defaults: defaults)
-        #expect(restored.dictationTypeWhileSpeakingEnabled)
-        #expect(restored.fullScreenDictationEnabled == false)
-    }
-
-    @Test func retiredDictationScreenSettingIsRemovedAndFullScreenDictationStaysOn() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        defaults.set(true, forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled)
+        // Type While Speaking, Show Words While Speaking, and Open on Dictation Screen, as an
+        // earlier version may have left them.
+        defaults.set(true, forKey: "KeyVox.DictationTypeWhileSpeakingEnabled")
+        defaults.set(false, forKey: "KeyVox.DictationLivePreviewEnabled")
+        defaults.set(true, forKey: "KeyVox.DictationOnlyKeyboardEnabled")
 
         let store = AppSettingsStore(defaults: defaults)
 
-        #expect(defaults.object(forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled) == nil)
         #expect(store.fullScreenDictationEnabled)
-        #expect(store.dictationTypeWhileSpeakingEnabled == false)
-    }
-
-    @Test func retiredShowWordsSettingIsRemovedKeepingTypeWhileSpeakingAsItWorked() {
-        // Words shown: Type While Speaking stays as the user set it.
-        let shown = UserDefaults(suiteName: #function + ".shown")!
-        shown.removePersistentDomain(forName: #function + ".shown")
-        shown.set(true, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
-        shown.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
-        #expect(AppSettingsStore(defaults: shown).dictationTypeWhileSpeakingEnabled)
-        #expect(shown.object(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled) == nil)
-
-        // Words hidden: Type While Speaking never typed, so it stays off.
-        let hidden = UserDefaults(suiteName: #function + ".hidden")!
-        hidden.removePersistentDomain(forName: #function + ".hidden")
-        hidden.set(false, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
-        hidden.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
-        let store = AppSettingsStore(defaults: hidden)
-        #expect(store.dictationTypeWhileSpeakingEnabled == false)
-        #expect(hidden.object(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled) == nil)
-
-        // Once removed, turning it on again sticks.
-        store.dictationTypeWhileSpeakingEnabled = true
-        #expect(AppSettingsStore(defaults: hidden).dictationTypeWhileSpeakingEnabled)
+        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults))
     }
 
     @Test func compactKeysEnabledDefaultsToTrue() {

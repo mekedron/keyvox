@@ -189,25 +189,15 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    /// The two dictation switches, each on its own: Full-Screen Dictation, and Type While
-    /// Speaking, which types the words with or without it.
+    /// The Full-Screen Dictation switch.
     private var dictationOnlySection: some View {
         AppCard {
-            VStack(spacing: 16) {
-                SettingsRow(
-                    icon: "mic.circle",
-                    title: KeyboardSettingsCopy.fullScreenDictationTitle,
-                    description: KeyboardSettingsCopy.fullScreenDictationDescription,
-                    isOn: $settingsStore.fullScreenDictationEnabled
-                )
-                divider
-                SettingsRow(
-                    icon: "character.cursor.ibeam",
-                    title: KeyboardSettingsCopy.dictationTypeWhileSpeakingTitle,
-                    description: KeyboardSettingsCopy.dictationTypeWhileSpeakingDescription,
-                    isOn: $settingsStore.dictationTypeWhileSpeakingEnabled
-                )
-            }
+            SettingsRow(
+                icon: "mic.circle",
+                title: KeyboardSettingsCopy.fullScreenDictationTitle,
+                description: KeyboardSettingsCopy.fullScreenDictationDescription,
+                isOn: $settingsStore.fullScreenDictationEnabled
+            )
         }
     }
 

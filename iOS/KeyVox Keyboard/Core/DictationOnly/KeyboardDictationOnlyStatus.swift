@@ -1,16 +1,14 @@
 import CoreGraphics
 import Foundation
 
-/// What Full-Screen Dictation's panel says above its stop button, from the keyboard's state.
+/// What Full-Screen Dictation's panel, or the draft while recording into it, says about the
+/// dictation, from the keyboard's state.
 enum KeyboardDictationOnlyStatus: Equatable {
     /// The microphone is being switched on, by the keyboard or the containing app.
     case starting
     case listening
     case transcribing
     case startFailed
-    /// Type While Speaking stopped the dictation because the cursor, the selection, or the text
-    /// changed under its words.
-    case stoppedTextMoved
 
     static func resolve(state: KeyboardState) -> KeyboardDictationOnlyStatus {
         switch state {
@@ -36,13 +34,11 @@ enum KeyboardDictationOnlyStatus: Equatable {
             return String(localized: "Transcribing…", comment: "Status above the big microphone of the dictation-only keyboard while the recording is turned into text.")
         case .startFailed:
             return String(localized: "Couldn't start dictation", comment: "Status above the big microphone of the dictation-only keyboard when the microphone could not be switched on, such as during a call.")
-        case .stoppedTextMoved:
-            return String(localized: "Stopped: the cursor moved", comment: "Status on the full-screen dictation panel for a moment after dictation stopped because the cursor, the selection, or the text changed while the words were being typed into the text field.")
         }
     }
 
     var isWarning: Bool {
-        self == .startFailed || self == .stoppedTextMoved
+        self == .startFailed
     }
 
     /// Whether the words recorded so far show under the stop button.

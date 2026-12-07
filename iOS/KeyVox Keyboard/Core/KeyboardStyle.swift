@@ -97,6 +97,11 @@ enum KeyboardStyle {
     /// Full-Screen Dictation's panel: solid, so neither the hidden keys nor the host's content
     /// behind the system's see-through backdrop show through it.
     static let dictationPanelBackgroundColor = backdropStandInColor
+    /// The keyboard behind its draft: solid, so the draft reads clearly over any app.
+    static let draftBackgroundColor = backdropStandInColor
+    /// The draft's caret and the highlight of its selection.
+    static let draftCaretColor = UIColor.systemBlue
+    static let draftSelectionColor = UIColor.systemBlue.withAlphaComponent(0.25)
     static let borderColor = UIColor.clear
     static let labelColor = UIColor.label
     static let secondaryLabelColor = UIColor.secondaryLabel
@@ -104,6 +109,8 @@ enum KeyboardStyle {
     static let cancelButtonSize: CGFloat = 32
     static let cancelButtonBorderColor = UIColor.keyboardTheme(\.cancelKeyBorder)
     static let cancelButtonIconColor = UIColor.systemRed
+    /// The icon of the dictation panel's button that sends the text to the draft.
+    static let insertButtonIconColor = UIColor.systemBlue
     /// The circle behind the microphone in the dictation button.
     static let microphoneBackgroundColor = UIColor.keyboardTheme(\.microphoneBackground)
     /// The microphone in the dictation button.

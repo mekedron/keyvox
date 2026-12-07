@@ -4,6 +4,7 @@ import Testing
 
 struct KeyboardCompactKeysTests {
     @Test @MainActor func keyboardControllerDefaultsToFullKeys() {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
 
         #expect(controller.keysMode == .full)

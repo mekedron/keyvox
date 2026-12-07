@@ -162,12 +162,6 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) as? Bool ?? true
     }
 
-    /// Whether the words as they are spoken are typed straight into the field, with or without
-    /// Full-Screen Dictation; off by default.
-    var isDictationTypeWhileSpeakingEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool ?? false
-    }
-
     var isSplitKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
     }

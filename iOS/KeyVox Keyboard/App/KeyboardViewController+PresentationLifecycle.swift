@@ -24,10 +24,13 @@ extension KeyboardViewController {
         view.addSubview(rootView)
         view.addSubview(popupOverlayView)
 
+        let rootTopConstraint = rootView.topAnchor.constraint(equalTo: view.topAnchor)
+        rootHeightConstraint = rootView.heightAnchor.constraint(equalToConstant: keysHeight)
+        self.rootTopConstraint = rootTopConstraint
         NSLayoutConstraint.activate([
             rootView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             rootView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            rootView.topAnchor.constraint(equalTo: view.topAnchor),
+            rootTopConstraint,
             rootView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             popupOverlayView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -41,6 +44,7 @@ extension KeyboardViewController {
         KeyboardPresentationViewRegistry.register(rootView, mountedBy: self)
         KeyboardPresentationViewRegistry.register(popupOverlayView, mountedBy: self)
         ensureDictationOnlyView()
+        ensureDraftView()
     }
 
     func activatePresentationBindingsIfNeeded() {
@@ -87,6 +91,8 @@ extension KeyboardViewController {
         rootContainerView.vibesButton.addGestureRecognizer(vibesLongPressRecognizer)
         rootContainerView.speakButton.addTarget(self, action: #selector(handleSpeakTap), for: .touchUpInside)
         rootContainerView.logoBarView.addTarget(self, action: #selector(handleMicTap), for: .touchUpInside)
+        rootContainerView.logoBarView.addTarget(self, action: #selector(handleMicPress), for: .touchDown)
+        rootContainerView.logoBarView.addTarget(self, action: #selector(handleMicPressSlidOff), for: [.touchUpOutside, .touchCancel])
         rootContainerView.fullAccessInfoButton.addTarget(self, action: #selector(handleFullAccessInfoTap), for: .touchUpInside)
         rootContainerView.keyGridView.onKeyActivated = { [weak self] activation in
             self?.handleKeyActivation(activation) ?? false
@@ -157,12 +163,22 @@ extension KeyboardViewController {
                 self.applyDictationOnlyTimelineState(timelineState)
                 return
             }
-            // Type While Speaking types the words recorded so far without the panel too.
-            self.refreshLiveDictationWords()
+            if self.showsDraft {
+                self.draftView?.applyTimelineState(timelineState)
+                self.refreshLiveDictationWords()
+                return
+            }
+            if self.fullScreenDictation.isHolding {
+                self.refreshLiveDictationWords()
+            }
             self.rootContainerView?.logoBarView.applyTimelineState(timelineState)
             self.rootContainerView?.logoBarView.applyPlaybackProgress(self.ipcManager.currentTTSPlaybackProgress())
         }
         bindDictationOnlyView()
+        bindDraftView()
+        rootContainerView.suggestionBarView.onDraftChipSelected = { [weak self] in
+            self?.openDraftFromChip()
+        }
 
         dictationController.registerObservers()
         isPresentationBound = true
@@ -184,6 +200,8 @@ extension KeyboardViewController {
         predictionCoordinator.clearBar()
         rootContainerView?.logoBarView.applyPlaybackProgress(0)
         unbindDictationOnlyView()
+        unbindDraftView()
+        rootContainerView?.suggestionBarView.onDraftChipSelected = nil
 
         if let rootContainerView {
             rootContainerView.settingsButton.removeTarget(self, action: #selector(handleSettingsTap), for: .touchUpInside)
@@ -209,6 +227,8 @@ extension KeyboardViewController {
             }
             rootContainerView.speakButton.removeTarget(self, action: #selector(handleSpeakTap), for: .touchUpInside)
             rootContainerView.logoBarView.removeTarget(self, action: #selector(handleMicTap), for: .touchUpInside)
+            rootContainerView.logoBarView.removeTarget(self, action: #selector(handleMicPress), for: .touchDown)
+            rootContainerView.logoBarView.removeTarget(self, action: #selector(handleMicPressSlidOff), for: [.touchUpOutside, .touchCancel])
             rootContainerView.fullAccessInfoButton.removeTarget(self, action: #selector(handleFullAccessInfoTap), for: .touchUpInside)
             rootContainerView.keyGridView.onKeyActivated = nil
             unconfigureEmojiPage(rootContainerView.emojiPageView)
@@ -256,7 +276,6 @@ extension KeyboardViewController {
         ) { [weak self] _ in
             self?.extensionHostIsActive = false
             self?.rootContainerView?.keyGridView.resetInteractionState()
-            self?.dictationSessions.hostWillResignActive()
             self?.dictationController.endStandaloneRecordingForHostLeaving()
         }
 
@@ -275,8 +294,7 @@ extension KeyboardViewController {
             self.syncCapsLockState()
             // The keys were reset as the host left; a finger already back on them is a real press.
             self.dictationController.syncStateFromSharedState()
-            self.dictationSessions.hostDidBecomeActive()
-            self.fullScreenDictation.hostDidBecomeActive()
+            self.fullScreenDictation.dictationStateRead()
             self.ttsController.syncStateFromSharedState()
             KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: self.hasFullAccess)
             KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()

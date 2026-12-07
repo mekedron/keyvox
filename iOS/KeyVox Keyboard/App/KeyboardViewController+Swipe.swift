@@ -6,11 +6,13 @@ import UIKit
 /// pressed right after the swipe deletes the word whole, keeping that space. The bar keeps what it
 /// showed while the finger swipes, then shows suggestions for the word.
 extension KeyboardViewController {
-    /// Lets the keys swipe words where the focused field and the user's settings allow it, and
-    /// never while the keyboard is split, as the system's split keyboard swipes no words.
+    /// Lets the keys swipe words where the focused field and the user's settings allow it, never
+    /// while the keyboard is split, as the system's split keyboard swipes no words, and never into
+    /// the draft, which takes plain typing.
     func updateSwipeTyping() {
         rootContainerView?.keyGridView.allowsSwipeTyping = typingTraits.allowsSwipeTyping
             && splitState.isSplit == false
+            && !showsDraft
     }
 
     /// Types the word `path` was swiped as. The word of the swipe before goes in first, then a typed

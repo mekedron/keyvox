@@ -8,27 +8,19 @@ import UIKit
 /// layout, and fill, and how the keyboard shows it.
 @MainActor
 struct KeyboardDictationOnlyTests {
-    @Test func fullScreenDictationAndTypeWhileSpeakingAreTwoIndependentSettings() {
+    @Test func fullScreenDictationIsTheOneDictationSettingAndOnByDefault() {
         let suiteName = "KeyboardDictationOnlyTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         let store = KeyboardAppSettingsStore(defaults: defaults)
 
         #expect(store.isFullScreenDictationEnabled)
-        #expect(store.isDictationTypeWhileSpeakingEnabled == false)
-
-        defaults.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
-        #expect(store.isDictationTypeWhileSpeakingEnabled)
-
-        // Type While Speaking works with Full-Screen Dictation off.
         defaults.set(false, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
         #expect(store.isFullScreenDictationEnabled == false)
-        #expect(store.isDictationTypeWhileSpeakingEnabled)
 
-        // The retired settings change nothing.
-        defaults.set(false, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
-        defaults.set(true, forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled)
-        #expect(store.isDictationTypeWhileSpeakingEnabled)
+        // The settings that are gone change nothing.
+        defaults.set(true, forKey: "KeyVox.DictationTypeWhileSpeakingEnabled")
+        defaults.set(true, forKey: "KeyVox.DictationOnlyKeyboardEnabled")
         #expect(store.isFullScreenDictationEnabled == false)
     }
 
@@ -41,7 +33,6 @@ struct KeyboardDictationOnlyTests {
         #expect(KeyboardDictationOnlyStatus.resolve(state: .dictationStartFailed) == .startFailed)
 
         #expect(KeyboardDictationOnlyStatus.startFailed.isWarning)
-        #expect(KeyboardDictationOnlyStatus.stoppedTextMoved.isWarning)
         #expect(KeyboardDictationOnlyStatus.listening.isWarning == false)
     }
 
@@ -50,7 +41,6 @@ struct KeyboardDictationOnlyTests {
         #expect(KeyboardDictationOnlyStatus.transcribing.showsLivePreview)
         #expect(KeyboardDictationOnlyStatus.starting.showsLivePreview == false)
         #expect(KeyboardDictationOnlyStatus.startFailed.showsLivePreview == false)
-        #expect(KeyboardDictationOnlyStatus.stoppedTextMoved.showsLivePreview == false)
     }
 
     // MARK: - E10: the panel follows the keyboard's size
@@ -194,6 +184,7 @@ struct KeyboardDictationOnlyTests {
     // MARK: - The keyboard
 
     @Test func keyboardOpensWithTheKeys() {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
         controller.viewWillAppear(false)
@@ -204,6 +195,7 @@ struct KeyboardDictationOnlyTests {
     }
 
     @Test func panelHidesTheKeysAndToolbarUnderItAndTakesTheirTouches() throws {
+        KeyboardTestAppGroup.resetDictation()
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
         controller.viewWillAppear(false)

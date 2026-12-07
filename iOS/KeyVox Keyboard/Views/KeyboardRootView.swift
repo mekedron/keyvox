@@ -35,6 +35,9 @@ final class KeyboardRootView: UIView {
     private let centerContainerView = UIView()
     private let contentStack = UIStackView()
     private let mainStack = UIStackView()
+    /// Whether the keyboard's draft covers the toolbar's row with its action row, which hides the
+    /// toolbar and the emoji search field, read on the next `apply`.
+    var hidesToolbar = false
     private var mainStackTopConstraint: NSLayoutConstraint?
     /// Constraints whose constants shrink by the Display Zoom, with their constants without it.
     private var zoomScaledConstraints: [(constraint: NSLayoutConstraint, constant: CGFloat)] = []
@@ -255,7 +258,7 @@ final class KeyboardRootView: UIView {
         emojiPageView.isHidden = panel != .browsing
         keyGridView.isContentHidden = panel == .browsing
         keyGridView.allowsSpaceTrackpad = isSearching == false
-        emojiSearchFieldView.isHidden = panel == .closed
+        emojiSearchFieldView.isHidden = panel == .closed || hidesToolbar
         emojiSearchFieldView.isSearching = isSearching
         emojiSearchResultsView.isHidden = isSearching == false
         emojiSearchFieldAtTopConstraint?.isActive = isSearching == false
@@ -337,8 +340,9 @@ final class KeyboardRootView: UIView {
         hasCompletedOnboarding: Bool,
         isTrackpadModeActive: Bool
     ) {
-        // The emoji search field takes the toolbar's place, and the number pad shows none.
-        let showsToolbar = emojiPanel == .closed && symbolPage.showsToolbar
+        // The emoji search field takes the toolbar's place, the draft's action row covers it, and
+        // the number pad shows none.
+        let showsToolbar = !hidesToolbar && emojiPanel == .closed && symbolPage.showsToolbar
         let showsBrandedToolbar = showsToolbar && toolbarMode == .branded
         let warningText = showsToolbar ? toolbarMode.warningText : nil
         let showsToolbarWarning = warningText != nil

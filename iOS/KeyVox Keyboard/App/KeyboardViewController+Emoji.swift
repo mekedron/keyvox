@@ -108,6 +108,13 @@ extension KeyboardViewController {
 
     /// Types `emoji` as a key types its character, exactly as shown, with the key's haptic.
     func typeEmoji(_ emoji: String) {
+        if showsDraft {
+            draftEditor.type(emoji)
+            characterKeyHaptics.emitKeypressIfEnabled()
+            emojiFrequentlyUsedStore.recordUse(of: emoji)
+            synchronizeDraftLetterCase()
+            return
+        }
         dismissRescuedDictation()
         var page = symbolPage
         guard textInputController.handleKeyActivation(
