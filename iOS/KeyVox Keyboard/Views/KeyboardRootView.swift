@@ -345,6 +345,8 @@ final class KeyboardRootView: UIView {
         let showsBrandedToolbar = showsToolbar && toolbarMode == .branded
         let warningText = showsToolbar ? toolbarMode.warningText : nil
         let showsToolbarWarning = warningText != nil
+        // While the microphone is held, the words so far take the suggestion bar's place and only
+        // the microphone stays of the toolbar.
         let showsHoldStrip = showsBrandedToolbar && showsMicHoldStrip
         let shouldShowCancel = showsBrandedToolbar && state.showsCancelButton && !showsHoldStrip
         // The full keyboard's letter page shows its suggestion bar while predictions are
@@ -357,6 +359,7 @@ final class KeyboardRootView: UIView {
         let showsPredictions = keysMode == .full && symbolPage == .letters && offersPredictions
         let showsSuggestionBar = showsBrandedToolbar
             && !shouldShowCancel
+            && !showsHoldStrip
             && (showsPredictions || showsRescuedDictation)
         let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar && !showsHoldStrip
         let shouldShowVibes = showsToolbarAccessories && isVibesAvailable && toolbarLayout.contains(.vibes)

@@ -236,7 +236,7 @@ final class KeyboardHandsFreeView: UIView {
         case .listening:
             statusLabel.text = String(localized: "Listening", comment: "Status on the keyboard's hands-free dictation panel while it records.")
         case .paused:
-            statusLabel.text = String(localized: "Paused", comment: "Status on the keyboard's hands-free dictation panel while recording is paused.")
+            statusLabel.text = String(localized: "Recording paused", comment: "Status on the keyboard's hands-free dictation panel while recording is paused; what is said while paused is left out.")
         case .transcribing:
             statusLabel.text = String(localized: "Transcribing…", comment: "Status on the keyboard's hands-free dictation panel while the recording is turned into text.")
         }

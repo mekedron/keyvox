@@ -49,7 +49,7 @@ final class TranscriptionManager: ObservableObject {
     private let sessionDisableTimingProvider: (() -> SessionDisableTiming)?
     let isTTSPlaybackActiveProvider: () -> Bool
     let sessionPolicy: SessionPolicy
-    /// Whether a recording is transcribed as it goes, for the dictation-only keyboard.
+    /// Whether a recording is transcribed as it goes, for the words the keyboard shows.
     private let livePreviewEnabledProvider: () -> Bool
     /// Publishes the words of the recording so far to the keyboard while it records.
     lazy var livePreview = LiveDictationPreviewTranscriber(

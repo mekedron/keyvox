@@ -200,11 +200,11 @@ extension KeyboardViewController {
     /// Inserts a dictation's transcript at the cursor, or copies it when the panel's Copy stopped
     /// the dictation.
     func deliverTranscript(_ text: String, artifactID: UUID?, styleIdentifier: String?) {
-        guard micRecording.destination == .copy else {
+        micRecording.deliver(text, insert: { text in
             insertDictation(text, artifactID: artifactID, styleIdentifier: styleIdentifier)
-            return
-        }
-        UIPasteboard.general.string = text
-        interactionHaptics.emitSuccessIfEnabled()
+        }, copy: { text in
+            UIPasteboard.general.string = text
+            interactionHaptics.emitSuccessIfEnabled()
+        })
     }
 }

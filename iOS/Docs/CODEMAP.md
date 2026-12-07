@@ -1,5 +1,5 @@
 # KeyVox iOS Code Map
-**Last Updated: 2026-12-01**
+**Last Updated: 2026-12-07**
 
 ## Project Overview
 
@@ -1621,7 +1621,7 @@ Packages/
 ### Shared State, IPC, and Session Surfaces
 
 - `KeyVox iOS/App/Integration/KeyVoxIPCBridge.swift`
-  - Source of truth for App Group defaults keys, the latest published transcription with its utterance ID and selected style identifier (kept until a new one replaces it, and marked as an earlier dictation's when a new dictation starts so keyboard reads of the current result skip it), TTS playback state and request state, language-preserving style rewrite IPC request/response storage, replay-related shared request storage, shortcut-staged pending route storage, keyboard onboarding presentation/access timestamps, shared live-meter file transport, keyboard settings-change signaling, and Darwin notification names.
+  - Source of truth for App Group defaults keys, the latest published transcription with its utterance ID and selected style identifier (kept until a new one replaces it, and marked as an earlier dictation's when a new dictation starts so keyboard reads of the current result skip it), TTS playback state and request state, language-preserving style rewrite IPC request/response storage, replay-related shared request storage, shortcut-staged pending route storage, keyboard onboarding presentation/access timestamps, shared live-meter file transport, the words of the containing app's recording so far (`liveDictationPreview`), keyboard settings-change signaling, and Darwin notification names, including the keyboard's pause and resume of a recording.
   - Does not carry app-update state; required updates stay inside the containing app and do not change keyboard dictation availability.
 - `KeyVox iOS/App/Integration/KeyVoxTTSRequest.swift`
   - Dependency-free shared copied-text playback request model and enums used by both the containing app and share extension to keep the JSON handoff contract compile-time safe.
@@ -1659,7 +1659,7 @@ Packages/
 - `KeyVox iOS/App/Integration/SpeakAUFrameCoding.swift`
   - Turns synthesized frames, their chunk compute included, into the property-list values the Speak AU message channel carries, and back. The extension target compiles it too.
 - `KeyVox iOS/App/Integration/KeyVoxKeyboardBridge.swift`
-  - App-side IPC endpoint for start/stop/cancel/disable-session/style-rewrite commands and extension-facing state publishing.
+  - App-side IPC endpoint for start/stop/cancel/pause/resume/disable-session/style-rewrite commands and extension-facing state publishing.
   - Publishes each ready transcription with its utterance ID and selected style identifier.
   - Refreshes the shared heartbeat only while `KeyboardWarmStartPolicy` allows a warm start, and withdraws it otherwise; recorder-tap heartbeats stay ungated.
 - `KeyVox iOS/App/Integration/KeyboardTypingMemoryLocation.swift`
@@ -1953,13 +1953,14 @@ Packages/
   - Splits long captures into decode chunks and, when providers pass shared VAD speech segments, prefers fallback boundaries in VAD-confirmed gaps so active speech is not split.
 - `KeyVox iOS/Core/Audio/AudioRecorder.swift`
   - Public recorder and monitoring surface.
+  - `currentCaptureSamples` hands the audio recorded so far to the live dictation preview; `setCapturePaused(_:)` leaves the audio out of the capture while the keyboard pauses it.
   - Tracks session warmth, meter state, and last capture facts.
 - `KeyVox iOS/Core/Audio/AudioRecorder+Session.swift`
   - Owns `AVAudioSession` configuration, warm-engine setup, route-recovery retries, interruption observation, and monitoring lifecycle.
 - `KeyVox iOS/Core/Audio/AudioRecorder+AudioSessionActivation.swift`
   - Owns the recorder's session category configuration plus activation and deactivation, using the asynchronous system activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/Audio/AudioRecorder+Streaming.swift`
-  - Owns input-buffer conversion, capture accumulation, and live meter/signal-state updates scaled by live speech probability.
+  - Owns input-buffer conversion, capture accumulation, and live meter/signal-state updates scaled by live speech probability; drops buffers while paused.
 - `KeyVox iOS/Core/Audio/AudioBluetoothRoutePolicy.swift`
   - Shared preserved-TTS Bluetooth route-family policy.
   - Maps the built-in microphone setting to the playback route family without changing the recorder baseline warm-session contract.
@@ -1983,6 +1984,7 @@ Packages/
   - Runs the keyboard's restyle of an inserted dictation with the extension's Vibes model while the containing app's session is not running; a new restyle replaces one still running.
 - `KeyVox Transcription AU/Core/TranscriptionAUSession.swift`
   - Runs one keyboard dictation: marks the latest transcription as an earlier dictation's without removing it, accumulates the audio with the recorder's accumulator, runs stop-time processing and the shared dictation pipeline in `TranscriptionManager`'s order, records the latest artifact, and publishes the transcript record.
+  - Previews the audio so far with `LiveDictationPreviewTranscriber` and hands the words to the message channel's `appendAudio` answer; stops the preview, cancelling a pass still running, before the final transcription.
 - `KeyVox Transcription AU/Core/TranscriptionAUSelectedVibe.swift`
   - Holds the Vibe the keyboard sent with the current dictation's `begin`, replaced by the one it sends with `finish`.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService+TranscriptionCore.swift`
@@ -2017,8 +2019,11 @@ Packages/
   - Centralizes access to packaged pronunciation and file-type data and the package string catalog through the default SwiftPM bundle, with a one-time host configuration seam.
 - `KeyVox iOS/Core/Transcription/DictationService.swift`
   - iOS-local transcription-service abstraction used by the runtime manager.
+- `KeyVox iOS/Core/Transcription/LiveDictationPreviewTranscriber.swift`
+  - Transcribes a recording again and again while it records, for the words the keyboard shows: each pass transcribes everything recorded so far with the final transcription's provider, one at a time and at most every 1.5 seconds; `stopAndCancelPass()` stops it and cancels a running pass right before the final transcription. Compiled into the containing app and the Transcription AU extension.
 - `KeyVox iOS/Core/Transcription/TranscriptionManager.swift`
   - Primary iOS runtime state machine and dictation owner.
+  - Runs `LiveDictationPreviewTranscriber` while recording, publishing the words through `KeyVoxIPCBridge.setLiveDictationPreview`, and stops it before the final transcription or a cancel; `setRecordingPaused(_:)` pauses and resumes the recording for the keyboard.
   - Exposes typed start/stop command results used by keyboard, URL, and App Shortcut entry points; a new recording marks the previously published IPC transcript as an earlier dictation's before capture begins, keeping it as the latest transcription.
   - Passes each utterance ID into `DictationPipeline`, receives output through the pipeline's delivery handler, publishes it only when the delivery matches the active utterance, and publishes the utterance ID and selected style identifier with the transcript; interrupted-capture recovery reuses the recovery ID as its utterance ID.
   - When immediate microphone release is requested, preserves transcription after an initial shutdown failure, retries shutdown after output completes, and restores the configured idle timeout if that retry also fails.
@@ -2302,6 +2307,8 @@ Packages/
   - Swipe typing: turns the key grid's swiping on where the field's typing traits allow it and the keyboard is not split, plays a letter key's press haptic when a swipe ends, ends a typed word in progress as space would while leaving a word just swiped in as it is, hands a swipe's path and the shift state to the prediction coordinator, and inserts the decoded word through the typing session; deletes the word just swiped in whole for a press of delete right after the swipe, keeping the space before it, and ends that once any other key, swipe, or the microphone comes first; hands over a swipe still being decoded before any key, suggestion, or held-delete word deletion acts.
 - `KeyVox Keyboard/App/KeyboardViewController+Typing.swift`
   - Letter-page typing: field preparation, opening layout, shift and caps-lock handling, word-boundary autocorrection, picked-word spacing, suggestion taps and long-press forgetting, contested taps near letter keys, held-delete word deletion, return to letters after symbols, and personal, learned, and emoji vocabulary hand-off to the prediction coordinator.
+- `KeyVox Keyboard/App/KeyboardViewController+Microphone.swift`
+  - The toolbar microphone's gestures: routes the logo bar's touches to `KeyboardMicRecording`, plays its haptics, builds and binds `KeyboardHandsFreeView`, tells the toolbar to show the hold strip, attaches the indicator's update link to the panel or the logo bar, reads the words so far from `KeyboardStandaloneDictation` or the App Group at most four times a second, and inserts a transcript at the cursor or copies it.
 - `KeyVox Keyboard/App/KeyboardViewController+TypingLanguage.swift`
   - Adopts the user's typing languages each time the keyboard appears and its host becomes active, letting a swipe across the space bar switch them while there are more than one and writing the code of the language it types in on the space bar while there are more than one, or none with one; `switchTypingLanguage(by:)` switches on a swipe with a light haptic, the keys turning over in a wave that goes the way the finger swiped, and writes the new language's code on the space bar; and `applyTypingLanguage()`, the one place a change of language reaches the keyboard: it drops a swipe being decoded, hands the prediction coordinator the new language with that language's typing memory and learned words, shows the letter page in its layout with the key flip, and, once the field may be read, starts its typing over.
 - `KeyVox Keyboard/App/KeyboardViewController+Emoji.swift`
@@ -2363,6 +2370,9 @@ Packages/
   - Shows the start-failure state when a dictation made in the keyboard cannot start recording because a call holds the microphone or does not start in time, falls back to the cold URL handoff when it fails any other way, and ignores shared-state sync while one is active.
   - Consumes containing-app startup results from shared state so app-reported recorder failures remain observable across the temporary app handoff.
   - Keyboard-local state machine for shared recording state and app launch handoff.
+  - Pauses and resumes a recording, in the keyboard or through the containing app (`setRecordingPaused(_:)`).
+- `KeyVox Keyboard/Core/Dictation/KeyboardMicRecording.swift`
+  - The toolbar microphone's gestures: a press starts recording, a hold records with the keyboard showing and inserts on release, sliding up or a touch the system takes away locks into hands-free, sliding left cancels, and a tap opens hands-free, whose stop, Copy, cancel, pause, and resume it runs; decides whether a transcript is inserted or copied.
 - `../Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationDeterministicState.swift`
   - Shared paragraph/list state value used by both keyboard long-press changes and Mac trigger-key changes.
 - `../Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationDeterministicVariantResolver.swift`
@@ -2376,7 +2386,7 @@ Packages/
 - `KeyVox Keyboard/Core/Dictation/Standalone/KeyboardStandaloneDictating.swift`
   - The seam through which `KeyboardDictationController` prepares, starts, stops, finishes in the background, cancels, and deactivates a dictation made without the containing app.
 - `KeyVox Keyboard/Core/Dictation/Standalone/KeyboardStandaloneDictation.swift`
-  - Coordinates one such dictation: prepares the capture page and the extension when the keyboard appears, starts the microphone capture and the extension together, forwards audio, keeps the latest live meter for the indicator, has a recording that a call or other audio cut off transcribed, and reports the transcript, no speech, a failure to start recording, or a failure.
+  - Coordinates one such dictation: prepares the capture page and the extension when the keyboard appears, starts the microphone capture and the extension together, forwards audio, dropping it while paused, keeps the latest live meter for the indicator and the latest live words the extension previews, has a recording that a call or other audio cut off transcribed, and reports the transcript, no speech, a failure to start recording, or a failure.
   - Finishes a recording, or one being transcribed, in the background when its keyboard goes away, keeping itself alive until the extension's transcript arrives, saving the transcript to `KeyboardRescuedDictationStore`, and letting the extension go afterward if the keyboard was dismissed meanwhile, freeing its shared models only when no other keyboard has its dictation prepared.
 - `KeyVox Keyboard/Core/Dictation/KeyboardRescuedDictationStore.swift`
   - Keeps a rescued dictation's transcript, with its published artifact ID and style, in the keyboard's own defaults and announces each change, so whichever keyboard view controller is up can offer it.
@@ -2506,6 +2516,13 @@ Packages/
   - In Large Circle, centers the logo bar across its two slots at its portrait or landscape diameter shrunk by the Display Zoom size scale, as the keys shrink; in Small Circle and Square, constrains it over its one slot to match a single-key toolbar button's width and height.
 - `KeyVox Keyboard/Views/KeyboardRootView.swift`
   - Stable keyboard chrome and key grid.
+  - Shows `KeyboardMicHoldStripView` in the suggestion bar's place, and hides every toolbar button but the microphone, while the microphone is held.
+- `KeyVox Keyboard/Views/Dictation/KeyboardHandsFreeView.swift`
+  - The hands-free panel over the whole keyboard: status, globe where needed, Copy, waves, the round cancel, stop or resume, and pause or stop buttons (`KeyboardRoundButton`), and the latest lines of the words so far (`KeyboardDictationPreviewText`).
+- `KeyVox Keyboard/Views/Dictation/KeyboardMicHoldStripView.swift`
+  - The toolbar's words while the microphone is held: small waves, the latest words cut from the head, and the cancel and lock hints.
+- `KeyVox Keyboard/Views/Dictation/KeyboardDictationWaveformView.swift`
+  - Sine waves in the theme's microphone color that rise with the voice, ripple while transcribing, and lie flat otherwise.
   - Hosts the branded toolbar row and the shared warning overlay for dictation model, Full Access, and microphone permission warnings.
   - Shows the toolbar buttons the user's toolbar layout holds, each over its own slots, and hides the ones that are off the toolbar.
   - On the number pad, hides the toolbar and moves its row above the keyboard's top, out of sight, so the keys take its place, unless the emoji page or search is open, whose field keeps the row's place.

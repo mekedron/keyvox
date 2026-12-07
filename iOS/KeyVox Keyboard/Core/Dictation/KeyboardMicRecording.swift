@@ -214,6 +214,12 @@ final class KeyboardMicRecording {
         }
     }
 
+    /// Hands a transcript to `insert`, which puts it in at the cursor, or to `copy` when the
+    /// panel's Copy stopped the dictation.
+    func deliver(_ text: String, insert: (String) -> Void, copy: (String) -> Void) {
+        destination == .copy ? copy(text) : insert(text)
+    }
+
     /// The keyboard went away: the dictation goes on as the keyboard leaves any, but the gesture
     /// and the panel are over.
     func keyboardDisappeared() {

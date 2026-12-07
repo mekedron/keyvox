@@ -1,8 +1,8 @@
 import Foundation
 import KeyVoxCore
 
-/// Transcribes a recording again and again while it records, so the dictation-only keyboard can
-/// show the words as they are spoken.
+/// Transcribes a recording again and again while it records, so the keyboard can show the words
+/// as they are spoken.
 ///
 /// The dictation models only transcribe a whole recording, so each pass transcribes everything
 /// recorded so far with the same provider the final transcription uses, without the dictionary

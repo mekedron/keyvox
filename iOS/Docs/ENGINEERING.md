@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-01**
+**Last Updated: 2026-12-07**
 
 ## Design Philosophy
 
@@ -769,6 +769,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `latestTranscriptionID`
 - `latestTranscriptionStyleIdentifier`
 - `latestTranscriptionIsFromEarlierDictation`
+- `liveDictationPreview`
 - `session_timestamp`
 - `sessionHasBluetoothAudioRoute`
 - `recentTTSPlayback_timestamp`
@@ -912,7 +913,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it, and with `livePreview`, the words recorded so far, once a preview pass has words
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
@@ -959,6 +960,8 @@ Current rules:
 - `com.mekedron.keyvox.startRecording`
 - `com.mekedron.keyvox.stopRecording`
 - `com.mekedron.keyvox.cancelRecording`
+- `com.mekedron.keyvox.pauseRecording`
+- `com.mekedron.keyvox.resumeRecording`
 - `com.mekedron.keyvox.disableSession`
 - `com.mekedron.keyvox.recordingStarted`
 - `com.mekedron.keyvox.recordingStartFailed`
@@ -2240,7 +2243,7 @@ Rules:
 - each appearance must resolve the opening page and Compact Keys mode from App Group defaults through `KeyboardOpeningLayout` before presentation setup; the persisted compact mode applies whenever the number page shows, so the extension returns to the user's persisted mode after a keyboard switch
 - the controller must not read the focused field's document state until the host hands it over with the first `textDidChange(_:)` after appearing; reading earlier, even on a later main-thread turn, can reach freed host state
 - each appearance and each extension-host activation adopts any typing-memory reset and rechecks installed models through `KeyboardInstalledModels`
-- `AudioIndicatorDriver` attaches its update link to the logo bar view when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
+- `AudioIndicatorDriver` attaches its update link to the logo bar view, or to the hands-free panel while it shows, when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
 - each UI update applies the saved keyboard theme as a `KeyboardThemeTrait` override on the controller, so a rebuilt presentation resolves the same theme
 
 Implementation split:
@@ -2665,6 +2668,37 @@ Keys and characters:
 - turning the Emoji Keyboard setting off removes the emoji key, closes an open emoji panel, and stops suggestion-bar emoji
 - under Display Zoom the emoji page, its bar, the search field and results, and the pickers shrink by the zoom, so they keep the rows and the size on screen they have with Display Zoom off
 
+### Keyboard Microphone
+
+The toolbar's microphone records the way a messaging app records a voice message. There is no setting; the gestures are always on. `KeyboardMicRecording` decides what each touch does, and `KeyboardViewController+Microphone` shows it.
+
+- a press while no dictation runs starts one at once through `KeyboardDictationController.handleMicTap()`, so a hold loses no audio; warm Darwin signaling, the dictation recorded in the keyboard through the Transcription AU extension, and the cold URL launch stay the only start paths
+- holding past 0.3 seconds is a quick recording: the keyboard stays, and the toolbar shows `KeyboardMicHoldStripView` where the suggestion bar sits, with small waves, the words so far cut from the head, a "‹ Cancel" hint, and a lock with an arrow beside the microphone; every toolbar button but the microphone hides. Releasing, inside or outside the microphone, stops and inserts the text at the cursor
+- while holding, sliding up 40 points locks into hands-free and sliding left 90 points cancels the recording; each hint fills in as the finger slides toward it, and hold, lock, and cancel each play a haptic
+- a keyboard cannot draw above its top edge, which is the microphone's row, so the lock hint sits beside the microphone; a touch the system takes away while held, as when the finger leaves the keyboard's top, locks too, so a slide up never loses the recording
+- a tap, released before 0.3 seconds, opens hands-free directly
+- hands-free shows `KeyboardHandsFreeView` over the whole keyboard at its height, in a solid fill in the keyboard's light or dark appearance: the status (Starting, Listening, Recording paused, Transcribing), waves that follow the voice and lie flat while paused, the latest lines of the words so far, a round cancel button on the left, the big stop button in the middle, which stops and inserts at the cursor, and pause on the right. While paused the middle button resumes and the right one stops and inserts. Copy at the top right stops and copies the transcript to the clipboard without inserting anything. The globe at the top left shows only where the keyboard must show one (`needsInputModeSwitchKey`)
+- a stop asked for before the recording has started goes through once it starts
+- after the text goes in, is copied, or is cancelled, or the dictation fails or ends without speech, the keyboard is back as it was; a dictation that keeps running after the keyboard goes away is left to the usual rules, and the gesture and the panel end
+- a press while a dictation or Speak runs is a plain tap, handled by `handleMicTap()` as before
+- every transcript goes in through `insertDictation` at the cursor, like every dictation, unless Copy stopped the dictation
+
+Pausing leaves the audio out while the microphone stays on, so resuming is instant:
+
+- for the containing app's recording, the keyboard posts `pauseRecording` or `resumeRecording`; `TranscriptionManager.setRecordingPaused` has `AudioRecorder` drop the buffers that come in (`AudioCaptureAccumulator.isPaused`), unmetered, and the utterance safety watchdog does not end a paused recording for its silence; a new recording starts unpaused
+- for a dictation the keyboard records, `KeyboardStandaloneDictation` drops the web view's audio before it reaches the Transcription AU extension
+- the keyboard keeps the waves flat while paused, since no meter comes in
+
+### Live Dictation Preview
+
+The dictation models only transcribe a whole recording, so the words the keyboard shows while the user speaks come from transcribing the audio recorded so far again and again (`LiveDictationPreviewTranscriber`). The preview never becomes the transcript.
+
+- the recorder of the dictation runs it: `TranscriptionManager` for a recording the containing app makes, `TranscriptionAUSession` for one the keyboard records; both start it whenever the selected model is installed
+- a pass transcribes the whole recording so far with the provider the final transcription uses, without the dictionary prompt, post-processing, or Vibes; a pass starts only when none is running, at least 1.5 seconds after the last one started, once at least 0.4 seconds of new audio came in, and never for a recording longer than three minutes, so a slow model previews less often instead of falling behind
+- before the final transcription, the recorder stops the preview and cancels a pass still running (`stopAndCancelPass()`), then runs the dictation pipeline on the whole recording as always; a cancelled recording stops the preview the same way
+- the containing app publishes the words with `KeyVoxIPCBridge.setLiveDictationPreview`, clears them before each recording starts and when a transcript is published, and `clearTransientOperationState()` clears them too; the Transcription AU extension returns them in its `appendAudio` answer
+- the keyboard reads them at most four times a second while the hold strip or the hands-free panel shows, from `KeyboardStandaloneDictation` for a dictation it records and from the App Group otherwise
+
 ### Keyboard Theme Rules
 
 `KeyVoxKeyboardThemes` owns the theme identifiers, the per-platform catalog, and each palette. The keyboard owns only turning palette colors into UIKit colors and applying the saved theme.
@@ -2854,7 +2888,9 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - Speak audio session order with a session whose activations and deactivations land late: a stop during a playback's or a replay's setup leaving the session off, a newer playback or replay never silenced by an older start's deactivations, an older start's setup failure leaving the newer one alone, a stop before a paused hand-off keeping dictation's session, and a stop while a resume's engine restart waits calling the resume off
 - Home copied-text playback preparation presentation policy
 - stop-time capture processing
-- keyboard dictation controller behavior, including starting, stopping, cancelling, and falling back from a dictation made in the keyboard
+- keyboard dictation controller behavior, including starting, stopping, cancelling, pausing, and falling back from a dictation made in the keyboard
+- the keyboard microphone's gestures: press starting at once, tap versus hold, a released hold inserting at the cursor, sliding up or off the keyboard locking, sliding left cancelling, hands-free stop inserting at the cursor, Copy writing the clipboard and inserting nothing, cancel, pause and resume, a stop before the recording started, the panel's buttons swapping while paused, and the recorder dropping audio while paused
+- the live dictation preview's pass scheduling, cancellation, and stale answers
 - keyboard deterministic dictation formatting and latest-insertion change behavior
 - keyboard interaction haptics
 - keyboard controller presentation teardown and rebuild behavior

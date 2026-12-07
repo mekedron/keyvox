@@ -71,8 +71,8 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         phase == .recording ? latestMeterSample : nil
     }
 
-    /// The words recorded so far while recording and transcribing, when the extension previews
-    /// them for the dictation-only keyboard.
+    /// The words recorded so far while recording and transcribing, as the extension previews
+    /// them for the microphone's toolbar strip and hands-free panel.
     var currentLivePreview: String? {
         phase == .recording || phase == .finishing ? latestLivePreview : nil
     }

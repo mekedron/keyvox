@@ -526,6 +526,41 @@
         }
       }
     },
+    "Copy" : {
+      "comment" : "Small button on the keyboard's hands-free dictation panel that stops recording and copies the text to the clipboard instead of inserting it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copier"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "VoiceOver label for the keyboard's delete key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -1086,6 +1121,76 @@
         }
       }
     },
+    "Listening" : {
+      "comment" : "Status on the keyboard's hands-free dictation panel while it records.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hört zu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute"
+          }
+        }
+      }
+    },
+    "Listening…" : {
+      "comment" : "Shown in the keyboard's toolbar while the microphone is held, before any words are recognized.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hört zu …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute…"
+          }
+        }
+      }
+    },
     "Lists" : {
       "comment" : "VoiceOver label for the keyboard toolbar toggle that turns automatic lists in dictation on or off.",
       "localizations" : {
@@ -1506,6 +1611,41 @@
         }
       }
     },
+    "Pause recording" : {
+      "comment" : "VoiceOver label for the button on the keyboard's hands-free dictation panel that pauses recording; what is said while paused is left out.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme pausieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar grabación"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mettre l’enregistrement en pause"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mettre l’enregistrement en pause"
+          }
+        }
+      }
+    },
     "Paused" : {
       "comment" : "VoiceOver value for the keyboard's button while reading aloud is paused.",
       "localizations" : {
@@ -1611,6 +1751,76 @@
         }
       }
     },
+    "Recording paused" : {
+      "comment" : "Status on the keyboard's hands-free dictation panel while recording is paused; what is said while paused is left out.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme pausiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabación en pausa"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabación en pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement en pause"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement en pause"
+          }
+        }
+      }
+    },
+    "Recording. Release to insert, slide left to cancel, slide up to lock." : {
+      "comment" : "VoiceOver description of the keyboard's toolbar while the microphone is held to record.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme. Zum Einfügen loslassen, zum Abbrechen nach links schieben, zum Fixieren nach oben schieben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabando. Suelta para insertar, desliza a la izquierda para cancelar o hacia arriba para bloquear."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabando. Suelta para insertar, desliza a la izquierda para cancelar o hacia arriba para bloquear."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement. Relâchez pour insérer, glissez vers la gauche pour annuler ou vers le haut pour verrouiller."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement. Relâchez pour insérer, glissez vers la gauche pour annuler ou vers le haut pour verrouiller."
+          }
+        }
+      }
+    },
     "Resume playback" : {
       "comment" : "VoiceOver label for the keyboard's button while reading aloud is paused.",
       "localizations" : {
@@ -1642,6 +1852,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Reprendre la lecture"
+          }
+        }
+      }
+    },
+    "Resume recording" : {
+      "comment" : "VoiceOver label for the button on the keyboard's hands-free dictation panel that resumes a paused recording.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme fortsetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reanudar grabación"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reanudar grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reprendre l’enregistrement"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reprendre l’enregistrement"
           }
         }
       }
@@ -2066,6 +2311,111 @@
         }
       }
     },
+    "Starting…" : {
+      "comment" : "Status on the keyboard's hands-free dictation panel while the microphone turns on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wird gestartet …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iniciando…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iniciando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarrage…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarrage…"
+          }
+        }
+      }
+    },
+    "Stop and copy" : {
+      "comment" : "VoiceOver label for the Copy button on the keyboard's hands-free dictation panel, which stops recording and copies the text to the clipboard instead of inserting it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stoppen und kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener y copiar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener y copiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter et copier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter et copier"
+          }
+        }
+      }
+    },
+    "Stop and insert" : {
+      "comment" : "VoiceOver label for the stop button on the keyboard's hands-free dictation panel; it stops recording and inserts the text at the cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stoppen und einfügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener e insertar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener e insertar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter et insérer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter et insérer"
+          }
+        }
+      }
+    },
     "Stop recording and transcribe" : {
       "comment" : "VoiceOver label for the keyboard's dictation button while recording.",
       "localizations" : {
@@ -2276,6 +2626,41 @@
         }
       }
     },
+    "Transcribing…" : {
+      "comment" : "Status on the keyboard's hands-free dictation panel while the recording is turned into text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wird transkribiert …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcribiendo…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcribiendo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcription…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcription…"
+          }
+        }
+      }
+    },
     "Travel & Places" : {
       "comment" : "Emoji category name read by VoiceOver in the emoji keyboard. Use the name the system emoji keyboard uses in this language.",
       "localizations" : {
@@ -2412,6 +2797,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "‹ Cancel" : {
+      "comment" : "Hint in the keyboard's toolbar while the microphone is held: sliding left cancels the recording.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Abbrechen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Cancelar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Annuler"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Annuler"
           }
         }
       }

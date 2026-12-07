@@ -685,6 +685,50 @@ struct KeyboardDictationControllerTests {
         #expect(standaloneDictation.deactivateCallCount == 1)
     }
 
+    @Test func pausingTheContainingAppsRecordingCommandsIt() {
+        let ipcManager = KeyboardDictationIPCManagerSpy()
+        ipcManager.isSessionWarmValue = true
+        let controller = KeyboardDictationController(
+            ipcManager: ipcManager,
+            scheduleAction: KeyboardActionSchedulerSpy().schedule,
+            openContainingApp: { _ in },
+            startRecordingURL: Self.startRecordingURL
+        )
+
+        // Nothing to pause before recording.
+        controller.setRecordingPaused(true)
+        #expect(ipcManager.sendPauseCommandCallCount == 0)
+
+        controller.handleMicTap()
+        controller.setRecordingPaused(true)
+        controller.setRecordingPaused(false)
+
+        #expect(controller.state == .recording)
+        #expect(ipcManager.sendPauseCommandCallCount == 1)
+        #expect(ipcManager.sendResumeCommandCallCount == 1)
+    }
+
+    @Test func pausingTheKeyboardsOwnRecordingPausesItInTheKeyboard() {
+        let ipcManager = KeyboardDictationIPCManagerSpy()
+        let standaloneDictation = KeyboardStandaloneDictationSpy()
+        let controller = KeyboardDictationController(
+            ipcManager: ipcManager,
+            standaloneDictation: standaloneDictation,
+            scheduleAction: KeyboardActionSchedulerSpy().schedule,
+            openContainingApp: { _ in },
+            startRecordingURL: Self.startRecordingURL
+        )
+
+        controller.handleMicTap()
+        standaloneDictation.onRecordingStarted?()
+        controller.setRecordingPaused(true)
+        controller.setRecordingPaused(false)
+
+        #expect(standaloneDictation.pausedValues == [true, false])
+        #expect(ipcManager.sendPauseCommandCallCount == 0)
+        #expect(ipcManager.sendResumeCommandCallCount == 0)
+    }
+
     @Test func showingTheKeyboardPreparesKeyboardDictationOnlyWhenAvailable() {
         let standaloneDictation = KeyboardStandaloneDictationSpy()
         let controller = KeyboardDictationController(
@@ -724,6 +768,11 @@ private final class KeyboardStandaloneDictationSpy: KeyboardStandaloneDictating 
     var cancelCallCount = 0
     var finishInBackgroundCallCount = 0
     var deactivateCallCount = 0
+    var pausedValues: [Bool] = []
+
+    func setPaused(_ isPaused: Bool) {
+        pausedValues.append(isPaused)
+    }
 
     func prepare() {
         prepareCallCount += 1
@@ -769,7 +818,17 @@ private final class KeyboardDictationIPCManagerSpy: KeyboardDictationIPCManaging
     var sendStartCommandCallCount = 0
     var sendStopCommandCallCount = 0
     var sendCancelCommandCallCount = 0
+    var sendPauseCommandCallCount = 0
+    var sendResumeCommandCallCount = 0
     var clearRecordingStartFailureCallCount = 0
+
+    func sendPauseCommand() {
+        sendPauseCommandCallCount += 1
+    }
+
+    func sendResumeCommand() {
+        sendResumeCommandCallCount += 1
+    }
 
     func registerObservers() {
         registerObserversCallCount += 1

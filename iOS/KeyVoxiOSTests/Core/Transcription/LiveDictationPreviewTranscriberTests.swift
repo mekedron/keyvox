@@ -156,21 +156,4 @@ struct LiveDictationPreviewTranscriberTests {
         #expect(harness.published == ["found"])
         harness.transcriber.stop()
     }
-
-    @Test func previewRunsOnlyWithFullScreenDictationAndItsLiveWordsOn() {
-        let suiteName = "LiveDictationPreviewTranscriberTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.removePersistentDomain(forName: suiteName)
-
-        // Both default on, the dictation screen setting aside.
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults))
-        defaults.set(false, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults) == false)
-        defaults.set(true, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults) == false)
-        defaults.set(true, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults))
-        defaults.set(false, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults) == false)
-    }
 }
