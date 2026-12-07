@@ -7,15 +7,12 @@ import UIKit
 /// ellipsis (`KeyboardSuggestionWordButton`). The trailing
 /// slot splits evenly among the bar's first emoji when it has any, as on the system keyboard. An
 /// emoji that would blend into its key gets a soft glow so it stays easy to see. A rescued
-/// dictation shows as one suggestion across the whole bar in their place, and a status, such as Edit
-/// Field's "Reading text…", across the bar in place of both. While the space bar is a trackpad, the
-/// suggestions go blank as the keys do.
+/// dictation shows as one suggestion across the whole bar in their place. While the space bar is a
+/// trackpad, the suggestions go blank as the keys do.
 final class KeyboardSuggestionBarView: UIView {
     var onItemSelected: ((SuggestionBar.Item) -> Void)?
     /// Called when the rescued dictation is tapped.
     var onRescuedDictationSelected: (() -> Void)?
-    /// Called when the status is tapped.
-    var onStatusSelected: (() -> Void)?
     /// Called when a suggestion is pressed and held, instead of selecting it.
     var onItemLongPressed: ((SuggestionBar.Item) -> Void)?
 
@@ -25,7 +22,6 @@ final class KeyboardSuggestionBarView: UIView {
             emojiGlyphViews.forEach { $0.alpha = isTrackpadModeActive ? 0 : 1 }
             buttons.forEach(applyAppearance)
             applyKeyAppearance(to: rescuedDictationButton, isShown: true)
-            applyKeyAppearance(to: statusButton, isShown: true)
         }
     }
 
@@ -43,9 +39,6 @@ final class KeyboardSuggestionBarView: UIView {
     private let stackView = UIStackView()
     private let trailingSlot = UIStackView()
     private let rescuedDictationButton = UIButton(configuration: .plain())
-    private let statusButton = UIButton(configuration: .plain())
-    private var showsRescuedDictation = false
-    private var showsStatus = false
     /// The leading, primary, and trailing buttons, then the trailing slot's emoji buttons.
     private var buttons: [UIButton] = []
     /// The trailing slot's emoji, drawn by the shared emoji renderer, one per emoji button.
@@ -126,25 +119,7 @@ final class KeyboardSuggestionBarView: UIView {
         }
         addSubview(rescuedDictationButton)
 
-        var statusConfiguration = UIButton.Configuration.plain()
-        statusConfiguration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6)
-        statusConfiguration.titleLineBreakMode = .byTruncatingTail
-        statusButton.configuration = statusConfiguration
-        statusButton.translatesAutoresizingMaskIntoConstraints = false
-        statusButton.isHidden = true
-        statusButton.layer.cornerRadius = KeyboardStyle.keyCornerRadius
-        statusButton.layer.borderWidth = KeyboardStyle.keyBorderWidth
-        statusButton.addTarget(self, action: #selector(handleStatusTap), for: .touchUpInside)
-        statusButton.configurationUpdateHandler = { [weak self] button in
-            self?.applyKeyAppearance(to: button, isShown: true)
-        }
-        addSubview(statusButton)
-
         NSLayoutConstraint.activate([
-            statusButton.leadingAnchor.constraint(equalTo: leadingAnchor),
-            statusButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            statusButton.topAnchor.constraint(equalTo: topAnchor),
-            statusButton.bottomAnchor.constraint(equalTo: bottomAnchor),
             rescuedDictationButton.leadingAnchor.constraint(equalTo: leadingAnchor),
             rescuedDictationButton.trailingAnchor.constraint(equalTo: trailingAnchor),
             rescuedDictationButton.topAnchor.constraint(equalTo: topAnchor),
@@ -190,8 +165,8 @@ final class KeyboardSuggestionBarView: UIView {
 
     /// Shows `text` as one suggestion across the bar, or the bar's own suggestions when nil.
     func showRescuedDictation(_ text: String?) {
-        showsRescuedDictation = text != nil
-        applyVisibility()
+        stackView.isHidden = text != nil
+        rescuedDictationButton.isHidden = text == nil
         guard let text else { return }
         let singleLine = text.components(separatedBy: .newlines).joined(separator: " ")
         rescuedDictationButton.configuration?.attributedTitle = AttributedString(
@@ -202,33 +177,12 @@ final class KeyboardSuggestionBarView: UIView {
         applyKeyAppearance(to: rescuedDictationButton, isShown: true)
     }
 
-    /// Shows `text` across the bar in place of the suggestions and a rescued dictation, or them again
-    /// when nil.
-    func showStatus(_ text: String?) {
-        showsStatus = text != nil
-        applyVisibility()
-        guard let text else { return }
-        statusButton.configuration?.attributedTitle = AttributedString(
-            text,
-            attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: Self.textPointSize - 2, weight: .regular)])
-        )
-        statusButton.accessibilityLabel = text
-        applyKeyAppearance(to: statusButton, isShown: true)
-    }
-
-    private func applyVisibility() {
-        statusButton.isHidden = !showsStatus
-        rescuedDictationButton.isHidden = showsStatus || !showsRescuedDictation
-        stackView.isHidden = showsStatus || showsRescuedDictation
-    }
-
     private func refreshAppearance() {
         // Whether an emoji needs its glow depends on the keys' colors, so the emoji are titled
         // again for the new colors.
         buttons.dropFirst(3).forEach(applyTitle)
         buttons.forEach(applyAppearance)
         applyKeyAppearance(to: rescuedDictationButton, isShown: true)
-        applyKeyAppearance(to: statusButton, isShown: true)
     }
 
     /// Titles a suggestion with its text, and gives an emoji that would blend into its key a soft
@@ -302,11 +256,6 @@ final class KeyboardSuggestionBarView: UIView {
     @objc
     private func handleRescuedDictationTap() {
         onRescuedDictationSelected?()
-    }
-
-    @objc
-    private func handleStatusTap() {
-        onStatusSelected?()
     }
 
     @objc

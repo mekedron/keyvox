@@ -1,7 +1,7 @@
 import UIKit
 
-/// The waves behind the dictation-only keyboard's microphone: a few sine waves across the
-/// keyboard, tapering to nothing at both ends, that rise with the voice while listening, ripple
+/// The waves of the microphone's hands-free panel and toolbar strip: a few sine waves across the
+/// view, tapering to nothing at both ends, that rise with the voice while listening, ripple
 /// gently while transcribing, and lie almost flat otherwise. They take the color of the theme's
 /// microphone.
 final class KeyboardDictationWaveformView: UIView {

@@ -9,23 +9,6 @@ nonisolated enum UserDefaultsKeys {
     static let keyboardTheme = "KeyVox.KeyboardTheme"
     static let compactKeysEnabled = "KeyVox.CompactKeysEnabled"
     static let compactKeysActive = "KeyVox.CompactKeysActive"
-    /// Whether the toolbar microphone opens Full-Screen Dictation, a panel over the whole keyboard
-    /// that records at once and shows the words; written by the containing app, on when missing.
-    static let fullScreenDictationEnabled = "KeyVox.FullScreenDictationEnabled"
-    /// Whether the keyboard opens on Full-Screen Dictation's dictation screen, with a big
-    /// microphone and the keys on demand, written by the containing app; it applies only while
-    /// Full-Screen Dictation is on. The key keeps the setting's first name, Dictation Only.
-    static let dictationOnlyKeyboardEnabled = "KeyVox.DictationOnlyKeyboardEnabled"
-    /// Whether Full-Screen Dictation shows the words as they are spoken, written by the containing
-    /// app; the app and the Transcription AU extension transcribe the audio so far while
-    /// recording only when this and Full-Screen Dictation are both on.
-    static let dictationLivePreviewEnabled = "KeyVox.DictationLivePreviewEnabled"
-    /// Whether the keyboard types the words as they are spoken straight into the field, written by
-    /// the containing app; it applies only while the words show while speaking.
-    static let dictationTypeWhileSpeakingEnabled = "KeyVox.DictationTypeWhileSpeakingEnabled"
-    /// The Full-Screen Dictation in progress, written by the keyboard so a keyboard created again
-    /// picks it up (`KeyboardDictationSessionRecord`, JSON).
-    static let keyboardDictationSession = "KeyVox.KeyboardDictationSession"
     /// Whether the keyboard may split on an open foldable's inner display.
     static let splitKeyboardEnabled = "KeyVox.SplitKeyboardEnabled"
     /// Whether the keyboard is split where it may split, as the user last spread or pinched its

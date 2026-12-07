@@ -85,6 +85,14 @@ final class KeyboardViewController: UIInputViewController {
         },
         startRecordingURL: startRecordingURL
     )
+    lazy var micRecording = KeyboardMicRecording(dictation: dictationController)
+    /// The hands-free dictation panel, built the first time it shows.
+    var handsFreeView: KeyboardHandsFreeView?
+    /// The view the indicator's frames come from.
+    weak var attachedIndicatorView: UIView?
+    /// The words recorded so far, as last read.
+    var liveWords = ""
+    var liveWordsReadAt: CFTimeInterval = 0
     lazy var ttsController = KeyboardTTSController(
         ipcManager: ipcManager,
         scheduleAction: keyboardMainQueueScheduler,
@@ -136,7 +144,6 @@ final class KeyboardViewController: UIInputViewController {
     var keyboardState: KeyboardState = .idle {
         didSet {
             updateTranscriptionLandingHapticStart(previousState: oldValue)
-            fullScreenDictation.dictationStateChanged(from: oldValue, to: keyboardState)
             updateUI()
         }
     }
@@ -250,39 +257,6 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// Full-Screen Dictation: the panel over the keyboard and the session that types into the
-    /// field.
-    lazy var fullScreenDictation = KeyboardFullScreenDictation(
-        dictation: dictationController,
-        session: KeyboardDictationSessionController(
-            textInputController: textInputController,
-            store: KeyboardDictationSessionStore()
-        ),
-        scheduleAction: keyboardMainQueueScheduler,
-        now: CACurrentMediaTime,
-        documentIdentifier: { [weak self] in
-            self.flatMap { KeyboardDocumentIdentifier.read(from: $0.textDocumentProxy) }
-        }
-    )
-    /// Whether Full-Screen Dictation's panel covers the keys, at the keyboard's height, as
-    /// `fullScreenDictation` says.
-    var showsDictationPanel = false {
-        didSet {
-            guard showsDictationPanel != oldValue else { return }
-            attachIndicatorDriver()
-            applyPresentedSurface()
-        }
-    }
-    var dictationOnlyView: KeyboardDictationOnlyView?
-    let dictationOnlyDeleteRepeatController = KeyboardDeleteRepeatController()
-    /// When a dictation last went into the text, for the dictation screen's Done status.
-    var dictationOnlyInsertedAt: Date?
-    var dictationOnlyConfirmationAction: DispatchWorkItem?
-    /// When the panel last read the words recorded so far.
-    var dictationOnlyLivePreviewReadAt: CFTimeInterval = 0
-    /// A transcript that arrived before the field could be read.
-    var deferredTranscript: KeyboardDeferredTranscript?
-
     var rootContainerView: KeyboardRootView?
     var popupOverlayView: UIView?
     var fullAccessView: FullAccessView?
@@ -296,8 +270,6 @@ final class KeyboardViewController: UIInputViewController {
     var hostDidBecomeActiveObserver: NSObjectProtocol?
     var hasConfiguredControllerBindings = false
     var isPresentationBound = false
-    /// Edit Field on the toolbar (`KeyboardViewController+FieldEdit`).
-    lazy var fieldEditController = KeyboardFieldEditController()
     /// Whether the suggestion bar is offering a rescued dictation in this presentation.
     var isShowingRescuedDictation = false
     /// Whether the offered rescued dictation has been on screen, which it must have been before
@@ -359,8 +331,6 @@ final class KeyboardViewController: UIInputViewController {
         // new one, so a read before then, even on a later main-thread turn, can reach freed
         // memory.
         awaitsFieldState = true
-        configureFullScreenDictation()
-        fullScreenDictation.keyboardAppeared()
         predictionCoordinator.leaveField()
         preparePresentationIfNeeded()
         adoptTypingLanguageSettings()
@@ -372,7 +342,6 @@ final class KeyboardViewController: UIInputViewController {
         configurePrimaryViewHeight()
         syncCapsLockState()
         dictationController.syncStateFromSharedState()
-        fullScreenDictation.dictationStateRead()
         ttsController.syncStateFromSharedState()
         updateUI()
     }
@@ -387,29 +356,22 @@ final class KeyboardViewController: UIInputViewController {
         if awaitsFieldState, isPresentationBound {
             awaitsFieldState = false
             prepareTypingForCurrentField()
-            resumeFullScreenDictation()
-            noteSelectionForDictationScreen()
             return
         }
-        if absorbsHostUpdateForFieldEdit() { return }
         handleTypingContextChange()
-        noteFieldChangeForDictation()
     }
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
-        if absorbsHostUpdateForFieldEdit() { return }
         handleTypingContextChange()
-        noteFieldChangeForDictation()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         // The system keyboard ends its emoji search when it goes away.
         leaveEmojiSearch()
+        micRecording.keyboardDisappeared()
         guard extensionHostIsActive else { return }
-        // Words typed while speaking stay: a dictation going on is picked up again as the keyboard
-        // comes back, and one finished meanwhile replaces them (`KeyboardFullScreenDictation`).
         // The field is read again only once the next appearance's field state is handed over.
         predictionCoordinator.leaveField()
         deactivatePresentationBindings()
@@ -428,8 +390,6 @@ final class KeyboardViewController: UIInputViewController {
         removeRescuedDictationObserver()
         stopPresentationUpdates()
         emojiDeleteRepeatController.cancel()
-        dictationOnlyDeleteRepeatController.cancel()
-        dictationOnlyConfirmationAction?.cancel()
         removeHostLifecycleObservers()
     }
 
@@ -451,7 +411,7 @@ final class KeyboardViewController: UIInputViewController {
         primaryHeightConstraint = heightConstraint
     }
 
-    func updatePrimaryViewHeight() {
+    private func updatePrimaryViewHeight() {
         guard let primaryHeightConstraint else { return }
         primaryHeightConstraint.constant = keyboardHeight
         view.setNeedsLayout()
@@ -464,8 +424,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     /// The keyboard's height, taller by the search results while searching emoji, and shorter by
-    /// the toolbar's row on the number pad while the emoji page is closed. Full-Screen
-    /// Dictation's panel covers the keyboard at this height, so the host never moves.
+    /// the toolbar's row on the number pad while the emoji page is closed.
     private var keyboardHeight: CGFloat {
         layoutKeysMode.keyboardHeight(
             isLandscape: isLandscape,
@@ -487,8 +446,10 @@ final class KeyboardViewController: UIInputViewController {
         hasConfiguredControllerBindings = true
 
         dictationController.onStateChange = { [weak self] state in
+            self?.micRecording.dictationStateChanged()
             self?.keyboardState = state
         }
+        bindMicRecording()
         ttsController.onStateChange = { [weak self] state in
             guard let self else { return }
             let isPresentingTTS = state == .preparingPlayback || state.isTTSPlaybackActive
@@ -500,13 +461,10 @@ final class KeyboardViewController: UIInputViewController {
         dictationController.onTranscriptionReady = { [weak self] text in
             self?.handleTranscriptionReady(text)
         }
-        bindFullScreenDictation()
     }
 
     func updateUI() {
         applyKeyboardTheme()
-        configureFullScreenDictation()
-        showsDictationPanel = fullScreenDictation.showsPanel
         if appSettingsStore.isCompactKeysEnabled == false {
             if appSettingsStore.isCompactKeysActive {
                 appSettingsStore.setCompactKeysActive(false)
@@ -527,6 +485,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         guard isPresentationBound else { return }
         let toolbarMode = currentToolbarMode()
+        prepareMicRecordingUI()
         rootContainerView?.emojiPageView.returnKey = emojiPageReturnKey
         updateSwipeTyping()
         rootContainerView?.apply(
@@ -540,7 +499,7 @@ final class KeyboardViewController: UIInputViewController {
             splitGesture: splitGestureBeingShown,
             offersPredictions: typingTraits.showsSuggestions && fieldHasLetters && isLastDictationUntouched == false
                 && emojiPanel == .closed,
-            showsRescuedDictation: (isShowingRescuedDictation || showsFieldEditStatus) && emojiPanel == .closed,
+            showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed,
             isCapsLockEnabled: isCapsLockEnabled,
             isDictationCapsApplied: dictationChangeController.displayedCapsTransformApplied,
             isDictationCapsUppercase: dictationChangeController.displayedCapsTextIsUppercase,
@@ -564,12 +523,10 @@ final class KeyboardViewController: UIInputViewController {
             isTrackpadModeActive: isTrackpadModeActive
         )
         applyLetterCase()
+        applyMicRecordingUI()
         noteRescuedDictationVisibility()
-        applyDictationOnlyContent(toolbarMode: toolbarMode)
         if toolbarMode != .fullAccessWarning {
             setFullAccessInstructionsPresented(false)
-        } else {
-            applyPresentedSurface()
         }
     }
 
@@ -580,7 +537,7 @@ final class KeyboardViewController: UIInputViewController {
         traitOverrides.keyboardTheme = theme
     }
 
-    func currentToolbarMode() -> KeyboardToolbarMode {
+    private func currentToolbarMode() -> KeyboardToolbarMode {
         KeyboardToolbarMode.resolve(
             modelAvailability: installedModels.dictation,
             hasFullAccess: hasFullAccess,
@@ -631,18 +588,9 @@ final class KeyboardViewController: UIInputViewController {
         } else {
             fullAccessView?.isHidden = true
         }
-        applyPresentedSurface()
-    }
-
-    /// Shows the keys or Full-Screen Dictation's panel over them, unless the presentation is
-    /// unbound or the Full Access instructions cover the keyboard. The keys stay on their page
-    /// under the panel, which the keyboard shows again once the dictation ends.
-    func applyPresentedSurface() {
-        let showsInstructions = isPresentationBound && fullAccessView?.isHidden == false
         let hidesKeyboard = !isPresentationBound || showsInstructions
-        rootContainerView?.isHidden = hidesKeyboard || showsDictationPanel
-        popupOverlayView?.isHidden = hidesKeyboard || showsDictationPanel
-        dictationOnlyView?.isHidden = hidesKeyboard || !showsDictationPanel
+        rootContainerView?.isHidden = hidesKeyboard
+        popupOverlayView?.isHidden = hidesKeyboard
     }
 
     @objc
@@ -653,7 +601,7 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
 
-        fullScreenDictation.cancelTapped()
+        dictationController.handleCancelTap()
     }
 
     @objc
@@ -674,19 +622,12 @@ final class KeyboardViewController: UIInputViewController {
         guard !dictationChangeController.isApplyingChange else { return }
         finishPendingSwipe()
         endSwipedWordDeletion()
+        interactionHaptics.emitMediumIfEnabled()
         switch keyboardState {
         case .speaking, .pausedSpeaking:
-            interactionHaptics.emitMediumIfEnabled()
             ttsController.handlePlaybackControlTap()
         case .idle, .waitingForApp, .startingDictation, .dictationStartFailed, .preparingPlayback, .recording, .transcribing:
-            // With Full-Screen Dictation a start covers the keyboard with its panel, at the
-            // cursor or the selection as they are now; taps while transcribing, or right after
-            // another, do nothing.
-            configureFullScreenDictation()
-            if fullScreenDictation.micTapped() != .ignored {
-                interactionHaptics.emitMediumIfEnabled()
-            }
-            updateUI()
+            dictationController.handleMicTap()
         }
     }
 
@@ -946,41 +887,18 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func handleTranscriptionReady(_ text: String) {
-        let transcript = KeyboardDeferredTranscript(
-            text: text,
+        deliverTranscript(
+            text,
             artifactID: KeyVoxIPCBridge.latestTranscriptionID(),
             styleIdentifier: KeyVoxIPCBridge.latestTranscriptionStyleIdentifier()
         )
-        // The field is not read before the system hands it over; the transcript waits until then.
-        guard !awaitsFieldState else {
-            deferredTranscript = transcript
-            return
-        }
-        insertTranscript(transcript)
     }
 
-    /// Puts a dictation's transcript in as its Full-Screen Dictation session says, or at the
-    /// cursor without one.
-    func insertTranscript(_ transcript: KeyboardDeferredTranscript) {
-        guard case let .inserted(insertion) = fullScreenDictation.transcriptReady(transcript.text) else {
-            handleTypingContextChange()
-            return
-        }
-        didInsertDictation(insertion, artifactID: transcript.artifactID, styleIdentifier: transcript.styleIdentifier)
-    }
-
-    /// Inserts a dictation's transcript at the cursor and records it for the keyboard's dictation
-    /// controls.
+    /// Inserts a dictation's transcript and records it for the keyboard's dictation controls.
     func insertDictation(_ text: String, artifactID: UUID?, styleIdentifier: String?) {
         guard let insertion = textInputController.insertTranscriptionWithResult(text) else {
             return
         }
-        didInsertDictation(insertion, artifactID: artifactID, styleIdentifier: styleIdentifier)
-    }
-
-    /// Records a dictation that went in for the keyboard's dictation controls.
-    func didInsertDictation(_ insertion: KeyboardTextInsertionResult, artifactID: UUID?, styleIdentifier: String?) {
-        noteDictationOnlyInsertion()
 
         dictationChangeController.recordInsertedDictation(
             insertion,

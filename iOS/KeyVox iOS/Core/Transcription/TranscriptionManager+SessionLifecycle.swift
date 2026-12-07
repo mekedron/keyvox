@@ -182,8 +182,16 @@ extension TranscriptionManager {
         }
     }
 
+    /// Pauses or resumes the recording for the keyboard: the audio while paused is left out.
+    func setRecordingPaused(_ isPaused: Bool) {
+        guard state == .recording else { return }
+        recorder.setCapturePaused(isPaused)
+    }
+
     func shouldCancelUtteranceForSafety(utteranceID: UUID) async -> Bool {
         guard activeUtteranceID == utteranceID, state == .recording else { return false }
+        // A paused recording takes no audio, so its silence says nothing.
+        guard !recorder.isCapturePaused else { return false }
 
         let duration = recorder.currentCaptureDuration
         if let emergencyUtteranceCap = sessionPolicy.emergencyUtteranceCap,

@@ -73,6 +73,14 @@ final class KeyboardIPCManager {
         postDarwinNotification(named: KeyVoxIPCBridge.Notification.cancelRecording)
     }
 
+    func sendPauseCommand() {
+        postDarwinNotification(named: KeyVoxIPCBridge.Notification.pauseRecording)
+    }
+
+    func sendResumeCommand() {
+        postDarwinNotification(named: KeyVoxIPCBridge.Notification.resumeRecording)
+    }
+
     func clearRecordingStartFailure() {
         guard currentSharedRecordingState() == .startFailed else { return }
         KeyVoxIPCBridge.clearTransientOperationState()

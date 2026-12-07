@@ -17,7 +17,6 @@ final class KeyboardRootView: UIView {
     let dictionaryButton = KeyboardSettingsToggleButton()
     let autoCapitalizationButton = KeyboardSettingsToggleButton()
     let autoCorrectionButton = KeyboardSettingsToggleButton()
-    let editFieldButton = KeyboardSettingsToggleButton()
     let vibesButton = KeyboardVibesButton()
     let logoBarView = KeyboardLogoBarView()
     let keyGridView = KeyboardKeyGridView()
@@ -28,6 +27,11 @@ final class KeyboardRootView: UIView {
     /// Shown above the keys while searching emoji, across the keyboard.
     let emojiSearchResultsView = KeyboardEmojiSearchResultsView()
     let suggestionBarView = KeyboardSuggestionBarView()
+    /// The words so far while the microphone is held, where the suggestion bar sits.
+    let micHoldStripView = KeyboardMicHoldStripView()
+    /// Whether the microphone is held, so the toolbar shows `micHoldStripView` in place of its
+    /// buttons; set before `apply`.
+    var showsMicHoldStrip = false
     let fullAccessInfoButton = KeyboardHitTargetButton(type: .system)
 
     private let leadingControlsStack = UIView()
@@ -233,7 +237,7 @@ final class KeyboardRootView: UIView {
         }
         let toolbarViews: [UIView] = [
             settingsButton, cancelButton, speakButton, dictionaryButton, paragraphButton, listsButton,
-            capsLockButton, autoCapitalizationButton, autoCorrectionButton, editFieldButton, vibesButton, logoBarView,
+            capsLockButton, autoCapitalizationButton, autoCorrectionButton, vibesButton, logoBarView,
             suggestionBarView,
         ]
         keyGridView.flip(
@@ -301,7 +305,6 @@ final class KeyboardRootView: UIView {
         dictionaryButton.symbolScale = sizeScale
         autoCapitalizationButton.symbolScale = sizeScale
         autoCorrectionButton.symbolScale = sizeScale
-        editFieldButton.symbolScale = sizeScale
     }
 
     func apply(
@@ -342,7 +345,10 @@ final class KeyboardRootView: UIView {
         let showsBrandedToolbar = showsToolbar && toolbarMode == .branded
         let warningText = showsToolbar ? toolbarMode.warningText : nil
         let showsToolbarWarning = warningText != nil
-        let shouldShowCancel = showsBrandedToolbar && state.showsCancelButton
+        // While the microphone is held, the words so far take the suggestion bar's place and only
+        // the microphone stays of the toolbar.
+        let showsHoldStrip = showsBrandedToolbar && showsMicHoldStrip
+        let shouldShowCancel = showsBrandedToolbar && state.showsCancelButton && !showsHoldStrip
         // The full keyboard's letter page shows its suggestion bar while predictions are
         // offered (the field allows them and holds letters, and no dictation is still as it
         // landed); the dictation buttons show on the number and symbol pages, in a field without
@@ -353,8 +359,9 @@ final class KeyboardRootView: UIView {
         let showsPredictions = keysMode == .full && symbolPage == .letters && offersPredictions
         let showsSuggestionBar = showsBrandedToolbar
             && !shouldShowCancel
+            && !showsHoldStrip
             && (showsPredictions || showsRescuedDictation)
-        let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar
+        let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar && !showsHoldStrip
         let shouldShowVibes = showsToolbarAccessories && isVibesAvailable && toolbarLayout.contains(.vibes)
         let wasVibesButtonHidden = vibesButton.isHidden
         let shouldEnableSpeak = showsToolbarAccessories
@@ -418,10 +425,8 @@ final class KeyboardRootView: UIView {
         dictionaryButton.isTrackpadModeActive = isTrackpadModeActive
         dictionaryButton.isEnabled = showsToolbarAccessories && hasCompletedOnboarding && !isTrackpadModeActive
         dictionaryButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.dictionary)
-        editFieldButton.isTrackpadModeActive = isTrackpadModeActive
-        editFieldButton.isEnabled = showsToolbarAccessories && state == .idle && !isTrackpadModeActive
-        editFieldButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.editField)
         suggestionBarView.isHidden = !showsSuggestionBar
+        micHoldStripView.isHidden = !showsHoldStrip
         suggestionBarView.isUserInteractionEnabled = showsSuggestionBar && !isTrackpadModeActive
         suggestionBarView.isTrackpadModeActive = isTrackpadModeActive
         vibesButton.isTrackpadModeActive = isTrackpadModeActive
@@ -517,10 +522,6 @@ final class KeyboardRootView: UIView {
         dictionaryButton.accessibilityTitle = String(localized: "Dictionary", comment: "VoiceOver label for the keyboard toolbar button that opens the KeyVox dictionary of custom words.")
         dictionaryButton.showsStateValue = false
         dictionaryButton.isHidden = true
-        editFieldButton.symbolName = "square.and.pencil"
-        editFieldButton.accessibilityTitle = String(localized: "Edit Field", comment: "VoiceOver label for the keyboard toolbar button that opens the text of the field being typed in, or its selection, in the keyboard's draft editor.")
-        editFieldButton.showsStateValue = false
-        editFieldButton.isHidden = true
         settingsButton.translatesAutoresizingMaskIntoConstraints = false
         capsLockButton.translatesAutoresizingMaskIntoConstraints = false
         speakButton.translatesAutoresizingMaskIntoConstraints = false
@@ -529,7 +530,6 @@ final class KeyboardRootView: UIView {
         autoCapitalizationButton.translatesAutoresizingMaskIntoConstraints = false
         autoCorrectionButton.translatesAutoresizingMaskIntoConstraints = false
         dictionaryButton.translatesAutoresizingMaskIntoConstraints = false
-        editFieldButton.translatesAutoresizingMaskIntoConstraints = false
         vibesButton.translatesAutoresizingMaskIntoConstraints = false
 
         logoBarView.translatesAutoresizingMaskIntoConstraints = false
@@ -588,11 +588,13 @@ final class KeyboardRootView: UIView {
         addSubview(autoCapitalizationButton)
         addSubview(autoCorrectionButton)
         addSubview(dictionaryButton)
-        addSubview(editFieldButton)
         addSubview(vibesButton)
         addSubview(speakButton)
         suggestionBarView.isHidden = true
         addSubview(suggestionBarView)
+        micHoldStripView.translatesAutoresizingMaskIntoConstraints = false
+        micHoldStripView.isHidden = true
+        addSubview(micHoldStripView)
         addSubview(logoBarView)
         addSubview(settingsButton)
         addSubview(cancelButton)
@@ -694,6 +696,10 @@ final class KeyboardRootView: UIView {
             fullAccessWarningLabel.centerYAnchor.constraint(equalTo: fullAccessWarningContainer.centerYAnchor),
             suggestionBarView.centerYAnchor.constraint(equalTo: capsLockButton.centerYAnchor),
             suggestionBarView.heightAnchor.constraint(equalTo: capsLockButton.heightAnchor),
+            micHoldStripView.leadingAnchor.constraint(equalTo: suggestionBarView.leadingAnchor),
+            micHoldStripView.trailingAnchor.constraint(equalTo: suggestionBarView.trailingAnchor),
+            micHoldStripView.topAnchor.constraint(equalTo: suggestionBarView.topAnchor),
+            micHoldStripView.bottomAnchor.constraint(equalTo: suggestionBarView.bottomAnchor),
             centerContainerView.widthAnchor.constraint(greaterThanOrEqualTo: logoBarView.widthAnchor),
             centerContainerView.heightAnchor.constraint(greaterThanOrEqualTo: logoBarView.heightAnchor),
 
@@ -764,7 +770,6 @@ final class KeyboardRootView: UIView {
                 dictionaryButton: dictionaryButton,
                 autoCapitalizationButton: autoCapitalizationButton,
                 autoCorrectionButton: autoCorrectionButton,
-                editFieldButton: editFieldButton,
                 vibesButton: vibesButton,
                 logoBarView: logoBarView,
                 keyGridView: keyGridView,

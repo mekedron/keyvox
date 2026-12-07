@@ -31,10 +31,18 @@ final class AudioCaptureAccumulator {
     private var currentActiveSignalRunDuration: TimeInterval = 0
     private var maxActiveSignalRunDuration: TimeInterval = 0
     private var hadNonDeadSignal = false
+    private var pausedValue = false
     private lazy var liveSpeechDetector: LiveVoiceActivityDetector? = LiveVoiceActivityDetector()
+
+    /// While paused, the audio that comes in is dropped: it is neither kept nor metered.
+    var isPaused: Bool {
+        get { queue.sync { pausedValue } }
+        set { queue.sync { pausedValue = newValue } }
+    }
 
     func reset() {
         queue.sync {
+            pausedValue = false
             converter = nil
             audioData.removeAll(keepingCapacity: true)
             lastNonDeadSignalTime = .distantPast
@@ -84,6 +92,7 @@ final class AudioCaptureAccumulator {
         visualActiveStateHoldDuration: TimeInterval
     ) -> CaptureMeterUpdate? {
         queue.sync {
+            guard !pausedValue else { return nil }
             let sourceFormat = inputBuffer.format
             if converter == nil || shouldRebuildConverter(for: sourceFormat) {
                 converter = AVAudioConverter(from: sourceFormat, to: outputFormat)

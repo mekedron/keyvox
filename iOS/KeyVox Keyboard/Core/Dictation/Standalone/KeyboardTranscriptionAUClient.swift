@@ -11,8 +11,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         case failed
     }
 
-    /// The live meter, with the words recorded so far while the dictation-only keyboard shows
-    /// them.
+    /// The live meter, with the words recorded so far.
     typealias LiveMeter = (level: Float, signalState: KeyVoxIPCLiveMeterSignalState, livePreview: String?)
 
     private typealias Key = TranscriptionAUContract.Key

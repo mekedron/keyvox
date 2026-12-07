@@ -20,8 +20,7 @@ nonisolated enum TranscriptionAUContract {
         /// Starts a dictation with the keyboard's selected Vibe; answers whether dictation can run.
         case begin
         /// Adds captured microphone audio, one or more capture chunks in the order captured;
-        /// answers with the live meter after the last, and with the words recorded so far while
-        /// the dictation-only keyboard shows them.
+        /// answers with the live meter after the last, and with the words recorded so far.
         case appendAudio
         /// Ends the capture and starts transcription with the keyboard's selected Vibe, which
         /// can differ from the one at `begin` when it changed during the dictation.

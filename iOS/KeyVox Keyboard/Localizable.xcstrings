@@ -526,72 +526,37 @@
         }
       }
     },
-    "Couldn't start dictation" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard when the microphone could not be switched on, such as during a call.",
+    "Copy" : {
+      "comment" : "Small button on the keyboard's hands-free dictation panel that stops recording and copies the text to the clipboard instead of inserting it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Diktat konnte nicht starten"
+            "value" : "Kopieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "No se pudo iniciar el dictado"
+            "value" : "Copiar"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "No se pudo iniciar el dictado"
+            "value" : "Copiar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Impossible de lancer la dictée"
+            "value" : "Copier"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Impossible de lancer la dictée"
-          }
-        }
-      }
-    },
-    "Couldn’t read the whole field. Select the part to edit." : {
-      "comment" : "Shown in the keyboard's suggestion bar when Edit Field could not read the whole text of the field being typed in.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das ganze Feld konnte nicht gelesen werden. Wähle den Teil aus, den du bearbeiten möchtest."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se pudo leer todo el campo. Selecciona la parte que quieres editar."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se pudo leer todo el campo. Selecciona la parte que quieres editar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible de lire tout le champ. Sélectionnez la partie à modifier."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible de lire tout le champ. Sélectionnez la partie à modifier."
+            "value" : "Copier"
           }
         }
       }
@@ -627,41 +592,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Supprimer"
-          }
-        }
-      }
-    },
-    "Dictate" : {
-      "comment" : "VoiceOver label for the big microphone button of the dictation-only keyboard, which starts dictating.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diktieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dictar"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dictar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dicter"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dicter"
           }
         }
       }
@@ -737,7 +667,7 @@
       }
     },
     "Done" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard right after the dictated text was put into the text field.\nVoiceOver label for the keyboard's return key when the text field uses the Done return key. Use the name the system keyboard uses in this language.",
+      "comment" : "VoiceOver label for the keyboard's return key when the text field uses the Done return key. Use the name the system keyboard uses in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -767,41 +697,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "Edit Field" : {
-      "comment" : "VoiceOver label for the keyboard toolbar button that opens the text of the field being typed in, or its selection, in the keyboard's draft editor.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Feld bearbeiten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Editar campo"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Editar campo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modifier le champ"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modifier le champ"
           }
         }
       }
@@ -1156,41 +1051,6 @@
         }
       }
     },
-    "Insert or clear your draft first." : {
-      "comment" : "Shown in the keyboard's suggestion bar when Edit Field is tapped while the keyboard's draft still holds text, which Edit Field does not replace.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Füge deinen Entwurf zuerst ein oder lösche ihn."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Primero inserta o borra tu borrador."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Primero inserta o borra tu borrador."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insérez ou effacez d’abord votre brouillon."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insérez ou effacez d’abord votre brouillon."
-          }
-        }
-      }
-    },
     "Install a dictation model" : {
       "comment" : "Warning shown in the keyboard toolbar when no dictation model is installed.",
       "localizations" : {
@@ -1261,8 +1121,43 @@
         }
       }
     },
+    "Listening" : {
+      "comment" : "Status on the keyboard's hands-free dictation panel while it records.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hört zu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute"
+          }
+        }
+      }
+    },
     "Listening…" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard while it records what the user says.",
+      "comment" : "Shown in the keyboard's toolbar while the microphone is held, before any words are recognized.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1716,37 +1611,37 @@
         }
       }
     },
-    "Pause speaking" : {
-      "comment" : "VoiceOver label for the big button of the dictation-only keyboard while KeyVox reads copied text aloud.",
+    "Pause recording" : {
+      "comment" : "VoiceOver label for the button on the keyboard's hands-free dictation panel that pauses recording; what is said while paused is left out.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Vorlesen pausieren"
+            "value" : "Aufnahme pausieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pausar lectura"
+            "value" : "Pausar grabación"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pausar lectura"
+            "value" : "Pausar grabación"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mettre la lecture en pause"
+            "value" : "Mettre l’enregistrement en pause"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mettre la lecture en pause"
+            "value" : "Mettre l’enregistrement en pause"
           }
         }
       }
@@ -1782,41 +1677,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "En pause"
-          }
-        }
-      }
-    },
-    "Reading text…" : {
-      "comment" : "Shown in the keyboard's suggestion bar while Edit Field reads the text of the field being typed in. Tapping it stops reading.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Text wird gelesen …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Leyendo el texto…"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Leyendo el texto…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lecture du texte…"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lecture du texte…"
           }
         }
       }
@@ -1891,37 +1751,72 @@
         }
       }
     },
-    "Replacing text…" : {
-      "comment" : "Shown in the keyboard's suggestion bar while the keyboard puts edited text back in place of the field's text.",
+    "Recording paused" : {
+      "comment" : "Status on the keyboard's hands-free dictation panel while recording is paused; what is said while paused is left out.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Text wird ersetzt …"
+            "value" : "Aufnahme pausiert"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Reemplazando el texto…"
+            "value" : "Grabación en pausa"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Reemplazando el texto…"
+            "value" : "Grabación en pausa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Remplacement du texte…"
+            "value" : "Enregistrement en pause"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Remplacement du texte…"
+            "value" : "Enregistrement en pause"
+          }
+        }
+      }
+    },
+    "Recording. Release to insert, slide left to cancel, slide up to lock." : {
+      "comment" : "VoiceOver description of the keyboard's toolbar while the microphone is held to record.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme. Zum Einfügen loslassen, zum Abbrechen nach links schieben, zum Fixieren nach oben schieben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabando. Suelta para insertar, desliza a la izquierda para cancelar o hacia arriba para bloquear."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabando. Suelta para insertar, desliza a la izquierda para cancelar o hacia arriba para bloquear."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement. Relâchez pour insérer, glissez vers la gauche pour annuler ou vers le haut pour verrouiller."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement. Relâchez pour insérer, glissez vers la gauche pour annuler ou vers le haut pour verrouiller."
           }
         }
       }
@@ -1957,6 +1852,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Reprendre la lecture"
+          }
+        }
+      }
+    },
+    "Resume recording" : {
+      "comment" : "VoiceOver label for the button on the keyboard's hands-free dictation panel that resumes a paused recording.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme fortsetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reanudar grabación"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reanudar grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reprendre l’enregistrement"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reprendre l’enregistrement"
           }
         }
       }
@@ -2206,41 +2136,6 @@
         }
       }
     },
-    "Show keyboard" : {
-      "comment" : "VoiceOver label for the key on the dictation screen of the keyboard that brings back the keyboard's letter keys.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tastatur einblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mostrar teclado"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mostrar teclado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Afficher le clavier"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Afficher le clavier"
-          }
-        }
-      }
-    },
     "Smileys & People" : {
       "comment" : "Emoji category name read by VoiceOver in the emoji keyboard. Use the name the system emoji keyboard uses in this language.",
       "localizations" : {
@@ -2381,41 +2276,6 @@
         }
       }
     },
-    "Speaking…" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard while KeyVox reads copied text aloud.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Liest vor …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Leyendo…"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Leyendo…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lecture…"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lecture…"
-          }
-        }
-      }
-    },
     "Start recording" : {
       "comment" : "VoiceOver label for the keyboard's dictation button when it is ready to record.",
       "localizations" : {
@@ -2452,7 +2312,7 @@
       }
     },
     "Starting…" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard while the microphone is being switched on.",
+      "comment" : "Status on the keyboard's hands-free dictation panel while the microphone turns on.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2486,37 +2346,72 @@
         }
       }
     },
-    "Stop dictation" : {
-      "comment" : "VoiceOver label for the big button of the dictation-only keyboard while it records; tapping it stops recording and inserts the text.",
+    "Stop and copy" : {
+      "comment" : "VoiceOver label for the Copy button on the keyboard's hands-free dictation panel, which stops recording and copies the text to the clipboard instead of inserting it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Diktat beenden"
+            "value" : "Stoppen und kopieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Detener dictado"
+            "value" : "Detener y copiar"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Detener dictado"
+            "value" : "Detener y copiar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Arrêter la dictée"
+            "value" : "Arrêter et copier"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Arrêter la dictée"
+            "value" : "Arrêter et copier"
+          }
+        }
+      }
+    },
+    "Stop and insert" : {
+      "comment" : "VoiceOver label for the stop button on the keyboard's hands-free dictation panel; it stops recording and inserts the text at the cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stoppen und einfügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener e insertar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener e insertar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter et insérer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter et insérer"
           }
         }
       }
@@ -2552,41 +2447,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Arrêter l’enregistrement et transcrire"
-          }
-        }
-      }
-    },
-    "Stopped: the cursor moved" : {
-      "comment" : "Status on the full-screen dictation panel for a moment after dictation stopped because the cursor, the selection, or the text changed while the words were being typed into the text field.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gestoppt: Cursor bewegt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Detenido: el cursor se movió"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Detenido: el cursor se movió"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrêté : le curseur a bougé"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrêté : le curseur a bougé"
           }
         }
       }
@@ -2731,111 +2591,6 @@
         }
       }
     },
-    "Tap to dictate" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard while it is ready to dictate.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zum Diktieren tippen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toca para dictar"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toca para dictar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Touchez pour dicter"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Touchez pour dicter"
-          }
-        }
-      }
-    },
-    "This field has images or formatting: the edit will be inserted, not replaced." : {
-      "comment" : "Shown in the keyboard's draft editor when the field the text came from holds images, mentions, or other content the keyboard cannot see, so the edited text will be inserted at the cursor instead of replacing the field's text.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dieses Feld enthält Bilder oder Formatierungen: Deine Änderung wird eingefügt, nicht ersetzt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este campo tiene imágenes o formato: tu edición se insertará, sin reemplazar el texto."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este campo tiene imágenes o formato: tu edición se insertará, sin reemplazar el texto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce champ contient des images ou une mise en forme : votre modification sera insérée, sans remplacer le texte."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce champ contient des images ou une mise en forme : votre modification sera insérée, sans remplacer le texte."
-          }
-        }
-      }
-    },
-    "This field holds more than 50,000 characters. Select the part to edit." : {
-      "comment" : "Shown in the keyboard's suggestion bar when Edit Field cannot take the field's whole text because it is too long.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dieses Feld enthält mehr als 50.000 Zeichen. Wähle den Teil aus, den du bearbeiten möchtest."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este campo tiene más de 50.000 caracteres. Selecciona la parte que quieres editar."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este campo tiene más de 50,000 caracteres. Selecciona la parte que quieres editar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce champ contient plus de 50 000 caractères. Sélectionnez la partie à modifier."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce champ contient plus de 50 000 caractères. Sélectionnez la partie à modifier."
-          }
-        }
-      }
-    },
     "Transcribing" : {
       "comment" : "VoiceOver label and value for the keyboard's dictation button while speech is being turned into text.",
       "localizations" : {
@@ -2872,7 +2627,7 @@
       }
     },
     "Transcribing…" : {
-      "comment" : "Status above the big microphone of the dictation-only keyboard while the recording is turned into text.",
+      "comment" : "Status on the keyboard's hands-free dictation panel while the recording is turned into text.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3042,6 +2797,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "‹ Cancel" : {
+      "comment" : "Hint in the keyboard's toolbar while the microphone is held: sliding left cancels the recording.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Abbrechen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Cancelar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Annuler"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‹ Annuler"
           }
         }
       }

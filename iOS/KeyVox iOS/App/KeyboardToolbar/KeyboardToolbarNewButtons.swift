@@ -11,7 +11,6 @@ nonisolated enum KeyboardToolbarNewButtons {
     static let addedInThisUpdate: Set<KeyboardToolbarButton> = [
         .autoCapitalization,
         .autoCorrection,
-        .editField,
     ]
 
     /// The buttons of `added` that are new: not yet shown on this device, per `shownRawValue`, and

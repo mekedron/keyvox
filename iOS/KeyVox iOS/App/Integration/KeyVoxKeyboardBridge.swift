@@ -7,6 +7,8 @@ final class KeyVoxKeyboardBridge {
     var onStartRecordingCommand: (() -> Void)?
     var onStopRecordingCommand: (() -> Void)?
     var onCancelRecordingCommand: (() -> Void)?
+    /// The keyboard pauses (true) or resumes (false) the recording it started.
+    var onPauseRecordingCommand: ((Bool) -> Void)?
     var onDisableSessionCommand: (() -> Void)?
     var onStyleRewriteRequestCommand: (() -> Void)?
     var onStartTTSCommand: (() -> Void)?
@@ -26,6 +28,8 @@ final class KeyVoxKeyboardBridge {
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.startRecording)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.stopRecording)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.cancelRecording)
+        registerDarwinObserver(named: KeyVoxIPCBridge.Notification.pauseRecording)
+        registerDarwinObserver(named: KeyVoxIPCBridge.Notification.resumeRecording)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.disableSession)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.styleRewriteRequested)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.startTTS)
@@ -226,6 +230,10 @@ final class KeyVoxKeyboardBridge {
                 self.onStopRecordingCommand?()
             case KeyVoxIPCBridge.Notification.cancelRecording:
                 self.onCancelRecordingCommand?()
+            case KeyVoxIPCBridge.Notification.pauseRecording:
+                self.onPauseRecordingCommand?(true)
+            case KeyVoxIPCBridge.Notification.resumeRecording:
+                self.onPauseRecordingCommand?(false)
             case KeyVoxIPCBridge.Notification.disableSession:
                 self.onDisableSessionCommand?()
             case KeyVoxIPCBridge.Notification.styleRewriteRequested:

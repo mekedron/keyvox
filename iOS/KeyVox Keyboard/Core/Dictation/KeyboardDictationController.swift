@@ -29,6 +29,9 @@ protocol KeyboardDictationIPCManaging: AnyObject {
     func sendStartCommand()
     func sendStopCommand()
     func sendCancelCommand()
+    /// Asks the containing app to leave its recording's audio out, or take it again, from now.
+    func sendPauseCommand()
+    func sendResumeCommand()
     func clearRecordingStartFailure()
     func currentRecordingState() -> KeyboardState
     func reconciledRecordingStateIfNeeded() -> KeyboardState
@@ -252,6 +255,18 @@ final class KeyboardDictationController {
             }
         case .waitingForApp, .startingDictation, .dictationStartFailed, .preparingPlayback, .transcribing:
             break
+        }
+    }
+
+    /// Pauses or resumes the recording: the audio while paused is left out of the transcript.
+    func setRecordingPaused(_ isPaused: Bool) {
+        guard state == .recording else { return }
+        if isStandaloneDictationActive {
+            standaloneDictation?.setPaused(isPaused)
+        } else if isPaused {
+            ipcManager.sendPauseCommand()
+        } else {
+            ipcManager.sendResumeCommand()
         }
     }
 

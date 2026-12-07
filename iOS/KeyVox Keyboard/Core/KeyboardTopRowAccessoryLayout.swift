@@ -11,7 +11,6 @@ extension KeyboardLayoutGeometry {
         private weak var dictionaryButton: UIView?
         private weak var autoCapitalizationButton: UIView?
         private weak var autoCorrectionButton: UIView?
-        private weak var editFieldButton: UIView?
         private weak var vibesButton: UIView?
         private weak var logoBarView: UIView?
         private weak var keyGridView: KeyboardKeyGridView?
@@ -90,7 +89,6 @@ extension KeyboardLayoutGeometry {
             dictionaryButton: UIView,
             autoCapitalizationButton: UIView,
             autoCorrectionButton: UIView,
-            editFieldButton: UIView,
             vibesButton: UIView,
             logoBarView: UIView,
             keyGridView: KeyboardKeyGridView,
@@ -116,7 +114,6 @@ extension KeyboardLayoutGeometry {
             self.dictionaryButton = dictionaryButton
             self.autoCapitalizationButton = autoCapitalizationButton
             self.autoCorrectionButton = autoCorrectionButton
-            self.editFieldButton = editFieldButton
             self.vibesButton = vibesButton
             self.logoBarView = logoBarView
             self.keyGridView = keyGridView
@@ -250,7 +247,6 @@ extension KeyboardLayoutGeometry {
                 SingleKeyAccessory(id: .capsLock, button: capsLockButton),
                 SingleKeyAccessory(id: .autoCapitalization, button: autoCapitalizationButton),
                 SingleKeyAccessory(id: .autoCorrection, button: autoCorrectionButton),
-                SingleKeyAccessory(id: .editField, button: editFieldButton),
             ]
         }
 

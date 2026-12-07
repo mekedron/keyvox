@@ -33,6 +33,15 @@ extension AudioRecording {
     var currentCaptureSamples: [Float] {
         []
     }
+
+    /// Whether the current capture leaves the microphone's audio out for now.
+    var isCapturePaused: Bool {
+        false
+    }
+
+    /// Leaves the microphone's audio out of the current capture, or takes it again; recorders
+    /// that cannot pause keep recording.
+    func setCapturePaused(_ isPaused: Bool) {}
 }
 
 @MainActor
@@ -102,6 +111,15 @@ final class AudioRecorder: ObservableObject, AudioRecording {
     /// The audio recorded so far in the current capture, for the live dictation preview.
     var currentCaptureSamples: [Float] {
         streamingState.snapshot().samples
+    }
+
+    var isCapturePaused: Bool {
+        streamingState.isPaused
+    }
+
+    /// While paused the engine keeps running, so resuming is instant, but its audio is dropped.
+    func setCapturePaused(_ isPaused: Bool) {
+        streamingState.isPaused = isPaused
     }
 
     var currentCaptureDuration: TimeInterval {

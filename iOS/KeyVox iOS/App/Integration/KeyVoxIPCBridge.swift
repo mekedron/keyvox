@@ -66,7 +66,7 @@ enum KeyVoxIPCBridge {
         static let transcriptionID = "latestTranscriptionID"
         static let transcriptionStyleIdentifier = "latestTranscriptionStyleIdentifier"
         static let transcriptionIsFromEarlierDictation = "latestTranscriptionIsFromEarlierDictation"
-        /// The words of the recording in progress so far, for the dictation-only keyboard.
+        /// The words of the recording in progress so far, for the keyboard to show.
         static let liveDictationPreview = "liveDictationPreview"
         static let sessionTimestamp = "session_timestamp"
         static let sessionHasBluetoothAudioRoute = "sessionHasBluetoothAudioRoute"
@@ -96,6 +96,8 @@ enum KeyVoxIPCBridge {
         static let startRecording = "com.mekedron.keyvox.startRecording"
         static let stopRecording = "com.mekedron.keyvox.stopRecording"
         static let cancelRecording = "com.mekedron.keyvox.cancelRecording"
+        static let pauseRecording = "com.mekedron.keyvox.pauseRecording"
+        static let resumeRecording = "com.mekedron.keyvox.resumeRecording"
         static let disableSession = "com.mekedron.keyvox.disableSession"
         static let recordingStarted = "com.mekedron.keyvox.recordingStarted"
         static let recordingStartFailed = "com.mekedron.keyvox.recordingStartFailed"

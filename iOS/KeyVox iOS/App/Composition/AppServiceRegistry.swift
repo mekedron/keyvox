@@ -304,9 +304,7 @@ final class AppServiceRegistry {
             },
             sessionDisableTimingPublisher: settingsStore.$sessionDisableTiming.eraseToAnyPublisher(),
             sessionPolicy: .default,
-            livePreviewEnabledProvider: {
-                AppSettingsStore.resolvedProducesLiveDictationPreview(from: settingsDefaults)
-            }
+            livePreviewEnabledProvider: { true }
         )
         let ttsPreviewPlayer = TTSPreviewPlayer(
             appHaptics: appHaptics,
@@ -485,6 +483,9 @@ final class AppServiceRegistry {
         }
         keyboardBridge.onCancelRecordingCommand = {
             transcriptionManager.cancelCurrentUtterance()
+        }
+        keyboardBridge.onPauseRecordingCommand = { isPaused in
+            transcriptionManager.setRecordingPaused(isPaused)
         }
         keyboardBridge.onDisableSessionCommand = {
             transcriptionManager.handleDisableSessionCommand()
