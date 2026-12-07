@@ -1,71 +1,55 @@
 import Foundation
+import KeyVoxKeyboardThemes
 import Testing
 import UIKit
 @testable import KeyVox_iOS
 
-/// Full-Screen Dictation's settings, panel status, layout, and screens.
+/// The dictation settings the keyboard reads, and Full-Screen Dictation's panel: its status,
+/// layout, and fill, and how the keyboard shows it.
 @MainActor
 struct KeyboardDictationOnlyTests {
-    @Test func fullScreenDictationIsOnAndItsOptionsFollowIt() {
+    @Test func fullScreenDictationAndTypeWhileSpeakingAreTwoIndependentSettings() {
         let suiteName = "KeyboardDictationOnlyTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         let store = KeyboardAppSettingsStore(defaults: defaults)
 
         #expect(store.isFullScreenDictationEnabled)
-        #expect(store.isDictationLivePreviewEnabled)
         #expect(store.isDictationTypeWhileSpeakingEnabled == false)
-        #expect(store.isDictationOnlyKeyboardEnabled == false)
 
-        defaults.set(true, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
         defaults.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
-        #expect(store.isDictationOnlyKeyboardEnabled)
         #expect(store.isDictationTypeWhileSpeakingEnabled)
 
-        // Type While Speaking needs the words while speaking.
-        defaults.set(false, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
-        #expect(store.isDictationTypeWhileSpeakingEnabled == false)
-        defaults.set(true, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
-
-        // Both options need Full-Screen Dictation.
+        // Type While Speaking works with Full-Screen Dictation off.
         defaults.set(false, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
-        #expect(store.isDictationOnlyKeyboardEnabled == false)
-        #expect(store.isDictationTypeWhileSpeakingEnabled == false)
+        #expect(store.isFullScreenDictationEnabled == false)
+        #expect(store.isDictationTypeWhileSpeakingEnabled)
+
+        // The retired settings change nothing.
+        defaults.set(false, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
+        defaults.set(true, forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled)
+        #expect(store.isDictationTypeWhileSpeakingEnabled)
+        #expect(store.isFullScreenDictationEnabled == false)
     }
 
     @Test func statusFollowsTheDictation() {
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .idle, warningText: nil, showsInsertedConfirmation: false) == .ready)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .waitingForApp, warningText: nil, showsInsertedConfirmation: false) == .starting)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .startingDictation, warningText: nil, showsInsertedConfirmation: false) == .starting)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .recording, warningText: nil, showsInsertedConfirmation: false) == .listening)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .transcribing, warningText: nil, showsInsertedConfirmation: false) == .transcribing)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .dictationStartFailed, warningText: nil, showsInsertedConfirmation: false) == .startFailed)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .speaking, warningText: nil, showsInsertedConfirmation: false) == .speaking)
-        #expect(KeyboardDictationOnlyStatus.resolve(state: .idle, warningText: nil, showsInsertedConfirmation: true) == .inserted)
-    }
+        #expect(KeyboardDictationOnlyStatus.resolve(state: .idle) == .starting)
+        #expect(KeyboardDictationOnlyStatus.resolve(state: .waitingForApp) == .starting)
+        #expect(KeyboardDictationOnlyStatus.resolve(state: .startingDictation) == .starting)
+        #expect(KeyboardDictationOnlyStatus.resolve(state: .recording) == .listening)
+        #expect(KeyboardDictationOnlyStatus.resolve(state: .transcribing) == .transcribing)
+        #expect(KeyboardDictationOnlyStatus.resolve(state: .dictationStartFailed) == .startFailed)
 
-    @Test func warningShowsOnlyWhileIdleAndComesBeforeTheDoneConfirmation() {
-        #expect(
-            KeyboardDictationOnlyStatus.resolve(state: .idle, warningText: "Install", showsInsertedConfirmation: true)
-                == .warning("Install")
-        )
-        #expect(
-            KeyboardDictationOnlyStatus.resolve(state: .recording, warningText: "Install", showsInsertedConfirmation: false)
-                == .listening
-        )
-        #expect(KeyboardDictationOnlyStatus.warning("Install").title == "Install")
-        #expect(KeyboardDictationOnlyStatus.warning("Install").isWarning)
         #expect(KeyboardDictationOnlyStatus.startFailed.isWarning)
         #expect(KeyboardDictationOnlyStatus.stoppedTextMoved.isWarning)
-        #expect(KeyboardDictationOnlyStatus.ready.isWarning == false)
+        #expect(KeyboardDictationOnlyStatus.listening.isWarning == false)
     }
 
     @Test func liveWordsShowOnlyWhileListeningOrTranscribing() {
         #expect(KeyboardDictationOnlyStatus.listening.showsLivePreview)
         #expect(KeyboardDictationOnlyStatus.transcribing.showsLivePreview)
-        #expect(KeyboardDictationOnlyStatus.ready.showsLivePreview == false)
-        #expect(KeyboardDictationOnlyStatus.inserted.showsLivePreview == false)
         #expect(KeyboardDictationOnlyStatus.starting.showsLivePreview == false)
+        #expect(KeyboardDictationOnlyStatus.startFailed.showsLivePreview == false)
         #expect(KeyboardDictationOnlyStatus.stoppedTextMoved.showsLivePreview == false)
     }
 
@@ -76,6 +60,8 @@ struct KeyboardDictationOnlyTests {
         #expect(KeyboardDictationOnlyLayout.keyRowHeight(height: 170) == KeyboardDictationOnlyLayout.compactKeyRowHeight)
         #expect(KeyboardDictationOnlyLayout.microphoneDiameter(room: 400) == KeyboardDictationOnlyLayout.largestMicrophoneDiameter)
         #expect(KeyboardDictationOnlyLayout.microphoneDiameter(room: 20) == KeyboardDictationOnlyLayout.smallestMicrophoneDiameter)
+        #expect(KeyboardDictationOnlyLayout.cancelDiameter(microphoneDiameter: 84) < 84)
+        #expect(KeyboardDictationOnlyLayout.cancelDiameter(microphoneDiameter: 44) == KeyboardDictationOnlyLayout.smallestCancelDiameter)
         #expect(KeyboardDictationOnlyLayout.previewLineCount(room: 10, lineHeight: 20) == 1)
         #expect(KeyboardDictationOnlyLayout.previewLineCount(room: 65, lineHeight: 20) == 3)
         #expect(KeyboardDictationOnlyLayout.previewLineCount(room: 900, lineHeight: 20) == KeyboardDictationOnlyLayout.maximumPreviewLineCount)
@@ -91,19 +77,22 @@ struct KeyboardDictationOnlyTests {
             (CGSize(width: 1024, height: 398), 1),
         ]
         for (size, scale) in sizes {
-            for mode in [KeyboardDictationOnlyView.Mode.home, .session] {
+            for showsGlobe in [false, true] {
                 view.frame = CGRect(origin: .zero, size: size)
                 view.apply(KeyboardDictationOnlyView.Content(
-                    mode: mode,
-                    status: mode == .session ? .listening : .ready,
-                    showsCancel: mode == .session,
-                    showsNextKeyboardKey: true,
+                    status: .listening,
+                    showsCancel: true,
+                    showsNextKeyboardKey: showsGlobe,
                     sizeScale: scale
                 ))
                 view.applyLivePreview("one two three four five six seven eight nine ten eleven twelve")
                 view.layoutIfNeeded()
                 for subview in view.subviews where !subview.isHidden {
-                    #expect(view.bounds.contains(subview.frame.integral.insetBy(dx: 1, dy: 1)), "\(type(of: subview)) at \(size) in \(mode)")
+                    #expect(view.bounds.contains(subview.frame.integral.insetBy(dx: 1, dy: 1)), "\(type(of: subview)) at \(size)")
+                }
+                let keys = view.visibleRowKeys
+                for (key, next) in zip(keys, keys.dropFirst()) {
+                    #expect(key.frame.maxX <= next.frame.minX, "keys overlap at \(size)")
                 }
             }
         }
@@ -131,81 +120,60 @@ struct KeyboardDictationOnlyTests {
         #expect(shownWord.count < longWord.count)
     }
 
-    @Test func sessionPanelHidesTheKeysThatEditText() {
+    // MARK: - The panel
+
+    @Test func panelKeepsDeleteSpaceAndReturnWhileDictating() {
         let view = KeyboardDictationOnlyView()
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 291)
-        view.apply(KeyboardDictationOnlyView.Content(mode: .session, status: .listening, showsCancel: true, showsNextKeyboardKey: false))
-        view.layoutIfNeeded()
-        let visibleKeys = view.subviews.compactMap { $0 as? KeyboardDictationOnlyKeyButton }.filter { !$0.isHidden }
-        #expect(visibleKeys.isEmpty)
+        for status in [KeyboardDictationOnlyStatus.starting, .listening, .transcribing] {
+            view.apply(KeyboardDictationOnlyView.Content(status: status, showsCancel: true, showsNextKeyboardKey: false))
+            view.layoutIfNeeded()
+            #expect(view.visibleRowKeys.count == 3, "\(status)")
+            #expect(view.visibleRowKeys.contains { $0 === view.nextKeyboardKey } == false)
+        }
 
-        view.apply(KeyboardDictationOnlyView.Content(mode: .session, status: .listening, showsCancel: true, showsNextKeyboardKey: true))
+        view.apply(KeyboardDictationOnlyView.Content(status: .listening, showsCancel: true, showsNextKeyboardKey: true))
         view.layoutIfNeeded()
-        let keys = view.subviews.compactMap { $0 as? KeyboardDictationOnlyKeyButton }.filter { !$0.isHidden }
-        #expect(keys.count == 1)
-        #expect(keys.first === view.nextKeyboardKey)
-
-        view.apply(KeyboardDictationOnlyView.Content(mode: .home, status: .ready))
-        view.layoutIfNeeded()
-        #expect(view.subviews.compactMap { $0 as? KeyboardDictationOnlyKeyButton }.filter { !$0.isHidden }.count == 4)
+        #expect(view.visibleRowKeys.count == 4)
+        #expect(view.visibleRowKeys.first === view.nextKeyboardKey)
     }
 
-    // MARK: - Screens
+    @Test func cancelSitsBesideTheStopButtonOnItsLine() {
+        let view = KeyboardDictationOnlyView()
+        for size in [CGSize(width: 390, height: 291), CGSize(width: 844, height: 207), CGSize(width: 1024, height: 398)] {
+            view.frame = CGRect(origin: .zero, size: size)
+            view.apply(KeyboardDictationOnlyView.Content(status: .listening, showsCancel: true))
+            view.layoutIfNeeded()
+            let cancel = view.cancelFrame
+            let microphone = view.microphoneFrame
 
-    @Test func dictationScreenOpensOnlyWithFullScreenDictationAndTheOptionOn() {
-        var mode = KeyboardDictationPanelMode()
-        mode.configure(isFullScreenEnabled: true, opensOnDictationScreen: false)
-        #expect(mode.showsPanel == false)
-        #expect(mode.currentOrigin == .keyboard)
-
-        mode.configure(isFullScreenEnabled: true, opensOnDictationScreen: true)
-        #expect(mode.showsDictationScreen)
-        #expect(mode.currentOrigin == .dictationScreen)
-
-        mode.configure(isFullScreenEnabled: false, opensOnDictationScreen: true)
-        #expect(mode.showsPanel == false)
+            #expect(abs(cancel.midY - microphone.midY) < 0.5, "\(size)")
+            #expect(cancel.maxX < microphone.minX, "\(size)")
+            #expect(cancel.width < microphone.width, "\(size)")
+            #expect(cancel.width == cancel.height)
+            // Below the status, which stays along the top.
+            #expect(cancel.minY > 28, "\(size)")
+        }
     }
 
-    @Test func sessionReturnsToTheScreenItStartedFromOrTheKeyboardAfterAStop() {
-        var mode = KeyboardDictationPanelMode()
-        mode.configure(isFullScreenEnabled: true, opensOnDictationScreen: true)
-
-        mode.sessionBegan(from: .dictationScreen)
-        #expect(mode.showsPanel)
-        #expect(mode.showsDictationScreen == false)
-        mode.sessionEnded(returningTo: .origin)
-        #expect(mode.showsDictationScreen)
-
-        mode.showKeyboard()
-        mode.sessionBegan(from: .keyboard)
-        mode.sessionEnded(returningTo: .origin)
-        #expect(mode.showsPanel == false)
-
-        mode.keyboardAppeared()
-        mode.sessionBegan(from: .dictationScreen)
-        mode.sessionEnded(returningTo: .keyboard)
-        #expect(mode.showsPanel == false)
-    }
-
-    @Test func selectingTextOrARescuedDictationShowsTheKeyboard() {
-        var mode = KeyboardDictationPanelMode()
-        mode.configure(isFullScreenEnabled: true, opensOnDictationScreen: true)
-        mode.selectionChanged(selectedText: nil)
-        #expect(mode.showsDictationScreen)
-        mode.selectionChanged(selectedText: "word")
-        #expect(mode.showsDictationScreen == false)
-
-        mode.keyboardAppeared()
-        mode.rescuedDictationOffered()
-        #expect(mode.showsDictationScreen == false)
-
-        // Offered during a dictation from the dictation screen, the keyboard shows once it ends.
-        mode.keyboardAppeared()
-        mode.sessionBegan(from: .dictationScreen)
-        mode.rescuedDictationOffered()
-        #expect(mode.showsPanel)
-        mode.sessionEnded(returningTo: .origin)
-        #expect(mode.showsPanel == false)
+    @Test func panelIsOpaqueInLightAndDarkForEveryTheme() throws {
+        let view = KeyboardDictationOnlyView()
+        var resolved: [UIColor] = []
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            for theme in KeyboardThemeID.allCases {
+                let traits = UITraitCollection { traits in
+                    traits.userInterfaceStyle = style
+                    traits.keyboardTheme = theme
+                }
+                let color = try #require(view.backgroundColor).resolvedColor(with: traits)
+                var alpha: CGFloat = 0
+                color.getRed(nil, green: nil, blue: nil, alpha: &alpha)
+                #expect(alpha == 1, "\(style) \(theme)")
+                resolved.append(color)
+            }
+        }
+        // Light and dark differ.
+        #expect(resolved.first != resolved.last)
     }
 
     @Test func micTapGateIgnoresTapsWhileTranscribingAndRightAfterAnother() {
@@ -223,9 +191,37 @@ struct KeyboardDictationOnlyTests {
         #expect(nextStart)
     }
 
-    @Test func controllerStartsWithTheKeys() {
+    // MARK: - The keyboard
+
+    @Test func keyboardOpensWithTheKeys() {
         let controller = KeyboardViewController(nibName: nil, bundle: nil)
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
 
         #expect(controller.showsDictationPanel == false)
+        #expect(controller.rootContainerView?.isHidden == false)
+        #expect(controller.dictationOnlyView?.isHidden == true)
+    }
+
+    @Test func panelHidesTheKeysAndToolbarUnderItAndTakesTheirTouches() throws {
+        let controller = KeyboardViewController(nibName: nil, bundle: nil)
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+        let root = try #require(controller.rootContainerView)
+        let panel = try #require(controller.dictationOnlyView)
+
+        controller.showsDictationPanel = true
+
+        #expect(root.isHidden)
+        #expect(root.isUserInteractionEnabled == false)
+        #expect(controller.popupOverlayView?.isHidden == true)
+        #expect(panel.isHidden == false)
+        #expect(controller.view.subviews.last === panel)
+
+        controller.showsDictationPanel = false
+
+        #expect(root.isHidden == false)
+        #expect(root.isUserInteractionEnabled)
+        #expect(panel.isHidden)
     }
 }

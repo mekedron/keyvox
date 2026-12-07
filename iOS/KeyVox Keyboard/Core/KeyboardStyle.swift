@@ -86,6 +86,17 @@ enum KeyboardStyle {
     /// Invisible, but not fully transparent: keyboard extensions only receive touches on
     /// pixels that are not fully clear, so areas that must take taps use this.
     static let touchableClearColor = UIColor.white.withAlphaComponent(0.001)
+    /// Stands in, solid, for the backdrop the system draws behind the keyboard, which neither the
+    /// keyboard nor the app can read, in the keyboard's light or dark appearance; every theme's
+    /// keys sit on the same backdrop. The app's pictures of the toolbar draw on it.
+    static let backdropStandInColor = UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 0x23 / 255, green: 0x23 / 255, blue: 0x26 / 255, alpha: 1)
+            : UIColor(red: 0xE6 / 255, green: 0xE7 / 255, blue: 0xEC / 255, alpha: 1)
+    }
+    /// Full-Screen Dictation's panel: solid, so neither the hidden keys nor the host's content
+    /// behind the system's see-through backdrop show through it.
+    static let dictationPanelBackgroundColor = backdropStandInColor
     static let borderColor = UIColor.clear
     static let labelColor = UIColor.label
     static let secondaryLabelColor = UIColor.secondaryLabel

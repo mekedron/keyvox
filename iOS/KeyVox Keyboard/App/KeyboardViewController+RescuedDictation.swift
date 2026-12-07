@@ -60,11 +60,11 @@ extension KeyboardViewController {
     }
 
     private func refreshRescuedDictation() {
-        // A Full-Screen Dictation finished in the background replaces the words Type While
-        // Speaking typed for it with its transcript, which then is offered no more.
+        // A dictation session finished in the background replaces the words Type While Speaking
+        // typed for it with its transcript, which then is offered no more.
         if let rescued = rescuedDictationStore.dictation,
            !awaitsFieldState,
-           let ending = fullScreenDictation.rescuedTranscriptArrived(rescued.text) {
+           let ending = dictationSessions.rescuedTranscriptArrived(rescued.text) {
             finishRescuedSession(ending, rescued: rescued)
             if rescuedDictationStore.dictation == nil {
                 return
@@ -76,10 +76,6 @@ extension KeyboardViewController {
             hasShownRescuedDictation = false
         }
         rootContainerView?.suggestionBarView.showRescuedDictation(text)
-        if text != nil {
-            // The suggestion bar offering it shows only with the keys.
-            fullScreenDictation.rescuedDictationOffered()
-        }
         updateUI()
     }
 }

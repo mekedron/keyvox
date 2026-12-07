@@ -412,7 +412,6 @@ struct KeyboardFullScreenDictationTests {
         let record = KeyboardDictationSessionRecord(
             startedAt: now,
             documentIdentifier: UUID(),
-            origin: .dictationScreen,
             live: KeyboardLiveDictationText(
                 anchor: KeyboardDictationAnchor(before: "Hi ", after: "", selectedText: "there"),
                 typedText: "you",
@@ -503,28 +502,21 @@ struct KeyboardFullScreenDictationTests {
         #expect(harness.dictation.state == .recording)
     }
 
-    // MARK: - E7: back to the screen the dictation started from
+    // MARK: - E7: the panel shows only while a dictation runs
 
-    @Test func e7DictationEndsOnTheScreenItStartedFrom() {
-        let fromKeyboard = Harness(text: "")
-        #expect(fromKeyboard.fullScreen.showsPanel == false)
-        fromKeyboard.tapMic()
-        #expect(fromKeyboard.fullScreen.showsSession)
-        fromKeyboard.stopAndDeliver("Hi.")
-        #expect(fromKeyboard.fullScreen.showsPanel == false)
+    @Test func e7PanelShowsOnlyWhileTheDictationRuns() {
+        let harness = Harness(text: "")
+        #expect(harness.fullScreen.showsPanel == false)
+        harness.tapMic()
+        #expect(harness.fullScreen.showsSession)
+        harness.stopAndDeliver("Hi.")
+        #expect(harness.fullScreen.showsPanel == false)
 
-        let fromDictationScreen = Harness(text: "", opensOnDictationScreen: true)
-        #expect(fromDictationScreen.fullScreen.panelMode.showsDictationScreen)
-        fromDictationScreen.tapMic()
-        #expect(fromDictationScreen.fullScreen.showsSession)
-        fromDictationScreen.stopAndDeliver("Hi.")
-        #expect(fromDictationScreen.fullScreen.panelMode.showsDictationScreen)
-
-        // A stop for a moved cursor shows the keyboard.
-        let stopped = Harness.typingAtTheEnd(opensOnDictationScreen: true)
+        // A stop for a moved cursor shows its notice, then the keys.
+        let stopped = Harness.typingAtTheEnd()
         stopped.document.moveCaret(to: 0)
         stopped.fieldChanged()
-        #expect(stopped.fullScreen.showsSession)
+        #expect(stopped.fullScreen.showsPanel)
         stopped.scheduler.runAll()
         #expect(stopped.fullScreen.showsPanel == false)
     }
@@ -549,7 +541,7 @@ struct KeyboardFullScreenDictationTests {
     // MARK: - E9: a start that fails
 
     @Test func e9FailedStartShowsWhyThenTheKeyboard() {
-        let harness = Harness(text: "", opensOnDictationScreen: true)
+        let harness = Harness(text: "")
         harness.dictation.startBehavior = .fails
 
         harness.tapMic()
@@ -560,18 +552,6 @@ struct KeyboardFullScreenDictationTests {
         #expect(harness.fullScreen.showsPanel == false)
         harness.dictation.startBehavior = .records
         #expect(harness.tapMic() == .started)
-    }
-
-    @Test func e9BlockedStartShowsTheReasonThenTheKeyboard() {
-        let harness = Harness(text: "", opensOnDictationScreen: true)
-
-        harness.fullScreen.startBlocked(reason: "Install a dictation model")
-        #expect(harness.fullScreen.notice == .warning("Install a dictation model"))
-        #expect(harness.fullScreen.showsPanel)
-        harness.scheduler.runAll()
-
-        #expect(harness.fullScreen.notice == nil)
-        #expect(harness.fullScreen.showsPanel == false)
     }
 
     // MARK: - Hosts
@@ -651,8 +631,8 @@ private final class Harness {
     let scheduler: SchedulerSpy
     let clock: Box<TimeInterval>
     let documentID: Box<UUID?>
-    let settings: KeyboardFullScreenDictation.Settings
-    private(set) var fullScreen: KeyboardFullScreenDictation
+    let settings: SessionsAndPanel.Settings
+    private(set) var fullScreen: SessionsAndPanel
     private(set) var endings: [KeyboardDictationSessionController.Ending] = []
 
     init(
@@ -660,7 +640,7 @@ private final class Harness {
         caret: Int? = nil,
         selection: Range<Int>? = nil,
         typesWhileSpeaking: Bool = false,
-        opensOnDictationScreen: Bool = false,
+        isFullScreenEnabled: Bool = true,
         fieldArrives: Bool = true
     ) {
         let document = FakeTextDocument(text: text, caret: caret)
@@ -676,10 +656,9 @@ private final class Harness {
         self.scheduler = scheduler
         self.clock = clock
         self.documentID = documentID
-        settings = KeyboardFullScreenDictation.Settings(
-            isEnabled: true,
-            typesWhileSpeaking: typesWhileSpeaking,
-            opensOnDictationScreen: opensOnDictationScreen
+        settings = SessionsAndPanel.Settings(
+            isFullScreenEnabled: isFullScreenEnabled,
+            typesWhileSpeaking: typesWhileSpeaking
         )
         fullScreen = Self.makeFullScreen(
             document: document,
@@ -698,8 +677,8 @@ private final class Harness {
     }
 
     /// A dictation with Type While Speaking at the end of "Hello world.", its words typed.
-    static func typingAtTheEnd(opensOnDictationScreen: Bool = false) -> Harness {
-        let harness = Harness(text: "Hello world.", typesWhileSpeaking: true, opensOnDictationScreen: opensOnDictationScreen)
+    static func typingAtTheEnd(isFullScreenEnabled: Bool = true) -> Harness {
+        let harness = Harness(text: "Hello world.", typesWhileSpeaking: true, isFullScreenEnabled: isFullScreenEnabled)
         harness.tapMic()
         harness.speak("This is new")
         #expect(harness.document.text == "Hello world. This is new")
@@ -707,7 +686,7 @@ private final class Harness {
     }
 
     @discardableResult
-    func tapMic() -> KeyboardFullScreenDictation.MicTap {
+    func tapMic() -> KeyboardDictationSessionCoordinator.MicTap {
         clock.value += 1
         return fullScreen.micTapped()
     }
@@ -789,22 +768,24 @@ private final class Harness {
         scheduler: SchedulerSpy,
         clock: Box<TimeInterval>,
         documentID: Box<UUID?>
-    ) -> KeyboardFullScreenDictation {
+    ) -> SessionsAndPanel {
         let textInput = KeyboardTextInputController(
             documentProxy: document,
             emitKeypress: {},
             shouldPreserveLeadingCapitalization: { $0.hasPrefix("Paris") }
         )
-        return KeyboardFullScreenDictation(
-            dictation: dictation,
-            session: KeyboardDictationSessionController(
-                textInputController: textInput,
-                store: store,
-                now: { Date(timeIntervalSince1970: clock.value) }
+        return SessionsAndPanel(
+            sessions: KeyboardDictationSessionCoordinator(
+                dictation: dictation,
+                session: KeyboardDictationSessionController(
+                    textInputController: textInput,
+                    store: store,
+                    now: { Date(timeIntervalSince1970: clock.value) }
+                ),
+                now: { clock.value },
+                documentIdentifier: { documentID.value }
             ),
-            scheduleAction: scheduler.schedule,
-            now: { clock.value },
-            documentIdentifier: { documentID.value }
+            scheduleAction: scheduler.schedule
         )
     }
 }
@@ -818,7 +799,7 @@ private final class RealDictationHarness {
     let scheduler: SchedulerSpy
     let clock: Box<TimeInterval>
     let controller: KeyboardDictationController
-    let fullScreen: KeyboardFullScreenDictation
+    let fullScreen: SessionsAndPanel
 
     init(text: String) {
         let document = FakeTextDocument(text: text)
@@ -838,17 +819,19 @@ private final class RealDictationHarness {
         self.clock = clock
         self.controller = controller
         let documentID = UUID()
-        fullScreen = KeyboardFullScreenDictation(
-            dictation: controller,
-            session: KeyboardDictationSessionController(
-                textInputController: KeyboardTextInputController(documentProxy: document, emitKeypress: {}),
-                store: MemorySessionStore()
+        fullScreen = SessionsAndPanel(
+            sessions: KeyboardDictationSessionCoordinator(
+                dictation: controller,
+                session: KeyboardDictationSessionController(
+                    textInputController: KeyboardTextInputController(documentProxy: document, emitKeypress: {}),
+                    store: MemorySessionStore()
+                ),
+                now: { clock.value },
+                documentIdentifier: { documentID }
             ),
-            scheduleAction: scheduler.schedule,
-            now: { clock.value },
-            documentIdentifier: { documentID }
+            scheduleAction: scheduler.schedule
         )
-        fullScreen.configure(.init(isEnabled: true, typesWhileSpeaking: true, opensOnDictationScreen: false))
+        fullScreen.configure(.init(isFullScreenEnabled: true, typesWhileSpeaking: true))
         fullScreen.keyboardAppeared()
         fullScreen.fieldArrived(rescuedTranscript: nil)
         let fullScreen = self.fullScreen
@@ -880,6 +863,82 @@ private final class RealDictationHarness {
 }
 
 // MARK: - Fakes
+
+/// The dictation sessions and Full-Screen Dictation's panel as the keyboard's view controller
+/// drives them, behind one set of calls.
+private final class SessionsAndPanel {
+    struct Settings: Equatable {
+        var isFullScreenEnabled = true
+        var typesWhileSpeaking = false
+    }
+
+    let sessions: KeyboardDictationSessionCoordinator
+    let panel: KeyboardFullScreenDictation
+    /// The keys the session released to type, in order.
+    private(set) var releasedKeys: [KeyboardKeyKind] = []
+    var onKeysReleased: (([KeyboardKeyKind]) -> Void)?
+
+    init(sessions: KeyboardDictationSessionCoordinator, scheduleAction: @escaping KeyboardActionScheduler) {
+        self.sessions = sessions
+        panel = KeyboardFullScreenDictation(sessions: sessions, scheduleAction: scheduleAction)
+        sessions.onKeysReleased = { [weak self] keys in
+            self?.releasedKeys += keys
+            self?.onKeysReleased?(keys)
+        }
+    }
+
+    var session: KeyboardDictationSessionController { sessions.session }
+    var notice: KeyboardDictationOnlyStatus? { panel.notice }
+    var showsPanel: Bool { panel.showsPanel }
+    var showsSession: Bool { panel.showsSession }
+
+    func configure(_ settings: Settings) {
+        sessions.configure(.init(
+            runsSessions: settings.isFullScreenEnabled || settings.typesWhileSpeaking,
+            typesWhileSpeaking: settings.typesWhileSpeaking
+        ))
+        panel.configure(.init(isEnabled: settings.isFullScreenEnabled))
+    }
+
+    func micTapped() -> KeyboardDictationSessionCoordinator.MicTap { sessions.micTapped() }
+    func cancelTapped() { sessions.cancelTapped() }
+    func keyTapped(_ key: KeyboardKeyKind) -> Bool { sessions.keyTapped(key) }
+    func liveWordsRead(_ words: String) { sessions.liveWordsRead(words) }
+    func fieldChanged() { sessions.fieldChanged() }
+
+    func transcriptReady(_ transcript: String) -> KeyboardDictationSessionController.Ending {
+        sessions.transcriptReady(transcript)
+    }
+
+    func rescuedTranscriptArrived(_ transcript: String) -> KeyboardDictationSessionController.Ending? {
+        sessions.rescuedTranscriptArrived(transcript)
+    }
+
+    @discardableResult
+    func fieldArrived(
+        rescuedTranscript: String?,
+        hasPendingTranscript: Bool = false
+    ) -> KeyboardDictationSessionController.Ending? {
+        sessions.fieldArrived(rescuedTranscript: rescuedTranscript, hasPendingTranscript: hasPendingTranscript)
+    }
+
+    func keyboardAppeared() {
+        sessions.keyboardAppeared()
+        panel.keyboardAppeared()
+    }
+
+    func dictationStateRead() { panel.dictationStateRead() }
+    func hostWillResignActive() { sessions.hostWillResignActive() }
+
+    func hostDidBecomeActive() {
+        sessions.hostDidBecomeActive()
+        panel.hostDidBecomeActive()
+    }
+
+    func dictationStateChanged(from oldState: KeyboardState, to newState: KeyboardState) {
+        sessions.dictationStateChanged(from: oldState, to: newState)
+    }
+}
 
 /// A text field: the text, the cursor or the selection, and what the host shows and does.
 private final class FakeTextDocument: KeyboardTextDocumentProxying {

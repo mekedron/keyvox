@@ -100,21 +100,14 @@ enum KeyboardDictationPlacement {
     ]
 }
 
-/// One Full-Screen Dictation, from the mic tap until its text goes in or it stops. Kept in the App
+/// One dictation session, from the mic tap until its text goes in or it stops. Kept in the App
 /// Group so it outlives the keyboard being dismissed or torn down and created again, as when the
 /// mic opens KeyVox to record.
 struct KeyboardDictationSessionRecord: Codable, Equatable {
-    /// The screen the dictation started from, which it returns to.
-    enum Origin: String, Codable, Equatable {
-        case keyboard
-        case dictationScreen
-    }
-
     var id = UUID()
     var startedAt: Date
     /// The field the dictation started in, when the host says.
     var documentIdentifier: UUID?
-    var origin: Origin
     /// Whether the dictation started outside the keyboard, with Back Tap or Control Center.
     var isExternal = false
     /// Type While Speaking's words; nil without it.
@@ -162,8 +155,8 @@ final class KeyboardDictationSessionStore: KeyboardDictationSessionStoring {
     }
 }
 
-/// Runs the text side of one Full-Screen Dictation: where its text goes, Type While Speaking's
-/// words, and how it ends.
+/// Runs the text side of one dictation session: where its text goes, Type While Speaking's words,
+/// and how it ends.
 ///
 /// - E1, E2: the text goes in at the cursor, or in place of the selection, composed for the text
 ///   on both sides (`KeyboardTextInputController.composedDictationText`).
@@ -196,7 +189,7 @@ final class KeyboardDictationSessionController {
         /// No dictation to pick up.
         case none
         /// The dictation goes on in this field.
-        case continued(KeyboardDictationSessionRecord.Origin)
+        case continued
         /// The field changed under Type While Speaking, so the dictation stops.
         case stopped
         /// The dictation ended while the keyboard was away.
@@ -239,7 +232,6 @@ final class KeyboardDictationSessionController {
 
     /// Starts a dictation at the cursor or the selection as they are now.
     func begin(
-        origin: KeyboardDictationSessionRecord.Origin,
         typesWhileSpeaking: Bool,
         documentIdentifier: UUID?,
         isExternal: Bool = false
@@ -248,7 +240,6 @@ final class KeyboardDictationSessionController {
         record = KeyboardDictationSessionRecord(
             startedAt: now(),
             documentIdentifier: documentIdentifier,
-            origin: origin,
             isExternal: isExternal,
             live: typesWhileSpeaking
                 ? KeyboardLiveDictationText(anchor: textInputController.captureDictationAnchor())
@@ -341,7 +332,7 @@ final class KeyboardDictationSessionController {
                 abandon()
                 return .stopped
             }
-            return .continued(kept.origin)
+            return .continued
         }
         // Without words typed there is nothing to fix; a transcript finished in the background
         // stays offered in the suggestion bar, as any rescued dictation is.

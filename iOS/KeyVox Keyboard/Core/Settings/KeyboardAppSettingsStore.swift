@@ -162,24 +162,10 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) as? Bool ?? true
     }
 
-    /// Whether the keyboard opens on Full-Screen Dictation's dictation screen: off by default, and
-    /// only while Full-Screen Dictation is on.
-    var isDictationOnlyKeyboardEnabled: Bool {
-        isFullScreenDictationEnabled
-            && defaults?.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
-    }
-
-    /// Whether Full-Screen Dictation shows the words as they are spoken; on by default.
-    var isDictationLivePreviewEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
-    }
-
-    /// Whether the words as they are spoken are typed straight into the field: off by default, and
-    /// only while Full-Screen Dictation and its words while speaking are on.
+    /// Whether the words as they are spoken are typed straight into the field, with or without
+    /// Full-Screen Dictation; off by default.
     var isDictationTypeWhileSpeakingEnabled: Bool {
-        isFullScreenDictationEnabled
-            && isDictationLivePreviewEnabled
-            && defaults?.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool ?? false
+        defaults?.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool ?? false
     }
 
     var isSplitKeyboardEnabled: Bool {
