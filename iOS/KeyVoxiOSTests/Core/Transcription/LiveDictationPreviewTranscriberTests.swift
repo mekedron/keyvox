@@ -157,20 +157,22 @@ struct LiveDictationPreviewTranscriberTests {
         harness.transcriber.stop()
     }
 
-    @Test func previewRunsOnlyWithFullScreenDictationAndItsLiveWordsOn() {
+    @Test func previewRunsWithFullScreenDictationOrTypeWhileSpeakingOn() {
         let suiteName = "LiveDictationPreviewTranscriberTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
 
-        // Both default on, the dictation screen setting aside.
+        // Full-Screen Dictation is on by default and always shows the words.
         #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults))
         defaults.set(false, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
         #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults) == false)
-        defaults.set(true, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults) == false)
-        defaults.set(true, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
+        // Type While Speaking types them without it.
+        defaults.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
         #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults))
-        defaults.set(false, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
-        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults) == false)
+        // The retired Show Words While Speaking changes nothing.
+        defaults.set(true, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
+        defaults.set(false, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
+        defaults.set(false, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
+        #expect(AppSettingsStore.resolvedProducesLiveDictationPreview(from: defaults))
     }
 }

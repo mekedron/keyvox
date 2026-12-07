@@ -284,22 +284,8 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
-    /// Whether the keyboard opens on Full-Screen Dictation's dictation screen, with a big
-    /// microphone and the keys on demand (Open on Dictation Screen).
-    @Published var dictationOnlyKeyboardEnabled: Bool {
-        didSet {
-            defaults.set(dictationOnlyKeyboardEnabled, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
-        }
-    }
-
-    /// Whether the dictation-only keyboard shows the words as they are spoken.
-    @Published var dictationLivePreviewEnabled: Bool {
-        didSet {
-            defaults.set(dictationLivePreviewEnabled, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
-        }
-    }
-
-    /// Whether the keyboard types the words straight into the field as they are spoken.
+    /// Whether the keyboard types the words straight into the field as they are spoken, with or
+    /// without Full-Screen Dictation.
     @Published var dictationTypeWhileSpeakingEnabled: Bool {
         didSet {
             defaults.set(dictationTypeWhileSpeakingEnabled, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
@@ -458,13 +444,9 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
-        Self.migrateDictationFirstToFullScreenDictation(in: defaults)
+        Self.migrateRetiredDictationSettings(in: defaults)
         fullScreenDictationEnabled = Self.resolvedFullScreenDictationEnabled(from: defaults)
-        dictationOnlyKeyboardEnabled = Self.resolvedDictationOnlyKeyboardEnabled(from: defaults)
-        dictationLivePreviewEnabled = Self.resolvedDictationLivePreviewEnabled(from: defaults)
-        dictationTypeWhileSpeakingEnabled = defaults.object(
-            forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled
-        ) as? Bool ?? false
+        dictationTypeWhileSpeakingEnabled = Self.resolvedDictationTypeWhileSpeakingEnabled(from: defaults)
         autoCapitalizationEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
         autoCorrectionEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
@@ -565,31 +547,31 @@ final class AppSettingsStore: ObservableObject {
         defaults.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) as? Bool ?? true
     }
 
-    /// Turns Full-Screen Dictation on for anyone who had the dictation screen (Dictation First) on
-    /// before Full-Screen Dictation existed, since the screen now needs it.
-    nonisolated static func migrateDictationFirstToFullScreenDictation(in defaults: UserDefaults) {
-        guard defaults.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) == nil,
-              defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool == true else {
-            return
+    /// Removes the dictation settings that are gone: the dictation screen the keyboard could open
+    /// on (Dictation Only, later Dictation First and Open on Dictation Screen), and Show Words While
+    /// Speaking, since Full-Screen Dictation now always shows the words. Type While Speaking typed
+    /// only while the words showed, so it stays off for anyone who had them off; Full-Screen
+    /// Dictation, which the dictation screen needed, is on unless the user turned it off.
+    nonisolated static func migrateRetiredDictationSettings(in defaults: UserDefaults) {
+        defaults.removeObject(forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled)
+        guard defaults.object(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled) != nil else { return }
+        if defaults.object(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled) as? Bool == false {
+            defaults.set(false, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
         }
-        defaults.set(true, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
+        defaults.removeObject(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
     }
 
-    /// Whether the keyboard opens on the dictation screen; off unless the user turns it on.
-    nonisolated static func resolvedDictationOnlyKeyboardEnabled(from defaults: UserDefaults) -> Bool {
-        defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
+    /// Whether the keyboard types the words into the field as they are spoken; off unless the
+    /// user turns it on.
+    nonisolated static func resolvedDictationTypeWhileSpeakingEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool ?? false
     }
 
-    /// Whether Full-Screen Dictation shows the words as they are spoken; on unless the user turns
-    /// it off.
-    nonisolated static func resolvedDictationLivePreviewEnabled(from defaults: UserDefaults) -> Bool {
-        defaults.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
-    }
-
-    /// Whether a recording should be transcribed as it goes, for Full-Screen Dictation to show the
-    /// words while the user speaks: only while it and its live words are on.
+    /// Whether a recording should be transcribed as it goes, for the words while the user speaks:
+    /// while Full-Screen Dictation shows them or Type While Speaking types them.
     nonisolated static func resolvedProducesLiveDictationPreview(from defaults: UserDefaults) -> Bool {
-        resolvedFullScreenDictationEnabled(from: defaults) && resolvedDictationLivePreviewEnabled(from: defaults)
+        resolvedFullScreenDictationEnabled(from: defaults)
+            || resolvedDictationTypeWhileSpeakingEnabled(from: defaults)
     }
 
     nonisolated static func resolvedAutoCapitalizationEnabled(from defaults: UserDefaults) -> Bool {

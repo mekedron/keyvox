@@ -157,6 +157,8 @@ extension KeyboardViewController {
                 self.applyDictationOnlyTimelineState(timelineState)
                 return
             }
+            // Type While Speaking types the words recorded so far without the panel too.
+            self.refreshLiveDictationWords()
             self.rootContainerView?.logoBarView.applyTimelineState(timelineState)
             self.rootContainerView?.logoBarView.applyPlaybackProgress(self.ipcManager.currentTTSPlaybackProgress())
         }
@@ -254,7 +256,7 @@ extension KeyboardViewController {
         ) { [weak self] _ in
             self?.extensionHostIsActive = false
             self?.rootContainerView?.keyGridView.resetInteractionState()
-            self?.fullScreenDictation.hostWillResignActive()
+            self?.dictationSessions.hostWillResignActive()
             self?.dictationController.endStandaloneRecordingForHostLeaving()
         }
 
@@ -273,6 +275,7 @@ extension KeyboardViewController {
             self.syncCapsLockState()
             // The keys were reset as the host left; a finger already back on them is a real press.
             self.dictationController.syncStateFromSharedState()
+            self.dictationSessions.hostDidBecomeActive()
             self.fullScreenDictation.hostDidBecomeActive()
             self.ttsController.syncStateFromSharedState()
             KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: self.hasFullAccess)

@@ -189,9 +189,8 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    /// The Full-Screen Dictation switch, and while it is on, whether the words show while
-    /// speaking and, while they do, whether they are typed into the text, and whether the keyboard
-    /// opens on the dictation screen.
+    /// The two dictation switches, each on its own: Full-Screen Dictation, and Type While
+    /// Speaking, which types the words with or without it.
     private var dictationOnlySection: some View {
         AppCard {
             VStack(spacing: 16) {
@@ -201,31 +200,13 @@ struct KeyboardSettingsView: View {
                     description: KeyboardSettingsCopy.fullScreenDictationDescription,
                     isOn: $settingsStore.fullScreenDictationEnabled
                 )
-                if settingsStore.fullScreenDictationEnabled {
-                    divider
-                    SettingsRow(
-                        icon: "text.bubble",
-                        title: KeyboardSettingsCopy.dictationLivePreviewTitle,
-                        description: KeyboardSettingsCopy.dictationLivePreviewDescription,
-                        isOn: $settingsStore.dictationLivePreviewEnabled
-                    )
-                    if settingsStore.dictationLivePreviewEnabled {
-                        divider
-                        SettingsRow(
-                            icon: "character.cursor.ibeam",
-                            title: KeyboardSettingsCopy.dictationTypeWhileSpeakingTitle,
-                            description: KeyboardSettingsCopy.dictationTypeWhileSpeakingDescription,
-                            isOn: $settingsStore.dictationTypeWhileSpeakingEnabled
-                        )
-                    }
-                    divider
-                    SettingsRow(
-                        icon: "mic.square",
-                        title: KeyboardSettingsCopy.dictationOnlyTitle,
-                        description: KeyboardSettingsCopy.dictationOnlyDescription,
-                        isOn: $settingsStore.dictationOnlyKeyboardEnabled
-                    )
-                }
+                divider
+                SettingsRow(
+                    icon: "character.cursor.ibeam",
+                    title: KeyboardSettingsCopy.dictationTypeWhileSpeakingTitle,
+                    description: KeyboardSettingsCopy.dictationTypeWhileSpeakingDescription,
+                    isOn: $settingsStore.dictationTypeWhileSpeakingEnabled
+                )
             }
         }
     }

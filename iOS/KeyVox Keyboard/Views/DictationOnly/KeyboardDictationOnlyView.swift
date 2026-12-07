@@ -1,28 +1,18 @@
 import UIKit
 
-/// Full-Screen Dictation's panel, which covers the whole keyboard at the keyboard's height. The
-/// status sits at the top, one big microphone sits over waves that follow the voice, and under it
-/// the latest lines of the words recorded so far.
-///
-/// - While a dictation runs (`Mode.session`) it shows only cancel, the stop button, the waves,
-///   the status, and the words, with the globe where the keyboard must show one: no key edits the
-///   text while the dictation does.
-/// - As the dictation screen (`Mode.home`) a row of keys along the bottom holds the key that
-///   brings back the keyboard, the globe where the keyboard shows it, space, delete, and return.
+/// Full-Screen Dictation's panel, which covers the whole keyboard at the keyboard's height while a
+/// dictation runs, in a solid fill so nothing behind it shows through. The status sits at the top;
+/// the big stop button sits over waves that follow the voice, with cancel, a smaller circle, on
+/// its left; under it the latest lines of the words recorded so far; and along the bottom a row
+/// with the globe where the keyboard must show one, space, delete, and return. While dictating, a
+/// key of the row ends the dictation and acts once the text is in.
 ///
 /// Every measurement follows the panel's height, so it fits the keyboard upright, on its side,
 /// under Display Zoom, and on iPad.
 final class KeyboardDictationOnlyView: UIView {
-    enum Mode: Equatable {
-        case home
-        case session
-    }
-
     /// What the view shows, set as a whole by the controller on each UI update.
     struct Content: Equatable {
-        var mode = Mode.home
-        var status: KeyboardDictationOnlyStatus = .ready
-        var isMicrophoneEnabled = true
+        var status: KeyboardDictationOnlyStatus = .starting
         var showsCancel = false
         var showsNextKeyboardKey = false
         var returnKey = KeyboardReturnKeyStyle.standard
@@ -39,17 +29,17 @@ final class KeyboardDictationOnlyView: UIView {
         static let keySpacing: CGFloat = KeyboardStyle.keySpacing
         static let sideKeyWidth: CGFloat = 52
         static let returnKeyWidth: CGFloat = 76
-        static let cancelSize: CGFloat = KeyboardStyle.cancelButtonSize
         static let previewFontSize: CGFloat = 17
         static let statusFontSize: CGFloat = 14
         /// The microphone symbol's size against the microphone's diameter.
         static let microphoneSymbolRatio: CGFloat = 0.38
+        /// The cancel symbol's size against the cancel button's diameter.
+        static let cancelSymbolRatio: CGFloat = 0.36
         /// How much bigger the microphone grows at the loudest voice.
         static let microphoneLevelGrowth: CGFloat = 0.1
     }
 
     var onMicrophone: (() -> Void)?
-    var onShowKeyboard: (() -> Void)?
     var onCancel: (() -> Void)?
     var onSpace: (() -> Void)?
     var onReturn: (() -> Void)?
@@ -60,13 +50,13 @@ final class KeyboardDictationOnlyView: UIView {
     let nextKeyboardKey = KeyboardDictationOnlyKeyButton(look: .special)
 
     private let statusLabel = UILabel()
-    private let cancelButton = KeyboardCancelButton()
+    private let cancelButton = UIControl()
+    private let cancelImageView = UIImageView()
     private let waveformView = KeyboardDictationWaveformView()
     private let microphoneButton = UIControl()
     private let microphoneImageView = UIImageView()
     private let activityIndicator = UIActivityIndicatorView(style: .medium)
     private let previewLabel = UILabel()
-    private let keyboardKey = KeyboardDictationOnlyKeyButton(look: .special)
     private let spaceKey = KeyboardDictationOnlyKeyButton(look: .character)
     private let deleteKey = KeyboardDictationOnlyKeyButton(look: .special)
     private let returnKey = KeyboardDictationOnlyKeyButton(look: .special)
@@ -79,9 +69,6 @@ final class KeyboardDictationOnlyView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        // Touches land only where something is drawn; the clear-but-touchable fill keeps taps
-        // between the controls from falling through to the host.
-        backgroundColor = KeyboardStyle.touchableClearColor
         configureSubviews()
         applyContent()
         applyColors()
@@ -95,11 +82,24 @@ final class KeyboardDictationOnlyView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// The cancel button's frame, for tests of the layout.
+    var cancelFrame: CGRect { cancelButton.frame }
+    /// The stop button's frame without its growth with the voice, for tests of the layout.
+    var microphoneFrame: CGRect {
+        let center = microphoneButton.center
+        let size = microphoneButton.bounds.size
+        return CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+    }
+
+    /// The keys along the bottom that show, from the leading edge.
+    var visibleRowKeys: [UIView] {
+        [nextKeyboardKey, spaceKey, deleteKey, returnKey].filter { !$0.isHidden }
+    }
+
     func apply(_ content: Content) {
         guard content != self.content else { return }
         let statusChanged = content.status != self.content.status
-        let layoutChanged = content.mode != self.content.mode
-            || content.showsNextKeyboardKey != self.content.showsNextKeyboardKey
+        let layoutChanged = content.showsNextKeyboardKey != self.content.showsNextKeyboardKey
             || content.sizeScale != self.content.sizeScale
         self.content = content
         if statusChanged, !content.status.showsLivePreview {
@@ -130,8 +130,16 @@ final class KeyboardDictationOnlyView: UIView {
         statusLabel.adjustsFontSizeToFitWidth = true
         statusLabel.minimumScaleFactor = 0.75
 
-        cancelButton.translatesAutoresizingMaskIntoConstraints = true
+        cancelButton.isAccessibilityElement = true
+        cancelButton.accessibilityTraits = .button
+        cancelButton.accessibilityLabel = String(localized: "Cancel recording", comment: "VoiceOver label for the keyboard button that cancels dictation.")
+        cancelButton.layer.cornerCurve = .circular
         cancelButton.addTarget(self, action: #selector(handleCancel), for: .touchUpInside)
+        cancelButton.addTarget(self, action: #selector(handleCancelHighlight), for: [.touchDown, .touchDragEnter, .touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel])
+        cancelImageView.image = UIImage(systemName: "xmark")
+        cancelImageView.contentMode = .center
+        cancelImageView.isUserInteractionEnabled = false
+        cancelButton.addSubview(cancelImageView)
 
         microphoneButton.isAccessibilityElement = true
         microphoneButton.accessibilityTraits = .button
@@ -150,9 +158,6 @@ final class KeyboardDictationOnlyView: UIView {
         previewLabel.lineBreakMode = .byWordWrapping
         previewLabel.isUserInteractionEnabled = false
 
-        keyboardKey.setSymbol("keyboard")
-        keyboardKey.accessibilityLabel = String(localized: "Show keyboard", comment: "VoiceOver label for the key on the dictation screen of the keyboard that brings back the keyboard's letter keys.")
-        keyboardKey.addTarget(self, action: #selector(handleShowKeyboard), for: .touchUpInside)
         nextKeyboardKey.setSymbol("globe")
         nextKeyboardKey.accessibilityLabel = KeyboardKeyModel(kind: .nextKeyboard, widthUnits: 1).accessibilityLabel
         spaceKey.accessibilityLabel = KeyboardKeyModel(kind: .space, widthUnits: 1).accessibilityLabel
@@ -163,7 +168,7 @@ final class KeyboardDictationOnlyView: UIView {
         deleteKey.addTarget(self, action: #selector(handleDeleteEnded), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         returnKey.addTarget(self, action: #selector(handleReturn), for: .touchUpInside)
 
-        for view in [waveformView, statusLabel, cancelButton, microphoneButton, previewLabel, keyboardKey, nextKeyboardKey, spaceKey, deleteKey, returnKey] as [UIView] {
+        for view in [waveformView, statusLabel, microphoneButton, cancelButton, previewLabel, nextKeyboardKey, spaceKey, deleteKey, returnKey] as [UIView] {
             addSubview(view)
         }
     }
@@ -171,71 +176,48 @@ final class KeyboardDictationOnlyView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let scale = content.sizeScale
-        let isSession = content.mode == .session
         let inset = Metrics.horizontalInset * scale
         let width = bounds.width
         let gap = Metrics.gap * scale
 
-        // The row of keys along the bottom: all of them on the dictation screen, only the globe,
-        // where the keyboard must show one, while dictating.
+        // The row of keys along the bottom: the globe where the keyboard must show one, space,
+        // delete, and return.
         let rowHeight = KeyboardDictationOnlyLayout.keyRowHeight(height: bounds.height / scale) * scale
         let rowY = bounds.maxY - Metrics.bottomInset * scale - rowHeight
         let spacing = Metrics.keySpacing * scale
         let sideKeyWidth = Metrics.sideKeyWidth * scale
         let returnKeyWidth = Metrics.returnKeyWidth * scale
         var x = inset
-        for key in [keyboardKey, spaceKey, deleteKey, returnKey] {
-            key.isHidden = isSession
-        }
-        if !isSession {
-            keyboardKey.frame = CGRect(x: x, y: rowY, width: sideKeyWidth, height: rowHeight)
-            x += sideKeyWidth + spacing
-        }
         nextKeyboardKey.isHidden = !content.showsNextKeyboardKey
         if content.showsNextKeyboardKey {
             nextKeyboardKey.frame = CGRect(x: x, y: rowY, width: sideKeyWidth, height: rowHeight)
             x += sideKeyWidth + spacing
         }
-        if !isSession {
-            let returnX = width - inset - returnKeyWidth
-            let deleteX = returnX - spacing - sideKeyWidth
-            returnKey.frame = CGRect(x: returnX, y: rowY, width: returnKeyWidth, height: rowHeight)
-            deleteKey.frame = CGRect(x: deleteX, y: rowY, width: sideKeyWidth, height: rowHeight)
-            spaceKey.frame = CGRect(x: x, y: rowY, width: max(0, deleteX - spacing - x), height: rowHeight)
-        }
-        let showsKeyRow = !isSession || content.showsNextKeyboardKey
-        let bottom = showsKeyRow ? rowY - gap : bounds.maxY - Metrics.bottomInset * scale
+        let returnX = width - inset - returnKeyWidth
+        let deleteX = returnX - spacing - sideKeyWidth
+        returnKey.frame = CGRect(x: returnX, y: rowY, width: returnKeyWidth, height: rowHeight)
+        deleteKey.frame = CGRect(x: deleteX, y: rowY, width: sideKeyWidth, height: rowHeight)
+        spaceKey.frame = CGRect(x: x, y: rowY, width: max(0, deleteX - spacing - x), height: rowHeight)
+        let bottom = rowY - gap
 
-        // The status along the top, with cancel at its leading edge while dictating.
+        // The status along the top.
         let statusY = Metrics.topInset * scale
         let statusHeight = Metrics.statusHeight * scale
-        let cancelSize = Metrics.cancelSize * scale
-        cancelButton.frame = CGRect(
-            x: inset + 4 * scale,
-            y: statusY + (statusHeight - cancelSize) / 2,
-            width: cancelSize,
-            height: cancelSize
-        )
-        let statusInset = inset + cancelSize + 12 * scale
-        statusLabel.frame = CGRect(x: statusInset, y: statusY, width: max(0, width - statusInset * 2), height: statusHeight)
+        statusLabel.frame = CGRect(x: inset * 2, y: statusY, width: max(0, width - inset * 4), height: statusHeight)
         statusLabel.font = .systemFont(ofSize: Metrics.statusFontSize * scale, weight: .semibold)
 
-        // The microphone, and while dictating the latest lines of words under it, centered in the
-        // room between.
+        // The stop button with cancel on its left, and the latest lines of words under it,
+        // centered in the room between.
         let top = statusY + statusHeight + gap
         let room = max(0, bottom - top)
         let previewFont = UIFont.systemFont(ofSize: Metrics.previewFontSize * scale, weight: .regular)
         let diameter = KeyboardDictationOnlyLayout.microphoneDiameter(room: room / scale) * scale
-        if isSession {
-            previewLineCount = KeyboardDictationOnlyLayout.previewLineCount(
-                room: max(0, room - diameter - gap),
-                lineHeight: previewFont.lineHeight
-            )
-        } else {
-            previewLineCount = 0
-        }
+        previewLineCount = KeyboardDictationOnlyLayout.previewLineCount(
+            room: max(0, room - diameter - gap),
+            lineHeight: previewFont.lineHeight
+        )
         let previewHeight = ceil(previewFont.lineHeight * CGFloat(previewLineCount))
-        let contentHeight = diameter + (previewLineCount > 0 ? gap + previewHeight : 0)
+        let contentHeight = diameter + gap + previewHeight
         let microphoneY = top + max(0, (room - contentHeight) / 2)
         let microphoneFrame = CGRect(x: (width - diameter) / 2, y: microphoneY, width: diameter, height: diameter)
         // The transform grows the microphone with the voice; its frame is set without it.
@@ -250,6 +232,23 @@ final class KeyboardDictationOnlyView: UIView {
             pointSize: diameter * Metrics.microphoneSymbolRatio,
             weight: .semibold
         )
+
+        let unscaledDiameter = diameter / scale
+        let cancelDiameter = KeyboardDictationOnlyLayout.cancelDiameter(microphoneDiameter: unscaledDiameter) * scale
+        let cancelGap = KeyboardDictationOnlyLayout.cancelGap(microphoneDiameter: unscaledDiameter) * scale
+        cancelButton.frame = CGRect(
+            x: max(inset, microphoneFrame.minX - cancelGap - cancelDiameter),
+            y: microphoneFrame.midY - cancelDiameter / 2,
+            width: cancelDiameter,
+            height: cancelDiameter
+        )
+        cancelButton.layer.cornerRadius = cancelDiameter / 2
+        cancelImageView.frame = cancelButton.bounds
+        cancelImageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
+            pointSize: cancelDiameter * Metrics.cancelSymbolRatio,
+            weight: .bold
+        )
+
         waveformView.frame = CGRect(
             x: inset,
             y: microphoneFrame.midY - diameter * 0.75,
@@ -258,7 +257,6 @@ final class KeyboardDictationOnlyView: UIView {
         )
         previewLabel.font = previewFont
         previewLabel.numberOfLines = max(previewLineCount, 1)
-        previewLabel.isHidden = previewLineCount == 0
         previewLabel.frame = CGRect(
             x: inset * 3,
             y: microphoneFrame.maxY + gap,
@@ -274,21 +272,14 @@ final class KeyboardDictationOnlyView: UIView {
         statusLabel.textColor = status.isWarning ? .systemRed : KeyboardStyle.secondaryLabelColor
         cancelButton.isHidden = !content.showsCancel
 
-        microphoneButton.isEnabled = content.isMicrophoneEnabled
         microphoneButton.alpha = microphoneRestingAlpha
-        let symbolName: String
-        switch status {
-        case .listening:
-            symbolName = "stop.fill"
+        if status == .listening {
+            microphoneImageView.image = UIImage(systemName: "stop.fill")
             microphoneButton.accessibilityLabel = String(localized: "Stop dictation", comment: "VoiceOver label for the big button of the dictation-only keyboard while it records; tapping it stops recording and inserts the text.")
-        case .speaking:
-            symbolName = "speaker.wave.2.fill"
-            microphoneButton.accessibilityLabel = String(localized: "Pause speaking", comment: "VoiceOver label for the big button of the dictation-only keyboard while KeyVox reads copied text aloud.")
-        default:
-            symbolName = "mic.fill"
+        } else {
+            microphoneImageView.image = UIImage(systemName: "mic.fill")
             microphoneButton.accessibilityLabel = String(localized: "Dictate", comment: "VoiceOver label for the big microphone button of the dictation-only keyboard, which starts dictating.")
         }
-        microphoneImageView.image = UIImage(systemName: symbolName)
         let isBusy = status == .transcribing || status == .starting
         microphoneImageView.isHidden = isBusy
         if isBusy {
@@ -342,9 +333,12 @@ final class KeyboardDictationOnlyView: UIView {
     }
 
     private func applyColors() {
+        backgroundColor = KeyboardStyle.dictationPanelBackgroundColor
         microphoneButton.backgroundColor = KeyboardStyle.microphoneBackgroundColor
         microphoneImageView.tintColor = KeyboardStyle.microphoneForegroundColor
         activityIndicator.color = KeyboardStyle.microphoneForegroundColor
+        cancelButton.backgroundColor = KeyboardStyle.microphoneBackgroundColor
+        cancelImageView.tintColor = KeyboardStyle.cancelButtonIconColor
     }
 
     @objc private func handleMicrophone() {
@@ -355,13 +349,13 @@ final class KeyboardDictationOnlyView: UIView {
         microphoneButton.alpha = microphoneButton.isHighlighted ? 0.75 : microphoneRestingAlpha
     }
 
-    /// Faded while dictation cannot run.
-    private var microphoneRestingAlpha: CGFloat {
-        content.isMicrophoneEnabled && !content.status.isWarning ? 1 : 0.45
+    @objc private func handleCancelHighlight() {
+        cancelButton.alpha = cancelButton.isHighlighted ? 0.6 : 1
     }
 
-    @objc private func handleShowKeyboard() {
-        onShowKeyboard?()
+    /// Faded after a dictation that could not start.
+    private var microphoneRestingAlpha: CGFloat {
+        content.status.isWarning ? 0.45 : 1
     }
 
     @objc private func handleCancel() {

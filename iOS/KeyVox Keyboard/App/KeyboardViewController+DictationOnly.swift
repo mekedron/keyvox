@@ -1,19 +1,17 @@
 import UIKit
 
-/// Full-Screen Dictation, which the user picks in the KeyVox app's Keyboard settings: the toolbar
-/// microphone covers the whole keyboard, at its height, with a panel that records at once and
-/// shows a big stop button over waves that follow the voice and the latest lines of the words
-/// recorded so far. With Open on Dictation Screen the keyboard opens on the panel's dictation
-/// screen, whose row of keys holds the key that brings back the keyboard, the globe, space,
-/// delete, and return.
+/// Dictation sessions and Full-Screen Dictation, which the user turns on in the KeyVox app's
+/// Keyboard settings. While Full-Screen Dictation is on, the toolbar microphone covers the whole
+/// keyboard, at its height, with an opaque panel that records at once and shows a big stop button
+/// with cancel beside it over waves that follow the voice, the latest lines of the words recorded
+/// so far, and a row of keys: the globe where the keyboard shows one, space, delete, and return.
+/// The panel goes once the dictation ends, showing the keys as they were.
 ///
-/// `KeyboardFullScreenDictation` runs the session and decides what the panel shows; this
-/// extension shows it and hands it the keyboard's events. With Type While Speaking the words
-/// recorded so far are typed into the field as they come, and the transcript replaces them once
-/// it is ready.
+/// `KeyboardDictationSessionCoordinator` runs each dictation as a session and owns what happens
+/// to the text, Type While Speaking included, with or without the panel;
+/// `KeyboardFullScreenDictation` decides what the panel shows. This extension shows it and hands
+/// both the keyboard's events.
 extension KeyboardViewController {
-    /// How long the status says Done after a dictation went in.
-    static let dictationOnlyConfirmationDuration: TimeInterval = 1.6
     /// How often the words recorded so far are read while dictating.
     static let dictationOnlyLivePreviewReadInterval: CFTimeInterval = 0.25
 
@@ -38,10 +36,7 @@ extension KeyboardViewController {
     func bindDictationOnlyView() {
         guard let dictationOnlyView else { return }
         dictationOnlyView.onMicrophone = { [weak self] in
-            self?.handleDictationOnlyMicrophoneTap()
-        }
-        dictationOnlyView.onShowKeyboard = { [weak self] in
-            self?.showKeyboardFromDictation()
+            self?.handleMicTap()
         }
         dictationOnlyView.onCancel = { [weak self] in
             self?.handleCancelTap()
@@ -69,7 +64,6 @@ extension KeyboardViewController {
         dictationOnlyDeleteRepeatController.cancel()
         guard let dictationOnlyView else { return }
         dictationOnlyView.onMicrophone = nil
-        dictationOnlyView.onShowKeyboard = nil
         dictationOnlyView.onCancel = nil
         dictationOnlyView.onSpace = nil
         dictationOnlyView.onReturn = nil
@@ -82,22 +76,28 @@ extension KeyboardViewController {
         )
     }
 
-    /// Hands the session the keyboard's settings and the screen to show from them.
-    func configureFullScreenDictation() {
-        fullScreenDictation.configure(KeyboardFullScreenDictation.Settings(
-            isEnabled: appSettingsStore.isFullScreenDictationEnabled,
-            typesWhileSpeaking: appSettingsStore.isDictationTypeWhileSpeakingEnabled,
-            opensOnDictationScreen: appSettingsStore.isDictationOnlyKeyboardEnabled
+    /// Hands the sessions and the panel the keyboard's settings: sessions run while Full-Screen
+    /// Dictation or Type While Speaking is on, the panel only with Full-Screen Dictation.
+    func configureDictationSessions() {
+        let isFullScreenEnabled = appSettingsStore.isFullScreenDictationEnabled
+        let typesWhileSpeaking = appSettingsStore.isDictationTypeWhileSpeakingEnabled
+        dictationSessions.configure(KeyboardDictationSessionCoordinator.Settings(
+            runsSessions: isFullScreenEnabled || typesWhileSpeaking,
+            typesWhileSpeaking: typesWhileSpeaking
         ))
+        fullScreenDictation.configure(KeyboardFullScreenDictation.Settings(isEnabled: isFullScreenEnabled))
     }
 
-    /// Wires the session to the keyboard, once per controller.
-    func bindFullScreenDictation() {
+    /// Wires the sessions and the panel to the keyboard, once per controller.
+    func bindDictationSessions() {
         fullScreenDictation.onChange = { [weak self] in
             self?.updateUI()
         }
-        fullScreenDictation.onTextChanged = { [weak self] in
+        dictationSessions.onTextChanged = { [weak self] in
             self?.handleTypingContextChange()
+        }
+        dictationSessions.onKeysReleased = { [weak self] keys in
+            self?.typeReleasedSessionKeys(keys)
         }
     }
 
@@ -113,46 +113,38 @@ extension KeyboardViewController {
     /// Hands the indicator's frame to the panel, with the words recorded so far.
     func applyDictationOnlyTimelineState(_ timelineState: AudioIndicatorTimelineState) {
         dictationOnlyView?.applyTimelineState(timelineState)
-        refreshDictationOnlyLivePreview()
+        refreshLiveDictationWords()
     }
 
-    func applyDictationOnlyContent(toolbarMode: KeyboardToolbarMode) {
+    func applyDictationOnlyContent() {
         guard showsDictationPanel, let dictationOnlyView else { return }
-        let isSession = fullScreenDictation.showsSession
-        let status = fullScreenDictation.notice ?? KeyboardDictationOnlyStatus.resolve(
-            state: keyboardState,
-            warningText: toolbarMode.warningText,
-            showsInsertedConfirmation: dictationOnlyInsertedAt.map {
-                Date().timeIntervalSince($0) < Self.dictationOnlyConfirmationDuration
-            } ?? false
-        )
+        let notice = fullScreenDictation.notice
         dictationOnlyView.apply(KeyboardDictationOnlyView.Content(
-            mode: isSession ? .session : .home,
-            status: status,
-            isMicrophoneEnabled: toolbarMode == .branded || toolbarMode == .fullAccessWarning,
-            showsCancel: isSession && fullScreenDictation.notice == nil && keyboardState.showsCancelButton,
-            // While dictating, only where the system shows no globe of its own under the keyboard.
+            status: notice ?? KeyboardDictationOnlyStatus.resolve(state: keyboardState),
+            showsCancel: notice == nil && keyboardState.showsCancelButton,
+            // Only where the system shows no globe of its own under the keyboard.
             showsNextKeyboardKey: showsNextKeyboardKey,
             returnKey: typingTraits.fieldKeys.returnKey,
             isReturnKeyEnabled: isReturnKeyEnabled,
             sizeScale: displayZoom.sizeScale
         ))
-        refreshDictationOnlyLivePreview(force: true)
+        refreshLiveDictationWords(force: true)
     }
 
     /// Reads the words recorded so far, from the keyboard's own dictation or from the containing
     /// app's, at most every `dictationOnlyLivePreviewReadInterval` unless forced, shows them on
-    /// the panel, and hands them to Type While Speaking.
-    func refreshDictationOnlyLivePreview(force: Bool = false) {
-        guard showsDictationPanel, let dictationOnlyView else { return }
+    /// the panel, and hands them to the session for Type While Speaking, with or without the
+    /// panel.
+    func refreshLiveDictationWords(force: Bool = false) {
+        let showsWords = showsDictationPanel ? dictationOnlyView : nil
         guard keyboardState == .recording || keyboardState == .transcribing,
-              appSettingsStore.isDictationLivePreviewEnabled else {
-            dictationOnlyView.applyLivePreview(nil)
+              showsWords != nil || dictationSessions.typesWhileSpeaking else {
+            showsWords?.applyLivePreview(nil)
             return
         }
         guard let text = readLiveDictationWords(force: force) else { return }
-        dictationOnlyView.applyLivePreview(text)
-        fullScreenDictation.liveWordsRead(text)
+        showsWords?.applyLivePreview(text)
+        dictationSessions.liveWordsRead(text)
     }
 
     /// The words recorded so far, from the keyboard's own dictation or from the containing app's,
@@ -172,14 +164,14 @@ extension KeyboardViewController {
 
     // MARK: - The field
 
-    /// The field can be read again after the keyboard appeared: a dictation kept from before is
+    /// The field can be read again after the keyboard appeared: a session kept from before is
     /// picked up, with the transcript of one finished in the background, and a transcript that
     /// arrived before the field could be read goes in.
-    func resumeFullScreenDictation() {
+    func resumeDictationSession() {
         let rescued = rescuedDictationStore.dictation
         let pendingTranscript = deferredTranscript
         deferredTranscript = nil
-        let ending = fullScreenDictation.fieldArrived(
+        let ending = dictationSessions.fieldArrived(
             rescuedTranscript: rescued?.text,
             hasPendingTranscript: pendingTranscript != nil
         )
@@ -193,8 +185,7 @@ extension KeyboardViewController {
 
     /// The text, the selection, or the field changed.
     func noteFieldChangeForDictation() {
-        fullScreenDictation.fieldChanged()
-        noteSelectionForDictationScreen()
+        dictationSessions.fieldChanged()
     }
 
     /// A session waiting for its transcript took the rescued dictation, which then is offered no
@@ -215,66 +206,41 @@ extension KeyboardViewController {
         }
     }
 
-    // MARK: - Screens
+    // MARK: - The panel's keys
 
-    /// Shows the keyboard in place of the dictation screen.
-    func showKeyboardFromDictation() {
-        interactionHaptics.emitLightIfEnabled()
-        fullScreenDictation.showKeyboard()
-        updateUI()
-    }
-
-    /// Shows the keyboard once the user selects text, to edit it, while the dictation screen
-    /// shows. Hosts without Full Access may not say what is selected, which changes nothing.
-    func noteSelectionForDictationScreen() {
-        guard fullScreenDictation.panelMode.showsDictationScreen, !awaitsFieldState, isPresentationBound else { return }
-        fullScreenDictation.selectionChanged(selectedText: textDocumentProxy.selectedText)
-        updateUI()
-    }
-
-    /// Shows Done for a moment after a dictation went in.
-    func noteDictationOnlyInsertion() {
-        dictationOnlyInsertedAt = Date()
-        dictationOnlyConfirmationAction?.cancel()
-        let action = DispatchWorkItem { [weak self] in
-            self?.dictationOnlyInsertedAt = nil
-            self?.updateUI()
-        }
-        dictationOnlyConfirmationAction = action
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.dictationOnlyConfirmationDuration, execute: action)
-        updateUI()
-    }
-
-    private func handleDictationOnlyMicrophoneTap() {
-        let toolbarMode = currentToolbarMode()
-        switch toolbarMode {
-        case .branded:
-            dictationOnlyInsertedAt = nil
-            handleMicTap()
-        case .fullAccessWarning:
-            interactionHaptics.emitMediumIfEnabled()
-            setFullAccessInstructionsPresented(true)
-        case .dictationModelWarning, .dictationModelActionWarning, .microphoneWarning:
-            interactionHaptics.emitWarningIfEnabled()
-            if let warningText = toolbarMode.warningText {
-                fullScreenDictation.startBlocked(reason: warningText)
-            }
-        case .hidden:
-            interactionHaptics.emitWarningIfEnabled()
-        }
-    }
-
+    /// Space or return on the panel. While dictating, typing ends the dictation as with the
+    /// system's dictation, and the key acts once the text is in.
     private func typeDictationOnlyKey(_ kind: KeyboardKeyKind) {
         dismissRescuedDictation()
+        if dictationSessions.keyTapped(kind) {
+            keypressHaptics.emitKeypressIfEnabled()
+            updateUI()
+            return
+        }
         var page = symbolPage
         guard textInputController.handleKeyActivation(kind, symbolPage: &page) else { return }
         handleTypingContextChange()
     }
 
+    /// Types the keys tapped on the panel while dictating, in order, once the dictation's text is
+    /// in or it ended without any.
+    private func typeReleasedSessionKeys(_ keys: [KeyboardKeyKind]) {
+        var page = symbolPage
+        for key in keys {
+            _ = textInputController.handleKeyActivation(key, emitsKeypress: false, symbolPage: &page)
+        }
+        handleTypingContextChange()
+    }
+
     /// Deletes as the keys' held delete does; the press plays its haptic when the finger lifts,
-    /// repeats as they delete.
+    /// repeats as they delete. While dictating, a press is one delete, which ends the dictation
+    /// and deletes once the text is in.
     private func beginDictationOnlyDelete() {
         dismissRescuedDictation()
+        if dictationSessions.keyTapped(.delete) {
+            updateUI()
+            return
+        }
         var isRepeat = false
         dictationOnlyDeleteRepeatController.begin { [weak self] granularity in
             guard let self else { return false }

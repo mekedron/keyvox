@@ -85,24 +85,6 @@ struct AppSettingsStoreTests {
         #expect(store.liveActivitiesEnabled == false)
     }
 
-    @Test func dictationOnlyKeyboardDefaultsOffWithLiveWordsOnAndPersists() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        let store = AppSettingsStore(defaults: defaults)
-
-        #expect(store.dictationOnlyKeyboardEnabled == false)
-        #expect(store.dictationLivePreviewEnabled)
-
-        store.dictationOnlyKeyboardEnabled = true
-        store.dictationLivePreviewEnabled = false
-
-        #expect(defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool == true)
-        #expect(defaults.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool == false)
-        let restored = AppSettingsStore(defaults: defaults)
-        #expect(restored.dictationOnlyKeyboardEnabled)
-        #expect(restored.dictationLivePreviewEnabled == false)
-    }
-
     @Test func fullScreenDictationDefaultsOnAndPersists() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)
@@ -115,32 +97,54 @@ struct AppSettingsStoreTests {
         #expect(AppSettingsStore(defaults: defaults).fullScreenDictationEnabled == false)
     }
 
-    @Test func dictationFirstTurnsFullScreenDictationOnOnce() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        defaults.set(true, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
-
-        let store = AppSettingsStore(defaults: defaults)
-
-        #expect(defaults.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) as? Bool == true)
-        #expect(store.fullScreenDictationEnabled)
-        #expect(store.dictationOnlyKeyboardEnabled)
-
-        // Turned off afterwards, it stays off.
-        store.fullScreenDictationEnabled = false
-        #expect(AppSettingsStore(defaults: defaults).fullScreenDictationEnabled == false)
-    }
-
-    @Test func typeWhileSpeakingDefaultsOffAndPersists() {
+    @Test func typeWhileSpeakingDefaultsOffPersistsAndStandsWithoutFullScreenDictation() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)
         let store = AppSettingsStore(defaults: defaults)
 
         #expect(store.dictationTypeWhileSpeakingEnabled == false)
+        store.fullScreenDictationEnabled = false
         store.dictationTypeWhileSpeakingEnabled = true
 
         #expect(defaults.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool == true)
-        #expect(AppSettingsStore(defaults: defaults).dictationTypeWhileSpeakingEnabled)
+        let restored = AppSettingsStore(defaults: defaults)
+        #expect(restored.dictationTypeWhileSpeakingEnabled)
+        #expect(restored.fullScreenDictationEnabled == false)
+    }
+
+    @Test func retiredDictationScreenSettingIsRemovedAndFullScreenDictationStaysOn() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        defaults.set(true, forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled)
+
+        let store = AppSettingsStore(defaults: defaults)
+
+        #expect(defaults.object(forKey: UserDefaultsKeys.retiredDictationOnlyKeyboardEnabled) == nil)
+        #expect(store.fullScreenDictationEnabled)
+        #expect(store.dictationTypeWhileSpeakingEnabled == false)
+    }
+
+    @Test func retiredShowWordsSettingIsRemovedKeepingTypeWhileSpeakingAsItWorked() {
+        // Words shown: Type While Speaking stays as the user set it.
+        let shown = UserDefaults(suiteName: #function + ".shown")!
+        shown.removePersistentDomain(forName: #function + ".shown")
+        shown.set(true, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
+        shown.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
+        #expect(AppSettingsStore(defaults: shown).dictationTypeWhileSpeakingEnabled)
+        #expect(shown.object(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled) == nil)
+
+        // Words hidden: Type While Speaking never typed, so it stays off.
+        let hidden = UserDefaults(suiteName: #function + ".hidden")!
+        hidden.removePersistentDomain(forName: #function + ".hidden")
+        hidden.set(false, forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled)
+        hidden.set(true, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
+        let store = AppSettingsStore(defaults: hidden)
+        #expect(store.dictationTypeWhileSpeakingEnabled == false)
+        #expect(hidden.object(forKey: UserDefaultsKeys.retiredDictationLivePreviewEnabled) == nil)
+
+        // Once removed, turning it on again sticks.
+        store.dictationTypeWhileSpeakingEnabled = true
+        #expect(AppSettingsStore(defaults: hidden).dictationTypeWhileSpeakingEnabled)
     }
 
     @Test func compactKeysEnabledDefaultsToTrue() {
