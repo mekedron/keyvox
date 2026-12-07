@@ -312,7 +312,7 @@ struct KeyboardToolbarLayoutTests {
     @Test func everyOptionalButtonCanBeRemoved() throws {
         var layout = KeyboardToolbarLayout.default
         let offDefault = KeyboardToolbarButton.allCases.filter { $0.isRequired == false && layout.contains($0) == false }
-        #expect(offDefault == [.autoCapitalization, .autoCorrection, .editField])
+        #expect(offDefault == [.autoCapitalization, .autoCorrection])
 
         for button in KeyboardToolbarButton.allCases where button.isRequired == false && layout.contains(button) {
             layout = try #require(layout.removing(button))

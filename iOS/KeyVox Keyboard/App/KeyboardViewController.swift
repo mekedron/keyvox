@@ -296,8 +296,6 @@ final class KeyboardViewController: UIInputViewController {
     var hostDidBecomeActiveObserver: NSObjectProtocol?
     var hasConfiguredControllerBindings = false
     var isPresentationBound = false
-    /// Edit Field on the toolbar (`KeyboardViewController+FieldEdit`).
-    lazy var fieldEditController = KeyboardFieldEditController()
     /// Whether the suggestion bar is offering a rescued dictation in this presentation.
     var isShowingRescuedDictation = false
     /// Whether the offered rescued dictation has been on screen, which it must have been before
@@ -391,14 +389,12 @@ final class KeyboardViewController: UIInputViewController {
             noteSelectionForDictationScreen()
             return
         }
-        if absorbsHostUpdateForFieldEdit() { return }
         handleTypingContextChange()
         noteFieldChangeForDictation()
     }
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
-        if absorbsHostUpdateForFieldEdit() { return }
         handleTypingContextChange()
         noteFieldChangeForDictation()
     }
@@ -540,7 +536,7 @@ final class KeyboardViewController: UIInputViewController {
             splitGesture: splitGestureBeingShown,
             offersPredictions: typingTraits.showsSuggestions && fieldHasLetters && isLastDictationUntouched == false
                 && emojiPanel == .closed,
-            showsRescuedDictation: (isShowingRescuedDictation || showsFieldEditStatus) && emojiPanel == .closed,
+            showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed,
             isCapsLockEnabled: isCapsLockEnabled,
             isDictationCapsApplied: dictationChangeController.displayedCapsTransformApplied,
             isDictationCapsUppercase: dictationChangeController.displayedCapsTextIsUppercase,

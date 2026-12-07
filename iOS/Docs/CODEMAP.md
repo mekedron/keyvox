@@ -660,7 +660,6 @@ iOS/
 │   │   ├── KeyboardViewController+Debug.swift
 │   │   ├── KeyboardViewController+Emoji.swift
 │   │   ├── KeyboardViewController+EmojiSearch.swift
-│   │   ├── KeyboardViewController+FieldEdit.swift
 │   │   ├── KeyboardViewController+PresentationLifecycle.swift
 │   │   ├── KeyboardViewController+RescuedDictation.swift
 │   │   ├── KeyboardViewController+Split.swift
@@ -712,12 +711,6 @@ iOS/
 │   │   │   ├── KeyboardKeypressHaptics.swift
 │   │   │   ├── KeyboardTextInputHapticPattern.swift
 │   │   │   └── KeyboardTextInputHapticPlayer.swift
-│   │   ├── FieldEdit/
-│   │   │   ├── KeyboardDraftRecord.swift
-│   │   │   ├── KeyboardFieldEditController.swift
-│   │   │   ├── KeyboardFieldTextReader.swift
-│   │   │   ├── KeyboardFieldTextReplacer.swift
-│   │   │   └── KeyboardFieldWalker.swift
 │   │   ├── Input/
 │   │   │   ├── KeyboardCompactKeysHoldController.swift
 │   │   │   ├── KeyboardCursorTrackpadSupport.swift
@@ -923,11 +916,6 @@ iOS/
 │   │   │   ├── AudioInputPreferenceResolverTests.swift
 │   │   │   └── StoppedCaptureProcessorTests.swift
 │   │   ├── Keyboard/
-│   │   │   ├── FieldEdit/
-│   │   │   │   ├── KeyboardDraftRecordTests.swift
-│   │   │   │   ├── KeyboardFakeHostField.swift
-│   │   │   │   ├── KeyboardFieldTextReaderTests.swift
-│   │   │   │   └── KeyboardFieldTextReplacerTests.swift
 │   │   │   ├── KeyboardCompactKeysTests.swift
 │   │   │   ├── KeyboardCursorTrackpadSupportTests.swift
 │   │   │   ├── KeyboardDeterministicDictationFormatterTests.swift
@@ -2211,7 +2199,7 @@ Packages/
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGalleryFilter.swift`
   - What the gallery shows while its search field is empty, chosen with its chips: every button, the new ones, or one group's.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarNewButtons.swift`
-  - Which toolbar buttons are marked New: the buttons the current update adds (Auto-Capitalization, Auto-Correction, and Edit Field), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
+  - Which toolbar buttons are marked New: the buttons the current update adds (Auto-Capitalization and Auto-Correction), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarEditor.swift`, `KeyboardToolbarMessage.swift`, `KeyboardToolbarEffects.swift`, and `KeyboardToolbarDrop.swift`
   - The Toolbar screen's state owner: the layout shown, selection, microphone style changes, the panel's message, the gallery with its highlighted space and chosen chip, replacing, the buttons marked New for the visit, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
@@ -2314,8 +2302,6 @@ Packages/
   - The typing language's accent key: relabels it after every change to the text, at once with the letter's usual mark and then with the mark the dictionary's words choose, and puts a mark typed with it or picked from its popup on the letter before the cursor.
 - `KeyVox Keyboard/App/KeyboardViewController+RescuedDictation.swift`
   - Offers a dictation finished in the background after its keyboard went away: hands it first to a Full-Screen Dictation session waiting for it, whose words it replaces, and otherwise shows it across the suggestion bar when the keyboard appears or when it arrives, bringing the dictation screen, or a session as it ends, to the keys, inserts it on tap, and, once it has been on screen, stops offering it when the user types, deletes, or picks an emoji, or when the keyboard is dismissed.
-- `KeyVox Keyboard/App/KeyboardViewController+FieldEdit.swift`
-  - Edit Field's wiring: the toolbar button's target (Full Access instructions without Full Access, nothing unless the keyboard is idle), Edit Field's status across the suggestion bar, which stops a read when tapped, holding the key grid's touches and handing the host's text and selection reports to a walk under way, catching up with the field once it ends, adopting `KeyboardDraftPresenting`, and `replaceFieldText(for:with:caretUTF16Offset:)` for the draft editor's Insert.
 - `KeyVox Keyboard/App/KeyboardViewController+Split.swift`
   - The split keyboard's state where the keyboard is now, from the display, landscape, and the saved Split Keyboard setting and split-or-joined choice (`KeyboardSplitState`), and saving a split or join the two-finger gesture asks for, with the light interaction haptic a change of typing language plays, before the UI updates with the gesture to follow.
 - `KeyVox Keyboard/App/KeyboardViewController+Swipe.swift`
@@ -2410,16 +2396,6 @@ Packages/
 - `KeyVox Keyboard/Core/Dictation/Standalone/KeyboardStandaloneDictation.swift`
   - Coordinates one such dictation: prepares the capture page and the extension when the keyboard appears, starts the microphone capture and the extension together, forwards audio, keeps the latest live meter for the indicator and the latest live words the extension previews for Full-Screen Dictation, has a recording that a call or other audio cut off transcribed, and reports the transcript, no speech, a failure to start recording, or a failure.
   - Finishes a recording, or one being transcribed, in the background when its keyboard goes away, keeping itself alive until the extension's transcript arrives, saving the transcript to `KeyboardRescuedDictationStore`, and letting the extension go afterward if the keyboard was dismissed meanwhile, freeing its shared models only when no other keyboard has its dictation prepared.
-- `KeyVox Keyboard/Core/FieldEdit/KeyboardFieldWalker.swift`
-  - Moves the cursor through a field and waits for the host to show where it went, by its change reports or a quiet moment, with a timeout; `KeyboardFieldText` compares and cuts field text by UTF-16 code units, checks the cursor sits between expected texts, finds and strips attachment-like characters, and diffs two texts by characters.
-- `KeyVox Keyboard/Core/FieldEdit/KeyboardFieldTextReader.swift`
-  - Reads a field's whole text by walking the cursor to its end and start and back, checking every step, or takes the selection as reported, and says whether the read is complete, reached the 50,000-unit cap, or holds attachment-like characters.
-- `KeyVox Keyboard/Core/FieldEdit/KeyboardFieldTextReplacer.swift`
-  - Puts edited text back in place of a field's text or selection only after a fresh complete read matches the snapshot exactly, without attachments, and a quick read around the cursor still matches; replaces a selection with one insert, and otherwise deletes only the changed part in paced batches, types the new part, and reads the field again to confirm.
-- `KeyVox Keyboard/Core/FieldEdit/KeyboardDraftRecord.swift`
-  - The keyboard draft's saved JSON under `KeyVox.Keyboard.Draft`, with the optional `fieldEdit` Edit Field adds, and `KeyboardDraftPresenting`, through which Edit Field asks for the draft editor.
-- `KeyVox Keyboard/Core/FieldEdit/KeyboardFieldEditController.swift`
-  - Runs Edit Field for the toolbar: keeps a draft holding the user's text, reads the field with "Reading text…" showing, saves the new draft, and asks for the draft editor; runs the replacement for the draft editor's Insert; one walk at a time, with the host's change reports going to it.
 - `KeyVox Keyboard/Core/Dictation/KeyboardRescuedDictationStore.swift`
   - Keeps a rescued dictation's transcript, with its published artifact ID and style, in the keyboard's own defaults and announces each change, so whichever keyboard view controller is up can offer it.
 - `KeyVox Keyboard/Core/Dictation/Standalone/KeyboardMicrophoneCapture.swift`
@@ -2603,7 +2579,7 @@ Packages/
 - `KeyVox Keyboard/Views/Components/KeyboardHeldKeyPopupView.swift`
   - Renders a held key's popup cells from the package's `HeldKeyPopupLayout`, highlighting the cell under the finger.
 - `KeyVox Keyboard/Views/Components/KeyboardSuggestionBarView.swift`
-  - Leading, primary, and trailing suggestion slots, each a `KeyboardSuggestionWordButton`, the autocorrection in a heavier weight, up to three emoji splitting the trailing slot, each emoji drawn through `KeyboardEmojiGlyphView`, a soft glow in the keys' label color baked into the picture of an emoji that would blend into its key, taps that select an item, and long presses that report it instead; a rescued dictation as one suggestion across the whole bar, truncated at the end, in place of the slots; a status, such as Edit Field's "Reading text…", across the bar in place of both, reported when tapped; and blank suggestions, as on the keys, while the space bar is a trackpad.
+  - Leading, primary, and trailing suggestion slots, each a `KeyboardSuggestionWordButton`, the autocorrection in a heavier weight, up to three emoji splitting the trailing slot, each emoji drawn through `KeyboardEmojiGlyphView`, a soft glow in the keys' label color baked into the picture of an emoji that would blend into its key, taps that select an item, and long presses that report it instead; a rescued dictation as one suggestion across the whole bar, truncated at the end, in place of the slots; and blank suggestions, as on the keys, while the space bar is a trackpad.
 - `KeyVox Keyboard/Views/Components/KeyboardSuggestionWordButton.swift`
   - One word slot of the suggestion bar: leaves a word that fits where the button's own layout centers it, and moves a word too long for the slot where `KeyboardSuggestionTitlePlacement` puts it, showing its end, with a gradient mask on its title fading its beginning out toward the slot's leading edge and hiding what lies past it, with no ellipsis.
 - `KeyVox Keyboard/Views/FullAccessView.swift`
