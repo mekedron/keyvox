@@ -36,6 +36,8 @@ extension KeyboardToolbarButton {
             return KeyboardSettingsCopy.autoCapitalizationTitle
         case .autoCorrection:
             return KeyboardSettingsCopy.autoCorrectionTitle
+        case .editField:
+            return String(localized: "Edit Field", comment: "Name of the keyboard toolbar button that opens the text of the field being typed in, or its selection, in the keyboard's draft editor, shown on the Toolbar screen and in the Add a Button gallery.")
         }
     }
 
@@ -51,6 +53,7 @@ extension KeyboardToolbarButton {
         case .microphone: return .asset("microphone-icon")
         case .autoCapitalization: return .system("textformat")
         case .autoCorrection: return .system("text.badge.checkmark")
+        case .editField: return .system("square.and.pencil")
         }
     }
 
@@ -76,6 +79,8 @@ extension KeyboardToolbarButton {
             return String(localized: "Capitalizes words for you as you type. Tap to turn it on or off.", comment: "Description of the Auto-Capitalization keyboard toolbar button.")
         case .autoCorrection:
             return String(localized: "Fixes misspelled words as you type. Tap to turn it on or off.", comment: "Description of the Auto-Correction keyboard toolbar button.")
+        case .editField:
+            return String(localized: "Opens the text you’re typing, or only what you selected, in a large editor, then puts your edit back in its place.", comment: "Description of the Edit Field keyboard toolbar button.")
         }
     }
 
@@ -83,7 +88,7 @@ extension KeyboardToolbarButton {
         switch self {
         case .settings, .speak, .dictionary: return .keyVox
         case .paragraphs, .lists, .capsLock, .vibes, .microphone: return .dictation
-        case .autoCapitalization, .autoCorrection: return .typing
+        case .autoCapitalization, .autoCorrection, .editField: return .typing
         }
     }
 
@@ -109,6 +114,8 @@ extension KeyboardToolbarButton {
             return String(localized: "shift uppercase sentences", comment: "Extra search words for the Auto-Capitalization keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         case .autoCorrection:
             return String(localized: "spelling typos autocorrect", comment: "Extra search words for the Auto-Correction keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .editField:
+            return String(localized: "editor expand long text draft rewrite", comment: "Extra search words for the Edit Field keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         }
     }
 }

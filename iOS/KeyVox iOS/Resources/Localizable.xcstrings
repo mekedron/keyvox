@@ -953,6 +953,41 @@
         }
       }
     },
+    "Edit Field" : {
+      "comment" : "Name of the keyboard toolbar button that opens the text of the field being typed in, or its selection, in the keyboard's draft editor, shown on the Toolbar screen and in the Add a Button gallery.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Feld bearbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar campo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar campo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le champ"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le champ"
+          }
+        }
+      }
+    },
     "Empty space, %lld of %lld" : {
       "comment" : "VoiceOver label of an empty space on the picture of the keyboard toolbar. The placeholders are the space's number counted from the left and how many spaces there are.",
       "localizations" : {
@@ -1579,6 +1614,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ouvre les réglages de KeyVox. Devient Annuler pendant que vous dictez ou écoutez."
+          }
+        }
+      }
+    },
+    "Opens the text you’re typing, or only what you selected, in a large editor, then puts your edit back in its place." : {
+      "comment" : "Description of the Edit Field keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnet den Text, den du schreibst, oder nur deine Auswahl in einem großen Editor und setzt deine Änderung dann an seine Stelle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre el texto que escribes, o solo lo que seleccionaste, en un editor grande y luego pone tu edición en su lugar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre el texto que escribes, o solo lo que seleccionaste, en un editor grande y luego pone tu edición en su lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre le texte que vous saisissez, ou seulement votre sélection, dans un grand éditeur, puis remet votre modification à sa place."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre le texte que vous saisissez, ou seulement votre sélection, dans un grand éditeur, puis remet votre modification à sa place."
           }
         }
       }
@@ -3224,6 +3294,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "majuscules capitales crier"
+          }
+        }
+      }
+    },
+    "editor expand long text draft rewrite" : {
+      "comment" : "Extra search words for the Edit Field keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editor erweitern langer Text Entwurf umschreiben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "editor ampliar texto largo borrador reescribir"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "editor ampliar texto largo borrador reescribir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "éditeur agrandir texte long brouillon réécrire"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "éditeur agrandir texte long brouillon réécrire"
           }
         }
       }

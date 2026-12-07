@@ -17,6 +17,7 @@ final class KeyboardRootView: UIView {
     let dictionaryButton = KeyboardSettingsToggleButton()
     let autoCapitalizationButton = KeyboardSettingsToggleButton()
     let autoCorrectionButton = KeyboardSettingsToggleButton()
+    let editFieldButton = KeyboardSettingsToggleButton()
     let vibesButton = KeyboardVibesButton()
     let logoBarView = KeyboardLogoBarView()
     let keyGridView = KeyboardKeyGridView()
@@ -232,7 +233,7 @@ final class KeyboardRootView: UIView {
         }
         let toolbarViews: [UIView] = [
             settingsButton, cancelButton, speakButton, dictionaryButton, paragraphButton, listsButton,
-            capsLockButton, autoCapitalizationButton, autoCorrectionButton, vibesButton, logoBarView,
+            capsLockButton, autoCapitalizationButton, autoCorrectionButton, editFieldButton, vibesButton, logoBarView,
             suggestionBarView,
         ]
         keyGridView.flip(
@@ -300,6 +301,7 @@ final class KeyboardRootView: UIView {
         dictionaryButton.symbolScale = sizeScale
         autoCapitalizationButton.symbolScale = sizeScale
         autoCorrectionButton.symbolScale = sizeScale
+        editFieldButton.symbolScale = sizeScale
     }
 
     func apply(
@@ -416,6 +418,9 @@ final class KeyboardRootView: UIView {
         dictionaryButton.isTrackpadModeActive = isTrackpadModeActive
         dictionaryButton.isEnabled = showsToolbarAccessories && hasCompletedOnboarding && !isTrackpadModeActive
         dictionaryButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.dictionary)
+        editFieldButton.isTrackpadModeActive = isTrackpadModeActive
+        editFieldButton.isEnabled = showsToolbarAccessories && state == .idle && !isTrackpadModeActive
+        editFieldButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.editField)
         suggestionBarView.isHidden = !showsSuggestionBar
         suggestionBarView.isUserInteractionEnabled = showsSuggestionBar && !isTrackpadModeActive
         suggestionBarView.isTrackpadModeActive = isTrackpadModeActive
@@ -512,6 +517,10 @@ final class KeyboardRootView: UIView {
         dictionaryButton.accessibilityTitle = String(localized: "Dictionary", comment: "VoiceOver label for the keyboard toolbar button that opens the KeyVox dictionary of custom words.")
         dictionaryButton.showsStateValue = false
         dictionaryButton.isHidden = true
+        editFieldButton.symbolName = "square.and.pencil"
+        editFieldButton.accessibilityTitle = String(localized: "Edit Field", comment: "VoiceOver label for the keyboard toolbar button that opens the text of the field being typed in, or its selection, in the keyboard's draft editor.")
+        editFieldButton.showsStateValue = false
+        editFieldButton.isHidden = true
         settingsButton.translatesAutoresizingMaskIntoConstraints = false
         capsLockButton.translatesAutoresizingMaskIntoConstraints = false
         speakButton.translatesAutoresizingMaskIntoConstraints = false
@@ -520,6 +529,7 @@ final class KeyboardRootView: UIView {
         autoCapitalizationButton.translatesAutoresizingMaskIntoConstraints = false
         autoCorrectionButton.translatesAutoresizingMaskIntoConstraints = false
         dictionaryButton.translatesAutoresizingMaskIntoConstraints = false
+        editFieldButton.translatesAutoresizingMaskIntoConstraints = false
         vibesButton.translatesAutoresizingMaskIntoConstraints = false
 
         logoBarView.translatesAutoresizingMaskIntoConstraints = false
@@ -578,6 +588,7 @@ final class KeyboardRootView: UIView {
         addSubview(autoCapitalizationButton)
         addSubview(autoCorrectionButton)
         addSubview(dictionaryButton)
+        addSubview(editFieldButton)
         addSubview(vibesButton)
         addSubview(speakButton)
         suggestionBarView.isHidden = true
@@ -753,6 +764,7 @@ final class KeyboardRootView: UIView {
                 dictionaryButton: dictionaryButton,
                 autoCapitalizationButton: autoCapitalizationButton,
                 autoCorrectionButton: autoCorrectionButton,
+                editFieldButton: editFieldButton,
                 vibesButton: vibesButton,
                 logoBarView: logoBarView,
                 keyGridView: keyGridView,

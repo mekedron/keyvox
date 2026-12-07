@@ -561,6 +561,41 @@
         }
       }
     },
+    "Couldn’t read the whole field. Select the part to edit." : {
+      "comment" : "Shown in the keyboard's suggestion bar when Edit Field could not read the whole text of the field being typed in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das ganze Feld konnte nicht gelesen werden. Wähle den Teil aus, den du bearbeiten möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer todo el campo. Selecciona la parte que quieres editar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer todo el campo. Selecciona la parte que quieres editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire tout le champ. Sélectionnez la partie à modifier."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire tout le champ. Sélectionnez la partie à modifier."
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "VoiceOver label for the keyboard's delete key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -732,6 +767,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Edit Field" : {
+      "comment" : "VoiceOver label for the keyboard toolbar button that opens the text of the field being typed in, or its selection, in the keyboard's draft editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Feld bearbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar campo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar campo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le champ"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le champ"
           }
         }
       }
@@ -1082,6 +1152,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Inactif"
+          }
+        }
+      }
+    },
+    "Insert or clear your draft first." : {
+      "comment" : "Shown in the keyboard's suggestion bar when Edit Field is tapped while the keyboard's draft still holds text, which Edit Field does not replace.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Füge deinen Entwurf zuerst ein oder lösche ihn."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero inserta o borra tu borrador."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero inserta o borra tu borrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérez ou effacez d’abord votre brouillon."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérez ou effacez d’abord votre brouillon."
           }
         }
       }
@@ -1681,6 +1786,41 @@
         }
       }
     },
+    "Reading text…" : {
+      "comment" : "Shown in the keyboard's suggestion bar while Edit Field reads the text of the field being typed in. Tapping it stops reading.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text wird gelesen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leyendo el texto…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leyendo el texto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lecture du texte…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lecture du texte…"
+          }
+        }
+      }
+    },
     "Ready" : {
       "comment" : "VoiceOver value for the keyboard's dictation button when it is ready to record.",
       "localizations" : {
@@ -1747,6 +1887,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enregistrement"
+          }
+        }
+      }
+    },
+    "Replacing text…" : {
+      "comment" : "Shown in the keyboard's suggestion bar while the keyboard puts edited text back in place of the field's text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text wird ersetzt …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reemplazando el texto…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reemplazando el texto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remplacement du texte…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remplacement du texte…"
           }
         }
       }
@@ -2587,6 +2762,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Touchez pour dicter"
+          }
+        }
+      }
+    },
+    "This field has images or formatting: the edit will be inserted, not replaced." : {
+      "comment" : "Shown in the keyboard's draft editor when the field the text came from holds images, mentions, or other content the keyboard cannot see, so the edited text will be inserted at the cursor instead of replacing the field's text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Feld enthält Bilder oder Formatierungen: Deine Änderung wird eingefügt, nicht ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este campo tiene imágenes o formato: tu edición se insertará, sin reemplazar el texto."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este campo tiene imágenes o formato: tu edición se insertará, sin reemplazar el texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce champ contient des images ou une mise en forme : votre modification sera insérée, sans remplacer le texte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce champ contient des images ou une mise en forme : votre modification sera insérée, sans remplacer le texte."
+          }
+        }
+      }
+    },
+    "This field holds more than 50,000 characters. Select the part to edit." : {
+      "comment" : "Shown in the keyboard's suggestion bar when Edit Field cannot take the field's whole text because it is too long.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Feld enthält mehr als 50.000 Zeichen. Wähle den Teil aus, den du bearbeiten möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este campo tiene más de 50.000 caracteres. Selecciona la parte que quieres editar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este campo tiene más de 50,000 caracteres. Selecciona la parte que quieres editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce champ contient plus de 50 000 caractères. Sélectionnez la partie à modifier."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce champ contient plus de 50 000 caractères. Sélectionnez la partie à modifier."
           }
         }
       }

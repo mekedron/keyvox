@@ -96,12 +96,13 @@ struct KeyboardToolbarNewButtonsTests {
         #expect(editor.newButtons.isEmpty)
     }
 
-    @Test func typingTogglesAreMarkedNewAndGroupedUnderTyping() {
-        #expect(NewButtons.addedInThisUpdate == [.autoCapitalization, .autoCorrection])
+    @Test func typingButtonsAreMarkedNewAndGroupedUnderTyping() {
+        #expect(NewButtons.addedInThisUpdate == [.autoCapitalization, .autoCorrection, .editField])
         #expect(Layout.default.contains(.autoCapitalization) == false)
         #expect(Layout.default.contains(.autoCorrection) == false)
+        #expect(Layout.default.contains(.editField) == false)
         #expect(KeyboardToolbarButtonGroup.shown == [.dictation, .keyVox, .typing])
-        #expect(KeyboardToolbarButtonGroup.typing.buttons == [.autoCapitalization, .autoCorrection])
+        #expect(KeyboardToolbarButtonGroup.typing.buttons == [.autoCapitalization, .autoCorrection, .editField])
     }
 }
 
