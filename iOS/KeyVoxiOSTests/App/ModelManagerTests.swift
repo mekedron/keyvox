@@ -157,7 +157,7 @@ struct ModelManagerTests {
                 switch modelID {
                 case .whisperBase:
                     return whisperLifecycle
-                case .parakeetTdtV3:
+                case .parakeetTdtV3, .parakeetUltra:
                     return parakeetLifecycle
                 }
             },
@@ -240,7 +240,7 @@ struct ModelManagerTests {
             switch modelID {
             case .whisperBase:
                 whisperDescriptor
-            case .parakeetTdtV3:
+            case .parakeetTdtV3, .parakeetUltra:
                 parakeetDescriptor
             }
         }
