@@ -89,10 +89,15 @@ struct KeyboardMicRecordingTests {
 
         #expect(harness.flow.mode == .handsFree)
         #expect(harness.events == [.held, .locked])
-        // Lifting the finger once locked keeps recording.
-        #expect(harness.flow.micReleased() == false)
+        // Lifting the finger once locked keeps recording, and the lift is the gesture's, so the
+        // keyboard doesn't take it for a plain tap that would stop the recording.
+        #expect(harness.flow.micReleased())
+        #expect(harness.flow.mode == .handsFree)
         #expect(harness.dictation.state == .recording)
+        #expect(harness.dictation.micTapCount == 1)
         #expect(harness.document.insertedTexts.isEmpty)
+        // A later, unrelated lift isn't the gesture's.
+        #expect(harness.flow.micReleased() == false)
     }
 
     @Test func slidingOffTheKeyboardLocks() {
@@ -120,7 +125,10 @@ struct KeyboardMicRecordingTests {
         #expect(harness.dictation.state == .idle)
         #expect(harness.dictation.cancelCount == 1)
         #expect(harness.events == [.held, .cancelled])
-        #expect(harness.flow.micReleased() == false)
+        // The lift after a cancel is the gesture's, so it doesn't start a new dictation.
+        #expect(harness.flow.micReleased())
+        #expect(harness.dictation.state == .idle)
+        #expect(harness.dictation.micTapCount == 1)
         #expect(harness.document.insertedTexts.isEmpty)
     }
 

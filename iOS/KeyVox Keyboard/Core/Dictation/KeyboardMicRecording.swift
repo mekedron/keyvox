@@ -73,6 +73,9 @@ final class KeyboardMicRecording {
     private var pressOrigin = CGPoint.zero
     /// Stop was asked for before the recording started; it stops once it does.
     private var stopsOnceRecording = false
+    /// The finger that pressed the microphone is still down and its press is this flow's, even
+    /// after a lock or a cancel; its lift must not count as a plain tap.
+    private var ownsPress = false
 
     init(dictation: KeyboardMicDictating, scheduleAction: @escaping KeyboardActionScheduler = keyboardMainQueueScheduler) {
         self.dictation = dictation
@@ -107,6 +110,7 @@ final class KeyboardMicRecording {
             return false
         }
         mode = .pressing
+        ownsPress = true
         pressOrigin = point
         holdTimer = scheduleAction(Self.holdThreshold) { [weak self] in
             self?.holdThresholdReached()
@@ -133,28 +137,30 @@ final class KeyboardMicRecording {
     }
 
     /// The pressed finger lifted. A quick tap opens the panel; a hold stops and inserts. Returns
-    /// whether the press was this flow's.
+    /// whether the press was this flow's, including one that locked or cancelled before the lift.
     @discardableResult
     func micReleased() -> Bool {
+        guard ownsPress else { return false }
+        ownsPress = false
         switch mode {
         case .pressing:
             cancelHoldTimer()
             mode = .handsFree
             onChange?()
-            return true
         case .holding:
             mode = .none
             stop(to: .insert)
             onChange?()
-            return true
         case .handsFree, .none:
-            return false
+            break
         }
+        return true
     }
 
     /// The system took the touch away, as when the finger slid off the top of the keyboard: the
     /// recording goes on, hands-free.
     func micTouchCancelled() {
+        ownsPress = false
         guard mode == .pressing || mode == .holding else { return }
         lock()
     }
@@ -223,6 +229,7 @@ final class KeyboardMicRecording {
     /// The keyboard went away: the dictation goes on as the keyboard leaves any, but the gesture
     /// and the panel are over.
     func keyboardDisappeared() {
+        ownsPress = false
         guard mode != .none else { return }
         reset()
     }
