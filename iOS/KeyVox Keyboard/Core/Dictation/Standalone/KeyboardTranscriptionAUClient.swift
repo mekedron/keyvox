@@ -11,7 +11,9 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         case failed
     }
 
-    typealias LiveMeter = (level: Float, signalState: KeyVoxIPCLiveMeterSignalState)
+    /// The live meter, with the words recorded so far while the dictation-only keyboard shows
+    /// them.
+    typealias LiveMeter = (level: Float, signalState: KeyVoxIPCLiveMeterSignalState, livePreview: String?)
 
     private typealias Key = TranscriptionAUContract.Key
 
@@ -183,7 +185,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
               let signalState = KeyVoxIPCLiveMeterSignalState(rawValue: UInt8(clamping: rawSignalState)) else {
             return nil
         }
-        return (level, signalState)
+        return (level, signalState, reply[Key.livePreview] as? String)
     }
 
     private func awaitOutcome() -> Outcome {

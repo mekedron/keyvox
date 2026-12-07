@@ -249,6 +249,23 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// Whether the keyboard shows only the big microphone, as the user chose in the KeyVox app.
+    var isDictationOnly = false {
+        didSet {
+            guard isDictationOnly != oldValue else { return }
+            updatePrimaryViewHeight()
+            attachIndicatorDriver()
+            updateUI()
+        }
+    }
+    var dictationOnlyView: KeyboardDictationOnlyView?
+    let dictationOnlyDeleteRepeatController = KeyboardDeleteRepeatController()
+    /// When the dictation-only keyboard last put a dictation into the text, for its Done status.
+    var dictationOnlyInsertedAt: Date?
+    var dictationOnlyConfirmationAction: DispatchWorkItem?
+    /// When the dictation-only keyboard last read the words recorded so far.
+    var dictationOnlyLivePreviewReadAt: CFTimeInterval = 0
+
     var rootContainerView: KeyboardRootView?
     var popupOverlayView: UIView?
     var fullAccessView: FullAccessView?
@@ -381,6 +398,8 @@ final class KeyboardViewController: UIInputViewController {
         removeRescuedDictationObserver()
         stopPresentationUpdates()
         emojiDeleteRepeatController.cancel()
+        dictationOnlyDeleteRepeatController.cancel()
+        dictationOnlyConfirmationAction?.cancel()
         removeHostLifecycleObservers()
     }
 
@@ -402,7 +421,7 @@ final class KeyboardViewController: UIInputViewController {
         primaryHeightConstraint = heightConstraint
     }
 
-    private func updatePrimaryViewHeight() {
+    func updatePrimaryViewHeight() {
         guard let primaryHeightConstraint else { return }
         primaryHeightConstraint.constant = keyboardHeight
         view.setNeedsLayout()
@@ -417,7 +436,10 @@ final class KeyboardViewController: UIInputViewController {
     /// The keyboard's height, taller by the search results while searching emoji, and shorter by
     /// the toolbar's row on the number pad while the emoji page is closed.
     private var keyboardHeight: CGFloat {
-        layoutKeysMode.keyboardHeight(
+        if isDictationOnly {
+            return KeyboardDictationOnlyLayout.keyboardHeight(isLandscape: isLandscape, zoom: displayZoom)
+        }
+        return layoutKeysMode.keyboardHeight(
             isLandscape: isLandscape,
             display: display,
             zoom: displayZoom,
@@ -454,6 +476,11 @@ final class KeyboardViewController: UIInputViewController {
 
     func updateUI() {
         applyKeyboardTheme()
+        let dictationOnly = appSettingsStore.isDictationOnlyKeyboardEnabled
+        if dictationOnly != isDictationOnly {
+            isDictationOnly = dictationOnly
+            return
+        }
         if appSettingsStore.isCompactKeysEnabled == false {
             if appSettingsStore.isCompactKeysActive {
                 appSettingsStore.setCompactKeysActive(false)
@@ -512,8 +539,11 @@ final class KeyboardViewController: UIInputViewController {
         )
         applyLetterCase()
         noteRescuedDictationVisibility()
+        applyDictationOnlyContent(toolbarMode: toolbarMode)
         if toolbarMode != .fullAccessWarning {
             setFullAccessInstructionsPresented(false)
+        } else {
+            applyPresentedSurface()
         }
     }
 
@@ -524,7 +554,7 @@ final class KeyboardViewController: UIInputViewController {
         traitOverrides.keyboardTheme = theme
     }
 
-    private func currentToolbarMode() -> KeyboardToolbarMode {
+    func currentToolbarMode() -> KeyboardToolbarMode {
         KeyboardToolbarMode.resolve(
             modelAvailability: installedModels.dictation,
             hasFullAccess: hasFullAccess,
@@ -575,9 +605,17 @@ final class KeyboardViewController: UIInputViewController {
         } else {
             fullAccessView?.isHidden = true
         }
+        applyPresentedSurface()
+    }
+
+    /// Shows the keys or the dictation-only keyboard, whichever the user chose, unless the
+    /// presentation is unbound or the Full Access instructions cover the keyboard.
+    func applyPresentedSurface() {
+        let showsInstructions = isPresentationBound && fullAccessView?.isHidden == false
         let hidesKeyboard = !isPresentationBound || showsInstructions
-        rootContainerView?.isHidden = hidesKeyboard
-        popupOverlayView?.isHidden = hidesKeyboard
+        rootContainerView?.isHidden = hidesKeyboard || isDictationOnly
+        popupOverlayView?.isHidden = hidesKeyboard || isDictationOnly
+        dictationOnlyView?.isHidden = hidesKeyboard || !isDictationOnly
     }
 
     @objc
@@ -886,6 +924,7 @@ final class KeyboardViewController: UIInputViewController {
         guard let insertion = textInputController.insertTranscriptionWithResult(text) else {
             return
         }
+        noteDictationOnlyInsertion()
 
         dictationChangeController.recordInsertedDictation(
             insertion,

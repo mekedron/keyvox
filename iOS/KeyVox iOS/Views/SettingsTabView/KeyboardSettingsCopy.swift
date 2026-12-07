@@ -21,6 +21,10 @@ enum KeyboardSettingsCopy {
     static let classicThemeDescription = String(localized: "Use neutral keys instead of KeyVox colors.", comment: "Description under the Classic Theme toggle.")
     static let compactKeysTitle = "Compact Keys"
     static let compactKeysDescription = String(localized: "Long-press #+= to use a shorter keyboard.", comment: "Description under the Compact Keys toggle. Compact Keys is a KeyVox feature name and stays in English. #+= is the keyboard's symbols key label and stays as written.")
+    static let dictationOnlyTitle = String(localized: "Dictation Only", comment: "Keyboard settings toggle that replaces the keyboard's keys with one big microphone for dictating.")
+    static let dictationOnlyDescription = String(localized: "Replace the keys with one big microphone. The globe, space, delete, and return keys stay.", comment: "Description under the Dictation Only toggle in keyboard settings.")
+    static let dictationLivePreviewTitle = String(localized: "Show Words While Speaking", comment: "Keyboard settings toggle, shown when Dictation Only is on, that shows the words being dictated under the microphone while the user speaks.")
+    static let dictationLivePreviewDescription = String(localized: "A quick preview while you speak. The text that goes in is transcribed from the whole recording when you stop.", comment: "Description under the Show Words While Speaking toggle: the words shown while speaking are a rough preview, and the inserted text comes from transcribing the full recording afterwards.")
     static let openOnNumberPageTitle = String(localized: "Open on 123", comment: "Keyboard settings toggle. 123 is the keyboard's numbers key label and stays as written.")
     static let openOnNumberPageDescription = String(localized: "Show numbers and symbols when the keyboard opens. Tap ABC for letters.", comment: "Description under the Open on 123 toggle. ABC is the keyboard's letters key label and stays as written.")
     static let resetLearnedWordsTitle = String(localized: "Reset Learned Words", comment: "Keyboard settings button that clears words the keyboard has learned.")

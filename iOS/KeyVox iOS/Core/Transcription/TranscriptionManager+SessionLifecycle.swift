@@ -163,6 +163,7 @@ extension TranscriptionManager {
 
         switch state {
         case .recording:
+            livePreview.stopAndCancelPass()
             recorder.cancelCurrentUtterance()
         case .processingCapture, .transcribing:
             transcriptionService.cancelTranscription()

@@ -49,6 +49,24 @@ final class TranscriptionManager: ObservableObject {
     private let sessionDisableTimingProvider: (() -> SessionDisableTiming)?
     let isTTSPlaybackActiveProvider: () -> Bool
     let sessionPolicy: SessionPolicy
+    /// Whether a recording is transcribed as it goes, for the dictation-only keyboard.
+    private let livePreviewEnabledProvider: () -> Bool
+    /// Publishes the words of the recording so far to the keyboard while it records.
+    lazy var livePreview = LiveDictationPreviewTranscriber(
+        provider: transcriptionService,
+        audioDuration: { [weak self] in
+            self?.recorder.currentCaptureDuration ?? 0
+        },
+        audioFrames: { [weak self] in
+            self?.recorder.currentCaptureSamples ?? []
+        },
+        onText: { text in
+            KeyVoxIPCBridge.setLiveDictationPreview(text)
+        },
+        isRecording: { [weak self] in
+            self?.state == .recording
+        }
+    )
 
     private var cancellables = Set<AnyCancellable>()
     // Cancellation invalidates transcription output while the same capture still owns the mic.
@@ -134,7 +152,8 @@ final class TranscriptionManager: ObservableObject {
         sessionDisableTimingProvider: (() -> SessionDisableTiming)? = nil,
         isTTSPlaybackActiveProvider: @escaping () -> Bool = { false },
         sessionDisableTimingPublisher: AnyPublisher<SessionDisableTiming, Never> = Empty().eraseToAnyPublisher(),
-        sessionPolicy: SessionPolicy = .default
+        sessionPolicy: SessionPolicy = .default,
+        livePreviewEnabledProvider: @escaping () -> Bool = { false }
     ) {
         self.recorder = recorder
         self.transcriptionService = transcriptionService
@@ -167,6 +186,7 @@ final class TranscriptionManager: ObservableObject {
         self.sessionDisableTimingProvider = sessionDisableTimingProvider
         self.isTTSPlaybackActiveProvider = isTTSPlaybackActiveProvider
         self.sessionPolicy = sessionPolicy
+        self.livePreviewEnabledProvider = livePreviewEnabledProvider
 
         bindDictionaryState()
         bindSessionDisableTimingState(sessionDisableTimingPublisher)
@@ -248,6 +268,8 @@ final class TranscriptionManager: ObservableObject {
     func performStartRecordingCommand(isFromURL: Bool = false) async -> TranscriptionStartCommandResult {
         guard state == .idle, captureMonitoring != .releasing else { return .alreadyInProgress }
         KeyVoxIPCBridge.markTranscriptionFromEarlierDictation()
+        livePreview.stop()
+        KeyVoxIPCBridge.setLiveDictationPreview(nil)
         state = .recording
         lastErrorMessage = nil
         pendingPipelineOutputText = nil
@@ -271,6 +293,9 @@ final class TranscriptionManager: ObservableObject {
             keyboardBridge.publishRecordingStarted()
             armUtteranceSafetyWatchdog(for: activeUtteranceID)
             prewarmStyleRewriteForUpcomingDictation()
+            if isModelAvailable, livePreviewEnabledProvider() {
+                livePreview.start()
+            }
             return .started
         } catch {
             state = .idle
@@ -307,6 +332,9 @@ final class TranscriptionManager: ObservableObject {
     ) async -> TranscriptionStopCommandResult {
         guard state == .recording else { return .notRecording }
         let utteranceID = activeUtteranceID
+        // The words shown while recording are only a preview; the transcript comes from the
+        // whole recording below.
+        livePreview.stopAndCancelPass()
         cancelUtteranceSafetyWatchdog()
         state = .processingCapture
         let startTime = Date()

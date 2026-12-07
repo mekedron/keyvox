@@ -19665,6 +19665,146 @@
     },
     "ЙЦУКЕН" : {
       "comment" : "Name of the Russian keyboard letter layout, as the system's Keyboard settings show it."
+    },
+    "Dictation Only" : {
+      "comment" : "Keyboard settings toggle that replaces the keyboard's keys with one big microphone for dictating.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nur Diktat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solo dictado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solo dictado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dictée uniquement"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dictée uniquement"
+          }
+        }
+      }
+    },
+    "Replace the keys with one big microphone. The globe, space, delete, and return keys stay." : {
+      "comment" : "Description under the Dictation Only toggle in keyboard settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ersetzt die Tasten durch ein großes Mikrofon. Globus, Leertaste, Löschen und Zeilenschalter bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sustituye las teclas por un gran micrófono. Se mantienen el globo, la barra espaciadora, borrar y retorno."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sustituye las teclas por un gran micrófono. Se mantienen el globo, la barra espaciadora, borrar y retorno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remplace les touches par un grand micro. Le globe, l’espace, la suppression et le retour restent."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remplace les touches par un grand micro. Le globe, l’espace, la suppression et le retour restent."
+          }
+        }
+      }
+    },
+    "Show Words While Speaking" : {
+      "comment" : "Keyboard settings toggle, shown when Dictation Only is on, that shows the words being dictated under the microphone while the user speaks.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wörter beim Sprechen anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar palabras al hablar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar palabras al hablar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher les mots pendant la dictée"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher les mots pendant la dictée"
+          }
+        }
+      }
+    },
+    "A quick preview while you speak. The text that goes in is transcribed from the whole recording when you stop." : {
+      "comment" : "Description under the Show Words While Speaking toggle: the words shown while speaking are a rough preview, and the inserted text comes from transcribing the full recording afterwards.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eine schnelle Vorschau beim Sprechen. Der eingefügte Text wird beim Beenden aus der ganzen Aufnahme transkribiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una vista previa rápida mientras hablas. El texto que se inserta se transcribe de toda la grabación al terminar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una vista previa rápida mientras hablas. El texto que se inserta se transcribe de toda la grabación al terminar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un aperçu rapide pendant que vous parlez. Le texte inséré est transcrit à partir de tout l’enregistrement à la fin."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un aperçu rapide pendant que vous parlez. Le texte inséré est transcrit à partir de tout l’enregistrement à la fin."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
