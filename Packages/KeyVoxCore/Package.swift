@@ -19,6 +19,7 @@ let package = Package(
         .package(path: "../KeyVoxLinguistics"),
         .package(path: "../KeyVoxWhisper"),
         .package(path: "../KeyVoxParakeet"),
+        .package(path: "../KeyVoxGigaAM"),
         .package(path: "../KeyVoxVoiceActivity"),
     ],
     targets: [
@@ -29,6 +30,7 @@ let package = Package(
                 .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
                 .product(name: "KeyVoxWhisper", package: "KeyVoxWhisper"),
                 .product(name: "KeyVoxParakeet", package: "KeyVoxParakeet"),
+                .product(name: "KeyVoxGigaAM", package: "KeyVoxGigaAM"),
                 .product(name: "KeyVoxVoiceActivity", package: "KeyVoxVoiceActivity"),
             ],
             resources: [

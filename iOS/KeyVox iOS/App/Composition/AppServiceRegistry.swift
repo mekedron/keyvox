@@ -30,6 +30,8 @@ final class AppServiceRegistry {
     let ttsPreviewPlayer: TTSPreviewPlayer
     let whisperService: WhisperService
     let parakeetService: ParakeetService
+    let parakeetUltraService: ParakeetService
+    let gigaAMService: ParakeetService
     let activeProviderRouter: SwitchableDictationProvider
     let ttsManager: TTSManager
     let pocketTTSModelManager: PocketTTSModelManager
@@ -152,6 +154,7 @@ final class AppServiceRegistry {
         whisperService.updateLanguage(settingsStore.whisperDictationLanguage)
         let parakeetService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetModelDirectoryURL)
         let parakeetUltraService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetUltraModelDirectoryURL)
+        let gigaAMService = GigaAMDictationModel.makeService(modelURLResolver: modelLocator.resolvedGigaAMModelDirectoryURL)
         let activeProviderRouter = SwitchableDictationProvider(initialProvider: whisperService)
         let modelManager = ModelManager(
             fileManager: fileManager,
@@ -165,6 +168,8 @@ final class AppServiceRegistry {
                     return parakeetService
                 case .parakeetUltra:
                     return parakeetUltraService
+                case .gigaAMV4:
+                    return gigaAMService
                 }
             },
             backgroundDownloadCoordinator: backgroundDownloadCoordinator
@@ -528,6 +533,8 @@ final class AppServiceRegistry {
         self.ttsPreviewPlayer = ttsPreviewPlayer
         self.whisperService = whisperService
         self.parakeetService = parakeetService
+        self.parakeetUltraService = parakeetUltraService
+        self.gigaAMService = gigaAMService
         self.activeProviderRouter = activeProviderRouter
         self.ttsManager = ttsManager
         self.pocketTTSModelManager = pocketTTSModelManager
@@ -608,6 +615,8 @@ final class AppServiceRegistry {
             parakeetService
         case .parakeetUltra:
             parakeetUltraService
+        case .gigaAM:
+            gigaAMService
         }
 
         // The model loads when a dictation starts and unloads when the session ends.

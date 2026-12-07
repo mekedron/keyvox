@@ -11,6 +11,7 @@ enum KeyboardDictationModelStatus {
         case whisper
         case parakeet
         case parakeetUltra
+        case gigaAM
 
         var displayName: String {
             switch self {
@@ -20,6 +21,8 @@ enum KeyboardDictationModelStatus {
                 return "Parakeet"
             case .parakeetUltra:
                 return "Parakeet Ultra"
+            case .gigaAM:
+                return "GigaAM"
             }
         }
     }
@@ -72,6 +75,8 @@ enum KeyboardDictationModelStatus {
             return parakeetState(in: modelsDirectory, fileManager: fileManager)
         case .parakeetUltra:
             return parakeetState(in: modelsDirectory, fileManager: fileManager, directoryName: "parakeet-ultra")
+        case .gigaAM:
+            return gigaAMState(in: modelsDirectory, fileManager: fileManager)
         }
     }
 
@@ -152,5 +157,28 @@ enum KeyboardDictationModelStatus {
         }
 
         return .repairRequired
+    }
+
+    /// A GigaAM install is ready once the app has compiled its three models; the downloaded
+    /// packages are gone by then.
+    private static func gigaAMState(in modelsDirectory: URL, fileManager: FileManager) -> ModelState {
+        let rootURL = modelsDirectory.appendingPathComponent("gigaam", isDirectory: true)
+        let manifestURL = rootURL.appendingPathComponent("install-manifest.json", isDirectory: false)
+        let vocabularyURL = rootURL.appendingPathComponent("tokens.json", isDirectory: false)
+        let compiledModelURLs = ["GigaAMv4Encoder", "GigaAMv4DecoderStep", "GigaAMv4JointStep"].map {
+            rootURL
+                .appendingPathComponent("\($0).mlmodelc", isDirectory: true)
+                .appendingPathComponent("coremldata.bin", isDirectory: false)
+        }
+
+        guard fileManager.fileExists(atPath: rootURL.path) else { return .missing }
+
+        guard fileManager.fileExists(atPath: manifestURL.path),
+              fileManager.fileExists(atPath: vocabularyURL.path),
+              compiledModelURLs.allSatisfy({ fileManager.fileExists(atPath: $0.path) }) else {
+            return .repairRequired
+        }
+
+        return .ready
     }
 }

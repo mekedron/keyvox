@@ -117,10 +117,12 @@ final class AppSettingsStore: ObservableObject {
         case whisper
         case parakeet
         case parakeetUltra
+        case gigaAM
 
         var id: String { rawValue }
 
-        /// Whether the provider runs a Parakeet model, which detects the spoken language itself.
+        /// Whether the provider runs a transducer model through `ParakeetService` (Parakeet or
+        /// GigaAM), which detects the spoken language itself.
         var isParakeet: Bool {
             self != .whisper
         }
@@ -133,6 +135,8 @@ final class AppSettingsStore: ObservableObject {
                 return "Parakeet v3"
             case .parakeetUltra:
                 return "Parakeet Ultra"
+            case .gigaAM:
+                return "GigaAM v4"
             }
         }
 
@@ -144,6 +148,8 @@ final class AppSettingsStore: ObservableObject {
                 return .parakeetTdtV3
             case .parakeetUltra:
                 return .parakeetUltra
+            case .gigaAM:
+                return .gigaAMV4
             }
         }
 
@@ -153,6 +159,8 @@ final class AppSettingsStore: ObservableObject {
                 return String(localized: "Whisper model not found.", comment: "Dictation error message when the selected model is missing. Whisper is a brand name and stays in English.")
             case .parakeet, .parakeetUltra:
                 return String(localized: "Parakeet model not found.", comment: "Dictation error message when the selected model is missing. Parakeet is a brand name and stays in English.")
+            case .gigaAM:
+                return String(localized: "GigaAM model not found.", comment: "Dictation error message when the selected model is missing. GigaAM is a brand name and stays in English.")
             }
         }
 
@@ -160,7 +168,7 @@ final class AppSettingsStore: ObservableObject {
             switch self {
             case .whisper:
                 return .whisper
-            case .parakeet, .parakeetUltra:
+            case .parakeet, .parakeetUltra, .gigaAM:
                 return .parakeet
             }
         }

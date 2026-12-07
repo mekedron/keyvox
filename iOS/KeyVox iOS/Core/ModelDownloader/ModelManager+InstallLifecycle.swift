@@ -275,11 +275,27 @@ extension ModelManager {
             try removeItemIfExists(at: zipURL)
         }
 
+        if modelID == .gigaAMV4 {
+            // Core ML compiles the downloaded packages for this device; the compiled bundles
+            // replace them, so dictation never waits on a compile.
+            await applyPhaseProgress(.extractingModelAssets, fraction: 0, for: modelID)
+            try await GigaAMDictationModel.compileDownloadedModels(in: installRootURL)
+            await applyPhaseProgress(.extractingModelAssets, fraction: 1, for: modelID)
+        }
+
         await applyPhaseProgress(.validatingInstalledArtifacts, fraction: 0, for: modelID)
         if modelID == .whisperBase,
            let coreMLDirectoryURL = modelLocator.artifactURL(for: modelID, relativePath: "ggml-base-encoder.mlmodelc"),
            let structureIssue = Self.validateExtractedCoreMLBundle(at: coreMLDirectoryURL, fileManager: fileManager) {
             throw ModelInstallError.integrityCheckFailed(structureIssue)
+        }
+        if modelID == .gigaAMV4 {
+            for name in DictationModelCatalog.gigaAMCompiledModelDirectoryNames {
+                let bundleURL = installRootURL.appendingPathComponent(name, isDirectory: true)
+                if let structureIssue = Self.validateExtractedCoreMLBundle(at: bundleURL, fileManager: fileManager) {
+                    throw ModelInstallError.integrityCheckFailed(structureIssue)
+                }
+            }
         }
         await applyPhaseProgress(.validatingInstalledArtifacts, fraction: 1, for: modelID)
 

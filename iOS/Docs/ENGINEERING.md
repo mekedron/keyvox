@@ -329,6 +329,7 @@ Rules:
 - `KeyVoxVoiceActivity` owns the shared Silero resource, analyzer protocol, standard configuration, actor-isolated detector, and speech-segment result types. Provider services decide how those results affect their own decode paths.
 - `KeyVoxWhisper` owns low-level Whisper context, parameters and request snapshots, compute policy, encoder configuration, segments, and language metadata. It consumes the shared speech runtime rather than owning VAD resources.
 - `KeyVoxParakeet` exposes a backend contract while the iOS app continues to use its Core ML backend.
+- `KeyVoxGigaAM` plugs GigaAM-v4's e2e RNN-T head into that contract: a Swift log-mel front end (GigaAM's `FeatureExtractor`: 320-point periodic Hann, hop 160, no centering, 64 HTK mel bins, `log(clamp(x, 1e-9, 1e9))`, checked against the checkpoint's own preprocessor by a package fixture), the fixed 30 s Core ML encoder, greedy RNN-T decoding with the one-step prediction and joint models, cuts at the quietest stretch for audio past 30 s, and SentencePiece text. `KeyVoxCore.GigaAMDictationModel` builds a `ParakeetService` on it, so GigaAM shares Parakeet's voice activity, paragraph chunking, and no-speech gate. The encoder runs on the CPU: on the Neural Engine its output drifts from PyTorch enough to drop punctuation, and the GPU cannot run while the app is in the background.
 - `KeyVoxCoreResources` centralizes access to packaged pronunciation and file-type resources. Apple app builds use the SwiftPM resource bundle by default.
 - `KeyVoxPredictiveKeyboard` owns UI-independent typing prediction and correction for each bundled typing language: the bundled AOSP LatinIME native target with KeyVox ranking, swipe typing's model inference, word search, and tap-versus-swipe gate, each language's bundled data and rules in its own `PredictiveData/<language>` folder, read as a `TypingLanguage`, Apple's letter layouts in `PredictiveData/letter_layouts`, read as a `LetterKeyLayout`, or as a `LetterKeyLayoutFile` of the `KeyVoxTypingLanguageCatalog` product by a host that does not type, `PredictiveTypingSession`, `PredictionComputer`, personal vocabulary, typing memory and its file format, held-key characters and popup layout, and smart quotes. The keyboard host supplies touches, key geometry, document text, and storage locations, and applies the `TextEdit` values the session returns.
 - `KeyVoxEmoji` owns the UI-independent emoji catalog, search, suggestion-bar emoji by word, Frequently Used ranking, and two-person skin tones, with bundled data. The keyboard host decides which emoji the system can draw and owns persistence and presentation.
@@ -1014,6 +1015,9 @@ The App Group container is the stable cross-process boundary:
 - `Models/parakeet/Decoder.mlmodelc/`
 - `Models/parakeet/JointDecision.mlmodelc/`
 - `Models/parakeet/install-manifest.json`
+- `Models/gigaam/tokens.json`
+- `Models/gigaam/GigaAMv4Encoder.mlmodelc/`, `GigaAMv4DecoderStep.mlmodelc/`, `GigaAMv4JointStep.mlmodelc/` (compiled on the device; the `.mlpackage` downloads exist only during install)
+- `Models/gigaam/install-manifest.json`
 - `Models/tts/pockettts/Model/`
 - `Models/tts/pockettts/Voices/<voice>/audio_prompt.bin`
 - `Models/.staging/whisper-base/` during staged Whisper download only
@@ -1307,6 +1311,8 @@ The current iOS app treats models as rooted installs keyed by `DictationModelID`
 
 - `.whisperBase` installs into `Models/whisper`
 - `.parakeetTdtV3` installs into `Models/parakeet`
+- `.parakeetUltra` installs into `Models/parakeet-ultra`
+- `.gigaAMV4` installs into `Models/gigaam`
 
 The active provider is persisted locally through `AppSettingsStore.ActiveDictationProvider`.
 It is intentionally app-local and is not synchronized through iCloud.
@@ -1319,6 +1325,7 @@ It is intentionally app-local and is not synchronized through iCloud.
 - Missing or unsupported persisted identifiers resolve to Auto Detect. Settings controls must validate selections against `WhisperBaseLanguageCatalog` before persistence.
 - `WhisperService` applies the configured language during model setup and again before each transcription request so an already-loaded model observes later setting changes.
 - Parakeet TDT v3 remains automatic-detection-only. Its settings row stays visible, reports Auto Detect, provides FAQ guidance for supported languages, and does not offer a forced-language list.
+- GigaAM v4 is automatic-detection-only too: it transcribes Russian and English without a language setting, and reports no detected language.
 - Switching providers does not discard the saved Whisper selection; returning to Whisper restores that device's previous choice.
 
 ### Install Flow
@@ -1337,6 +1344,7 @@ Current model-specific post-install work:
 
 - Whisper extracts `ggml-base-encoder.mlmodelc.zip`, removes the zip, and awaits `WhisperService.preloadIfNeeded()` so the install finishes with the model loaded
 - Parakeet preloads the installed Core ML directory set through `ParakeetService`
+- GigaAM compiles its three downloaded `.mlpackage` bundles into `.mlmodelc` bundles in the install directory (`GigaAMDictationModel.compileDownloadedModels`), deletes the packages, and preloads through its `ParakeetService`. The packages are descriptor artifacts with `retainedAfterInstall == false`, so the manifest keeps their hashes while the compiled bundles stand in for them; no other process compiles them
 
 ### Readiness Contract
 
@@ -1357,6 +1365,11 @@ Additional Whisper-specific readiness requirements:
 Additional Parakeet-specific readiness requirements:
 
 - the manifest-backed rooted Core ML artifact set is present under `Models/parakeet`
+
+Additional GigaAM-specific readiness requirements:
+
+- `tokens.json` exists under `Models/gigaam`
+- `GigaAMv4Encoder.mlmodelc/`, `GigaAMv4DecoderStep.mlmodelc/`, and `GigaAMv4JointStep.mlmodelc/` exist and are structurally non-empty; `InstalledDictationModelLocator.resolvedGigaAMModelDirectoryURL()` resolves no model until they do, and the keyboard reports a repair until they do
 
 Partial installs are never treated as ready.
 
