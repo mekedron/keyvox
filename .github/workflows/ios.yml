@@ -7,6 +7,8 @@ name: iOS
 # Runs on a self-hosted runner on the owner's Mac (labels self-hosted, macOS, ARM64, keyvox):
 # GitHub doesn't assign hosted macOS runners to this account. Pull requests from forks never run
 # here, so outside code can't reach that Mac.
+# The runner's LaunchAgent must not set SessionCreate (svc.sh adds it on install): in a new
+# security session codesign can't reach the login keychain and fails with errSecInternalComponent.
 
 on:
   pull_request:
