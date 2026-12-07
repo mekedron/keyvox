@@ -510,6 +510,13 @@ with `KeyVoxTypingHarness swipe-lexicon --language <id>`:
 | de | 102,126 | 320,467 | 1,059,139 | 22,075,746 bytes |
 | fr | 59,962 | 223,582 | 470,307 | 11,034,540 bytes |
 | es | 74,670 | 310,858 | 579,330 | 14,390,581 bytes |
+| ru | 63,796 | 283,015 | | 15,819,455 bytes |
+
+Russian (this fork's addition) swipes with `k1`, French's and Spanish's encoder, unchanged and never
+trained on Cyrillic: the encoder scores each key by its center alone, so it reads the `Russian`
+(ЙЦУКЕН) layout's 31 letter keys as it reads any layout's. Its `swipe.json` is French's but for its
+letters, the 31 keys, and `spelledLetters` `{"ъ": "ь"}`; "ё" folds onto "е". Its swipes were not
+measured: swipe.futo.org has no Russian.
 
 ### Measuring
 

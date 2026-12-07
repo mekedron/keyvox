@@ -79,7 +79,7 @@ python3.14 -m venv .venv
 PYTHON=.venv/bin/python ./build_language_data.sh <language> <data-dir> <output-dir> [dictionary-words [left-out-words]]
 ```
 
-`<language>` is `en`, `de`, `de-bundestag` (German with the Bundestag speeches), `es`, or `fr`.
+`<language>` is `en`, `de`, `de-bundestag` (German with the Bundestag speeches), `es`, `fr`, or `ru`.
 Give each build its own data directory, with the shared sources linked in as
 `<data-dir>/sources`, since a build writes its sentences and counts there. The script runs these
 steps:
@@ -717,3 +717,40 @@ German swipe vocabulary less the words English's swipe lexicon has and German's 
 lacks, swipe.futo.org's German test swipes decoded 89.24% first, against 89.52% with all of it and
 88.92% without it (`Tools/KeyVoxSwipeModel/README.md`, "Other typing languages"), so the list keeps
 English's rules.
+
+## Russian
+
+Russian (`ru`, `PredictiveData/ru`) is this fork's addition, built for personal use with the same
+tools on December 7, 2026. Its sources are lighter than the other languages': no YouTube-Commons
+transcripts (preparing them reads every YouTube-Commons file), and WildChat's user turns from its
+first 36 of 86 files only. The prepared files, under `<data-dir>/sources`, each pinned in
+`languages.py` by its SHA-256:
+
+- `tatoeba/rus_sentences.tsv.bz2`: Tatoeba's Russian export of December 7, 2026.
+- `wildchat/ru_user_turns.jsonl`: the user turns WildChat-4.8M marks `Russian` in
+  `data/train-00000-of-00086.parquet` to `train-00035-of-00086.parquet`, in the shape described
+  under "Preparing the multilingual sources" (347,548 turns).
+- `yodas2/ru_manual_captions.jsonl.zst`: the 500 text files of YODAS2's shard `ru000` at revision
+  `1b8ee741784192802c676d3a168eb5f6bbda5059` (the revision pinned for the other languages no
+  longer resolves), 33,549 videos.
+- `aosp-latinime/ru_wordlist.combined.gz`: LatinIME's Russian word list (220,492 words).
+- `wikidata-lexemes/ru_forms.tsv`: the 1,249,715 forms of the Russian (Q7737) lexemes of the
+  November 18, 2026 dump, with the stress marks Wikidata writes (U+0301, U+0300) left off.
+
+Tatoeba's Russian sentences name its invented character Tom "Том", which is also an everyday
+word ("том", a volume, and "в том"), so `names.py` does not find it; the build leaves out the
+Tatoeba texts that write it with its capital in any case form (`tatoeba_characters`), 94,419 more
+texts. Its written sources count 5 times (`count_weights`), as YODAS2's captions are most of its
+words. Its word kinds are Apple's tagger set to Russian, tagged afresh; no snapshot is recorded.
+
+| Source | Texts | Sentences | Words |
+| --- | --- | --- | --- |
+| Tatoeba | 1,029,842 | 1,071,164 | 5,788,368 |
+| OASST2 | 13,711 | 79,946 | 833,387 |
+| WildChat | 250,720 | 508,911 | 3,596,155 |
+| YODAS2 | 31,552 | 1,037,446 | 24,047,901 |
+
+The vocabulary holds 219,303 spellings, the capitalized spellings 43,031, the grammar words 338,
+and the swipe vocabulary 63,796 words (77,111 forms left out for letters the Russian layout has no
+key for, mostly words in Latin script). The context model fills the default sizes (14,963,028
+bytes). Nothing here was measured against Apple's Russian keyboard.

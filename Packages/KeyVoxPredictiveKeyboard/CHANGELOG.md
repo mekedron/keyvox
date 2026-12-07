@@ -6,6 +6,10 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [Unreleased]
+
+- Russian (`ru`), this fork's addition: the `Russian` (ЙЦУКЕН) letter layout, its `language.json`, held-key characters ("ё" on "е", "ъ" on "ь"), language data and typing models built by `Tools/KeyVoxLanguageModel` and `Tools/KeyVoxTypingModels`, and a swipe model of French's and Spanish's encoder with a Russian swipe lexicon.
+
 ## [2.1.0] - 2026-12-02
 
 A host can forget that the user turned down one correction, so a KeyVox Dictionary entry's own way of writing a word applies again after the user kept it typed another way; a letter tapped beside the space bar in place of the space between two words is corrected to the two words; and a host that does not type can read a letter layout's rows.

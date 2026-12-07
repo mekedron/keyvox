@@ -1,7 +1,8 @@
 """The texts a language's build reads from each of its sources, in the language's order.
 
 On top of what each source's reader gives:
-- Tatoeba's texts that mention a name are left out. Tatoeba reuses a few invented characters
+- Tatoeba's texts that mention a name, or one of the language's `tatoeba_characters` as written,
+  are left out. Tatoeba reuses a few invented characters
   ("Tom" opens about one English sentence in seven), which would otherwise teach the keyboard
   that sentences start with them.
 - A source read in part (`SourceUse.share`) keeps the texts a hash of the text picks.
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from languages import Language, SourceUse
 from names import capitalized_names, mentions_any
+from normalize import written_runs
 from readers import read_source
 from sources import Source
 from vocabulary.lexicon_forms import capitalized_common_words
@@ -29,7 +31,10 @@ def _without_names(texts: list[str], language: Language, data_dir: Path) -> Iter
     if language.vocabulary:
         common = capitalized_common_words(data_dir, language.vocabulary.lexicons)
     names = capitalized_names(texts, language.text_rules, language.always_capitalized_words(), common)
-    return (text for text in texts if not mentions_any(text, names, language.text_rules))
+    characters = set(language.tatoeba_characters)
+    return (text for text in texts
+            if not mentions_any(text, names, language.text_rules)
+            and not any(word in characters for run in written_runs(text, language.text_rules) for word in run))
 
 
 def _is_kept(text: str, share: float) -> bool:
