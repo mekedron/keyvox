@@ -30,7 +30,10 @@ VERIFIED=0
 for verified in "${VERIFIED_COMPILERS[@]}"; do
   [[ "$COMPILER" == "$verified" ]] && VERIFIED=1
 done
-if [[ $VERIFIED -eq 0 || "$LIBCXX_VERSION" != "$EXPECTED_LIBCXX_VERSION" ]]; then
+# KEYVOX_ALLOW_UNVERIFIED_TOOLCHAIN=1 builds anyway, for a language whose files need not rebuild
+# the bundled ones byte for byte, such as one being added.
+if [[ $VERIFIED -eq 0 || "$LIBCXX_VERSION" != "$EXPECTED_LIBCXX_VERSION" ]] \
+    && [[ "${KEYVOX_ALLOW_UNVERIFIED_TOOLCHAIN:-0}" != 1 ]]; then
   echo "This toolchain is \"$COMPILER\" with libc++ ${LIBCXX_VERSION:-missing}." >&2
   echo "The bundled rankers were trained on candidates ordered by \"${VERIFIED_COMPILERS[0]}\"" >&2
   echo "with libc++ $EXPECTED_LIBCXX_VERSION, and the files are checked to rebuild the same with:" >&2

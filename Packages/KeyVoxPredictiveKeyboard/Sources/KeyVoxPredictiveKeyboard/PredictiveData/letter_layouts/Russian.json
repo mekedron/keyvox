@@ -1,0 +1,9 @@
+{
+  "identifier": "Russian",
+  "shiftAndDeleteFillPadding": false,
+  "rows": [
+    [{"characters": "йцукенгшщзх"}],
+    [{"characters": "фывапролджэ"}],
+    [{"shift": 1}, {"characters": "ячсмитьбю"}, {"delete": 1}]
+  ]
+}

@@ -125,6 +125,8 @@ LANGUAGES = {
                          hatecheck_dataset="german", **_LANGUAGE_BUILD),
     "es": TypingLanguage(identifier="es", locale="es", **_LANGUAGE_BUILD),
     "fr": TypingLanguage(identifier="fr", locale="fr", hatecheck_dataset="french", **_LANGUAGE_BUILD),
+    # Multilingual HateCheck has no Russian dataset, so Russian leaves no word out.
+    "ru": TypingLanguage(identifier="ru", locale="ru", **_LANGUAGE_BUILD),
 }
 
 

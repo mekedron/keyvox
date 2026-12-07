@@ -1,0 +1,87 @@
+name: iOS
+
+# Personal fork CI/CD: every PR and push builds the iOS app and runs the package tests that the
+# fork's changes touch; every push to main (or a manual run) also archives a signed build and
+# uploads it to TestFlight (internal testing only), from where it installs on the iPhone.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  PROJECT: iOS/KeyVox iOS.xcodeproj
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package tests
+        run: |
+          swift test --package-path Packages/KeyVoxParakeet
+          swift test --package-path Packages/KeyVoxPredictiveKeyboard
+
+      - name: iOS unit tests
+        run: |
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "KeyVox iOS DEBUG" \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,OS=latest,name=iPhone 17' \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            test
+
+  testflight:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install App Store Connect API key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Archive
+        run: |
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "KeyVox iOS" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/KeyVox.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION=$((100 + ${{ github.run_number }})) \
+            archive
+
+      - name: Upload to TestFlight
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/KeyVox.xcarchive" \
+            -exportOptionsPlist iOS/CI/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"

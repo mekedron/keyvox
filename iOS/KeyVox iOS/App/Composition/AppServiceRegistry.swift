@@ -30,6 +30,8 @@ final class AppServiceRegistry {
     let ttsPreviewPlayer: TTSPreviewPlayer
     let whisperService: WhisperService
     let parakeetService: ParakeetService
+    let parakeetUltraService: ParakeetService
+    let gigaAMService: ParakeetService
     let activeProviderRouter: SwitchableDictationProvider
     let ttsManager: TTSManager
     let pocketTTSModelManager: PocketTTSModelManager
@@ -151,6 +153,8 @@ final class AppServiceRegistry {
         )
         whisperService.updateLanguage(settingsStore.whisperDictationLanguage)
         let parakeetService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetModelDirectoryURL)
+        let parakeetUltraService = ParakeetService(modelURLResolver: modelLocator.resolvedParakeetUltraModelDirectoryURL)
+        let gigaAMService = GigaAMDictationModel.makeService(modelURLResolver: modelLocator.resolvedGigaAMModelDirectoryURL)
         let activeProviderRouter = SwitchableDictationProvider(initialProvider: whisperService)
         let modelManager = ModelManager(
             fileManager: fileManager,
@@ -162,6 +166,10 @@ final class AppServiceRegistry {
                     return whisperService
                 case .parakeetTdtV3:
                     return parakeetService
+                case .parakeetUltra:
+                    return parakeetUltraService
+                case .gigaAMV4:
+                    return gigaAMService
                 }
             },
             backgroundDownloadCoordinator: backgroundDownloadCoordinator
@@ -295,7 +303,10 @@ final class AppServiceRegistry {
                 ttsManagerRef?.isActive ?? false
             },
             sessionDisableTimingPublisher: settingsStore.$sessionDisableTiming.eraseToAnyPublisher(),
-            sessionPolicy: .default
+            sessionPolicy: .default,
+            livePreviewEnabledProvider: {
+                AppSettingsStore.resolvedProducesLiveDictationPreview(from: settingsDefaults)
+            }
         )
         let ttsPreviewPlayer = TTSPreviewPlayer(
             appHaptics: appHaptics,
@@ -447,7 +458,8 @@ final class AppServiceRegistry {
             platform: .iOS,
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
             defaults: settingsDefaults,
-            usesBundledManifest: runtimeFlags.useLocalPromotionManifest,
+            // The personal fork reads only the campaigns bundled with it, never upstream's live list.
+            usesBundledManifest: true,
             previewCampaignID: runtimeFlags.promotionPreviewCampaignID,
             screens: IOSPromotionScreen.names,
             facts: IOSPromotionFact.facts(from: settingsStore, hingePresence: hingePresence),
@@ -524,6 +536,8 @@ final class AppServiceRegistry {
         self.ttsPreviewPlayer = ttsPreviewPlayer
         self.whisperService = whisperService
         self.parakeetService = parakeetService
+        self.parakeetUltraService = parakeetUltraService
+        self.gigaAMService = gigaAMService
         self.activeProviderRouter = activeProviderRouter
         self.ttsManager = ttsManager
         self.pocketTTSModelManager = pocketTTSModelManager
@@ -602,6 +616,10 @@ final class AppServiceRegistry {
             whisperService
         case .parakeet:
             parakeetService
+        case .parakeetUltra:
+            parakeetUltraService
+        case .gigaAM:
+            gigaAMService
         }
 
         // The model loads when a dictation starts and unloads when the session ends.

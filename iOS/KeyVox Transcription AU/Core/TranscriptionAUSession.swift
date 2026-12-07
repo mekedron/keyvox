@@ -21,9 +21,25 @@ final class TranscriptionAUSession {
     private var activeUtteranceID = UUID()
 
     private var dictationPipeline: DictationPipeline?
+    /// Transcribes the audio so far while the keyboard records, for the dictation-only keyboard.
+    private lazy var livePreview = LiveDictationPreviewTranscriber(
+        provider: services.activeProviderRouter,
+        audioDuration: { [captureAccumulator] in
+            captureAccumulator.liveMetrics(sampleRate: AudioCaptureTuning.outputFormat.sampleRate).duration
+        },
+        audioFrames: { [captureAccumulator] in
+            captureAccumulator.snapshot().samples
+        }
+    )
 
     init(services: TranscriptionAUServiceRegistry) {
         self.services = services
+    }
+
+    /// The words of the dictation being recorded so far, while the dictation-only keyboard shows
+    /// them; empty otherwise.
+    var livePreviewText: String {
+        livePreview.text
     }
 
     /// Starts a dictation. Returns whether the selected dictation model is installed and loading.
@@ -35,6 +51,9 @@ final class TranscriptionAUSession {
         guard services.activeProviderRouter.isModelReady else { return false }
 
         services.styleRewritePipelineCoordinator.prewarmForUpcomingDictationIfNeeded()
+        if AppSettingsStore.resolvedProducesLiveDictationPreview(from: services.settingsDefaults) {
+            livePreview.start()
+        }
         return true
     }
 
@@ -73,6 +92,9 @@ final class TranscriptionAUSession {
     /// Ends the capture and transcribes it with the Vibe the keyboard has selected now;
     /// `outcome` changes from pending when it is done.
     func finish(styleIdentifier: String?) {
+        // The words shown while recording are only a preview; the transcript comes from the
+        // whole recording below.
+        livePreview.stopAndCancelPass()
         selectVibe(styleIdentifier)
         let utteranceID = activeUtteranceID
         let stream = captureAccumulator.snapshot()
@@ -110,6 +132,7 @@ final class TranscriptionAUSession {
     }
 
     private func abandonCurrentUtterance() {
+        livePreview.stop()
         activeUtteranceID = UUID()
         outcome = .pending
         services.activeProviderRouter.cancelTranscription()

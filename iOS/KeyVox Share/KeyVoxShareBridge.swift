@@ -1,7 +1,7 @@
 import Foundation
 
 enum KeyVoxShareBridge {
-    static let appGroupID = "group.com.cueit.keyvox"
+    static let appGroupID = "group.com.mekedron.keyvox"
     static let ttsVoiceDefaultsKey = "KeyVox.TTSVoice"
     static let startTTSURL = URL(string: "keyvoxios://tts/start")
 

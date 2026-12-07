@@ -11,7 +11,9 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         case failed
     }
 
-    typealias LiveMeter = (level: Float, signalState: KeyVoxIPCLiveMeterSignalState)
+    /// The live meter, with the words recorded so far while the dictation-only keyboard shows
+    /// them.
+    typealias LiveMeter = (level: Float, signalState: KeyVoxIPCLiveMeterSignalState, livePreview: String?)
 
     private typealias Key = TranscriptionAUContract.Key
 
@@ -20,7 +22,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     private static let instantiationTimeout: TimeInterval = 10
     private static let outcomePollInterval: TimeInterval = 0.05
 
-    private let queue = DispatchQueue(label: "com.cueit.keyvox.keyboard.dictation-audio-unit")
+    private let queue = DispatchQueue(label: "com.mekedron.keyvox.keyboard.dictation-audio-unit")
     // Both are used only on `queue`.
     private var audioUnit: AVAudioUnit?
     private var messageChannel: (any AUMessageChannel)?
@@ -183,7 +185,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
               let signalState = KeyVoxIPCLiveMeterSignalState(rawValue: UInt8(clamping: rawSignalState)) else {
             return nil
         }
-        return (level, signalState)
+        return (level, signalState, reply[Key.livePreview] as? String)
     }
 
     private func awaitOutcome() -> Outcome {

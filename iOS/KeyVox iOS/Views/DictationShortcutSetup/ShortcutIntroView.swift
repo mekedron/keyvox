@@ -19,6 +19,7 @@ struct ShortcutIntroView: View {
 
     private static let controlCenterItem = FeatureItem(id: 0, icon: .system("switch.2"), label: String(localized: "Add to Control Center", comment: "Feature list item on the dictation shortcut intro page. Use Apple's official name for Control Center in this language."))
     private static let actionButtonItem = FeatureItem(id: 1, icon: .system("hand.tap.fill"), label: String(localized: "Map to Action Button", comment: "Feature list item on the dictation shortcut intro page about assigning the shortcut to the Action Button. Use Apple's official name for the Action Button in this language."))
+    private static let backTapItem = FeatureItem(id: 3, icon: .system("hand.tap.fill"), label: String(localized: "Tap the back of your iPhone", comment: "Feature list item on the dictation shortcut intro page about running the shortcut with Back Tap on iPhones without an Action Button."))
     private static func anyAppItem(for purpose: ShortcutIntroPurpose) -> FeatureItem {
         switch purpose {
         case .dictation:
@@ -30,15 +31,21 @@ struct ShortcutIntroView: View {
 
     /// A device without an Action Button leaves that item out.
     private static func featureItems(for purpose: ShortcutIntroPurpose, hasActionButton: Bool) -> [FeatureItem] {
-        hasActionButton
-            ? [controlCenterItem, actionButtonItem, anyAppItem(for: purpose)]
-            : [controlCenterItem, anyAppItem(for: purpose)]
+        if hasActionButton {
+            return [controlCenterItem, actionButtonItem, anyAppItem(for: purpose)]
+        }
+        if purpose == .dictation, AppActionButtonPresence.hasBackTap(isPad: AppDevice.isPad) {
+            return [controlCenterItem, backTapItem, anyAppItem(for: purpose)]
+        }
+        return [controlCenterItem, anyAppItem(for: purpose)]
     }
 
     private static func subtitle(hasActionButton: Bool) -> LocalizedStringKey {
         hasActionButton
             ? "Use it from Control Center,\nthe Action Button, and more."
-            : "Use it from Control Center and more."
+            : AppActionButtonPresence.hasBackTap(isPad: AppDevice.isPad)
+                ? "Use it from Control Center,\nBack Tap, and more."
+                : "Use it from Control Center and more."
     }
 
     let purpose: ShortcutIntroPurpose

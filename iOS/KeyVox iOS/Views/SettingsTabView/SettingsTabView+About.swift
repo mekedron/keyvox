@@ -202,7 +202,7 @@ extension SettingsTabView {
 
     func openHelpFAQ() {
         appHaptics.light()
-        if let url = URL(string: "https://keyvox.app/?utm_source=keyvox_ios&utm_medium=settings&utm_campaign=help_card#faq") {
+        if let url = URL(string: "https://keyvox.app/#faq") {
             UIApplication.shared.open(url)
         }
     }

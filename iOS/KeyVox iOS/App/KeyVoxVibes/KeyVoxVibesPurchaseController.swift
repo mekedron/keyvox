@@ -14,7 +14,7 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
         )
     }
 
-    nonisolated static let unlockProductID = "com.cueit.keyvox.vibes.unlocked"
+    nonisolated static let unlockProductID = "com.mekedron.keyvox.vibes.unlocked"
     @Published private(set) var isVibesUnlocked: Bool
     @Published private(set) var unlockProduct: StoreUnlockProduct?
     @Published private(set) var isStoreActionInFlight = false
@@ -51,7 +51,10 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
             defaults.removeObject(forKey: UserDefaultsKeys.App.vibesTrialStartedAt)
             defaults.removeObject(forKey: UserDefaultsKeys.App.debugVibesTrialDuration)
         }
-        self.isVibesUnlocked = defaults.bool(forKey: UserDefaultsKeys.App.isVibesUnlocked)
+        self.isVibesUnlocked = store.unlocksEverything || defaults.bool(forKey: UserDefaultsKeys.App.isVibesUnlocked)
+        if store.unlocksEverything {
+            defaults.set(true, forKey: UserDefaultsKeys.App.isVibesUnlocked)
+        }
         refreshTrialStateIfNeeded()
         startTrialCountdownIfNeeded()
         startListeningForTransactionUpdatesIfNeeded()
@@ -71,7 +74,7 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
     ) {
         self.init(
             defaults: defaults,
-            store: AppStoreUnlockStore(),
+            store: PersonalUnlockStore(),
             now: now,
             bypassTrial: bypassTrial,
             trialDurationOverride: trialDurationOverride,

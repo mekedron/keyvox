@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-01**
+**Last Updated: 2026-12-07**
 
 ## Design Philosophy
 
@@ -162,7 +162,7 @@ The share extension does **not** own:
 - KeyVox Vibes runs through the local Vibes model and LoRA adapter path, so it is supported on the app's iOS 18.6+ deployment target.
 - The containing app declares:
   - `UIBackgroundModes = ["audio"]`
-  - `BGTaskSchedulerPermittedIdentifiers = ["com.cueit.keyvox.model-download"]`
+  - `BGTaskSchedulerPermittedIdentifiers = ["com.mekedron.keyvox.model-download"]`
   - URL scheme `keyvoxios`
   - the `inter-app-audio` entitlement, which the app needs to find the Speak AU extension's Audio Unit
 - The keyboard extension declares:
@@ -179,9 +179,9 @@ The share extension does **not** own:
 - The share extension declares:
   - `NSExtensionPointIdentifier = com.apple.share-services`
 - Both the app and keyboard extension require the App Group entitlement:
-  - `group.com.cueit.keyvox`
+  - `group.com.mekedron.keyvox`
 - The share extension, the Transcription AU extension, and the Speak AU extension also require the App Group entitlement:
-  - `group.com.cueit.keyvox`
+  - `group.com.mekedron.keyvox`
 - The widget target also depends on the shared code/project wiring needed for ActivityKit and the shared App Group-backed session state.
 - The app, keyboard, Transcription AU extension, Speak AU extension, share, and widget targets each ship a `PrivacyInfo.xcprivacy` declaring no tracking and no collected data, with required-reason entries only for the APIs that target uses: UserDefaults in all six, file timestamps in the app and keyboard, disk space in the app, and system boot time in the keyboard. The app's privacy manifest is not a member of the unit test target.
 - Among the shipping targets, only the keyboard extension links `KeyVoxPredictiveKeyboard` and `KeyVoxEmoji`.
@@ -329,6 +329,7 @@ Rules:
 - `KeyVoxVoiceActivity` owns the shared Silero resource, analyzer protocol, standard configuration, actor-isolated detector, and speech-segment result types. Provider services decide how those results affect their own decode paths.
 - `KeyVoxWhisper` owns low-level Whisper context, parameters and request snapshots, compute policy, encoder configuration, segments, and language metadata. It consumes the shared speech runtime rather than owning VAD resources.
 - `KeyVoxParakeet` exposes a backend contract while the iOS app continues to use its Core ML backend.
+- `KeyVoxGigaAM` plugs GigaAM-v4's e2e RNN-T head into that contract: a Swift log-mel front end (GigaAM's `FeatureExtractor`: 320-point periodic Hann, hop 160, no centering, 64 HTK mel bins, `log(clamp(x, 1e-9, 1e9))`, checked against the checkpoint's own preprocessor by a package fixture), the fixed 30 s Core ML encoder, greedy RNN-T decoding with the one-step prediction and joint models, cuts at the quietest stretch for audio past 30 s, and SentencePiece text. `KeyVoxCore.GigaAMDictationModel` builds a `ParakeetService` on it, so GigaAM shares Parakeet's voice activity, paragraph chunking, and no-speech gate. The encoder runs on the CPU: on the Neural Engine its output drifts from PyTorch enough to drop punctuation, and the GPU cannot run while the app is in the background.
 - `KeyVoxCoreResources` centralizes access to packaged pronunciation and file-type resources. Apple app builds use the SwiftPM resource bundle by default.
 - `KeyVoxPredictiveKeyboard` owns UI-independent typing prediction and correction for each bundled typing language: the bundled AOSP LatinIME native target with KeyVox ranking, swipe typing's model inference, word search, and tap-versus-swipe gate, each language's bundled data and rules in its own `PredictiveData/<language>` folder, read as a `TypingLanguage`, Apple's letter layouts in `PredictiveData/letter_layouts`, read as a `LetterKeyLayout`, or as a `LetterKeyLayoutFile` of the `KeyVoxTypingLanguageCatalog` product by a host that does not type, `PredictiveTypingSession`, `PredictionComputer`, personal vocabulary, typing memory and its file format, held-key characters and popup layout, and smart quotes. The keyboard host supplies touches, key geometry, document text, and storage locations, and applies the `TextEdit` values the session returns.
 - `KeyVoxEmoji` owns the UI-independent emoji catalog, search, suggestion-bar emoji by word, Frequently Used ranking, and two-person skin tones, with bundled data. The keyboard host decides which emoji the system can draw and owns persistence and presentation.
@@ -768,6 +769,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `latestTranscriptionID`
 - `latestTranscriptionStyleIdentifier`
 - `latestTranscriptionIsFromEarlierDictation`
+- `liveDictationPreview`
 - `session_timestamp`
 - `sessionHasBluetoothAudioRoute`
 - `recentTTSPlayback_timestamp`
@@ -796,6 +798,10 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.LeftHandedKeyboardLayoutEnabled`
 - `KeyVox.CompactKeysEnabled`
 - `KeyVox.CompactKeysActive`
+- `KeyVox.DictationOnlyKeyboardEnabled`
+  - whether the keyboard is the dictation-only keyboard, written by the containing app and read by the keyboard; missing means off
+- `KeyVox.DictationLivePreviewEnabled`
+  - whether the dictation-only keyboard shows the words while the user speaks, written by the containing app; missing means on. The containing app and the Transcription AU extension preview a recording only while this and `KeyVox.DictationOnlyKeyboardEnabled` are both on (`AppSettingsStore.resolvedProducesLiveDictationPreview`)
 - `KeyVox.SplitKeyboardEnabled`
   - whether the keyboard may split on an open foldable's inner display in landscape, written by the containing app and read by the keyboard; missing means on
 - `KeyVox.SplitKeyboardActive`
@@ -911,7 +917,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it, and with `livePreview`, the words recorded so far, while the dictation-only keyboard's live words are on and a preview pass has words
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
@@ -955,33 +961,33 @@ Current rules:
 
 ### Darwin Notification Names
 
-- `com.cueit.keyvox.startRecording`
-- `com.cueit.keyvox.stopRecording`
-- `com.cueit.keyvox.cancelRecording`
-- `com.cueit.keyvox.disableSession`
-- `com.cueit.keyvox.recordingStarted`
-- `com.cueit.keyvox.recordingStartFailed`
-- `com.cueit.keyvox.transcribingStarted`
-- `com.cueit.keyvox.transcriptionReady`
-- `com.cueit.keyvox.noSpeech`
-- `com.cueit.keyvox.startTTS`
-- `com.cueit.keyvox.stopTTS`
-- `com.cueit.keyvox.pauseTTS`
-- `com.cueit.keyvox.resumeTTS`
-- `com.cueit.keyvox.ttsPreparing`
-- `com.cueit.keyvox.ttsPlaying`
-- `com.cueit.keyvox.ttsPaused`
-- `com.cueit.keyvox.ttsResumed`
-- `com.cueit.keyvox.ttsFinished`
-- `com.cueit.keyvox.ttsStopped`
-- `com.cueit.keyvox.ttsFailed`
-- `com.cueit.keyvox.pendingURLRouteReady`
-- `com.cueit.keyvox.vibeSelectionChanged`
-- `com.cueit.keyvox.listFormattingChanged`
-- `com.cueit.keyvox.autoParagraphsChanged`
-- `com.cueit.keyvox.autoCapitalizationChanged`
-- `com.cueit.keyvox.autoCorrectionChanged`
-- `com.cueit.keyvox.styleRewriteRequested`
+- `com.mekedron.keyvox.startRecording`
+- `com.mekedron.keyvox.stopRecording`
+- `com.mekedron.keyvox.cancelRecording`
+- `com.mekedron.keyvox.disableSession`
+- `com.mekedron.keyvox.recordingStarted`
+- `com.mekedron.keyvox.recordingStartFailed`
+- `com.mekedron.keyvox.transcribingStarted`
+- `com.mekedron.keyvox.transcriptionReady`
+- `com.mekedron.keyvox.noSpeech`
+- `com.mekedron.keyvox.startTTS`
+- `com.mekedron.keyvox.stopTTS`
+- `com.mekedron.keyvox.pauseTTS`
+- `com.mekedron.keyvox.resumeTTS`
+- `com.mekedron.keyvox.ttsPreparing`
+- `com.mekedron.keyvox.ttsPlaying`
+- `com.mekedron.keyvox.ttsPaused`
+- `com.mekedron.keyvox.ttsResumed`
+- `com.mekedron.keyvox.ttsFinished`
+- `com.mekedron.keyvox.ttsStopped`
+- `com.mekedron.keyvox.ttsFailed`
+- `com.mekedron.keyvox.pendingURLRouteReady`
+- `com.mekedron.keyvox.vibeSelectionChanged`
+- `com.mekedron.keyvox.listFormattingChanged`
+- `com.mekedron.keyvox.autoParagraphsChanged`
+- `com.mekedron.keyvox.autoCapitalizationChanged`
+- `com.mekedron.keyvox.autoCorrectionChanged`
+- `com.mekedron.keyvox.styleRewriteRequested`
 
 ### Shared Recording States
 
@@ -1014,6 +1020,9 @@ The App Group container is the stable cross-process boundary:
 - `Models/parakeet/Decoder.mlmodelc/`
 - `Models/parakeet/JointDecision.mlmodelc/`
 - `Models/parakeet/install-manifest.json`
+- `Models/gigaam/tokens.json`
+- `Models/gigaam/GigaAMv4Encoder.mlmodelc/`, `GigaAMv4DecoderStep.mlmodelc/`, `GigaAMv4JointStep.mlmodelc/` (compiled on the device; the `.mlpackage` downloads exist only during install)
+- `Models/gigaam/install-manifest.json`
 - `Models/tts/pockettts/Model/`
 - `Models/tts/pockettts/Voices/<voice>/audio_prompt.bin`
 - `Models/.staging/whisper-base/` during staged Whisper download only
@@ -1307,6 +1316,8 @@ The current iOS app treats models as rooted installs keyed by `DictationModelID`
 
 - `.whisperBase` installs into `Models/whisper`
 - `.parakeetTdtV3` installs into `Models/parakeet`
+- `.parakeetUltra` installs into `Models/parakeet-ultra`
+- `.gigaAMV4` installs into `Models/gigaam`
 
 The active provider is persisted locally through `AppSettingsStore.ActiveDictationProvider`.
 It is intentionally app-local and is not synchronized through iCloud.
@@ -1319,6 +1330,7 @@ It is intentionally app-local and is not synchronized through iCloud.
 - Missing or unsupported persisted identifiers resolve to Auto Detect. Settings controls must validate selections against `WhisperBaseLanguageCatalog` before persistence.
 - `WhisperService` applies the configured language during model setup and again before each transcription request so an already-loaded model observes later setting changes.
 - Parakeet TDT v3 remains automatic-detection-only. Its settings row stays visible, reports Auto Detect, provides FAQ guidance for supported languages, and does not offer a forced-language list.
+- GigaAM v4 is automatic-detection-only too: it transcribes Russian and English without a language setting, and reports no detected language.
 - Switching providers does not discard the saved Whisper selection; returning to Whisper restores that device's previous choice.
 
 ### Install Flow
@@ -1337,6 +1349,7 @@ Current model-specific post-install work:
 
 - Whisper extracts `ggml-base-encoder.mlmodelc.zip`, removes the zip, and awaits `WhisperService.preloadIfNeeded()` so the install finishes with the model loaded
 - Parakeet preloads the installed Core ML directory set through `ParakeetService`
+- GigaAM compiles its three downloaded `.mlpackage` bundles into `.mlmodelc` bundles in the install directory (`GigaAMDictationModel.compileDownloadedModels`), deletes the packages, and preloads through its `ParakeetService`. The packages are descriptor artifacts with `retainedAfterInstall == false`, so the manifest keeps their hashes while the compiled bundles stand in for them; no other process compiles them
 
 ### Readiness Contract
 
@@ -1357,6 +1370,11 @@ Additional Whisper-specific readiness requirements:
 Additional Parakeet-specific readiness requirements:
 
 - the manifest-backed rooted Core ML artifact set is present under `Models/parakeet`
+
+Additional GigaAM-specific readiness requirements:
+
+- `tokens.json` exists under `Models/gigaam`
+- `GigaAMv4Encoder.mlmodelc/`, `GigaAMv4DecoderStep.mlmodelc/`, and `GigaAMv4JointStep.mlmodelc/` exist and are structurally non-empty; `InstalledDictationModelLocator.resolvedGigaAMModelDirectoryURL()` resolves no model until they do, and the keyboard reports a repair until they do
 
 Partial installs are never treated as ready.
 
@@ -1630,7 +1648,7 @@ Rules:
 - `LocalRewriteBackgroundDownloadJob` persists the fixed Vibes artifact identity, remote URL, expected byte count, transfer progress, task identity, error, and finalization state
 - the active job is stored as `Models/rewrite/background-download-job.json`
 - the installed model remains `Models/rewrite/qwen2-5-0-5b-instruct/`, and incomplete work remains under `Models/rewrite/.staging/qwen2-5-0-5b-instruct/`
-- Vibes owns a dedicated transport instance and background session named `com.cueit.keyvox.vibes-download.background-session`; it does not reuse or cancel Speak or Dictation tasks
+- Vibes owns a dedicated transport instance and background session named `com.mekedron.keyvox.vibes-download.background-session`; it does not reuse or cancel Speak or Dictation tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Vibes background session, and `.active` hands an unfinished transfer back to the foreground session
 - persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count
 - app activation serializes job reconciliation and restart so repeated active events cannot schedule duplicate tasks for the same persisted job
@@ -1654,7 +1672,7 @@ Rules:
 - each model download is tracked inside a single persisted job carrying a stable UUID, its `modelID`, per-artifact state, and a monotonic aggregate progress floor
 - the active job remains stored at `Models/model-download-job.json`; incomplete artifacts remain under `Models/.staging/<model-id>/`, and final Whisper and Parakeet locations are unchanged
 - every URLSession task uses the shared `jobID` plus artifact-relative-path descriptor so multi-artifact Dictation jobs can be reconciled independently
-- Dictation retains the existing `com.cueit.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
+- Dictation retains the existing `com.mekedron.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Dictation background session, and `.active` hands unfinished artifacts back to the foreground session before recovery continues
 - persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values
 - rediscovered foreground or background tasks are resumed on relaunch, not just relabeled
@@ -1893,7 +1911,7 @@ The keyboard consumes this artifact for long-press Vibes revert/restyle, paragra
 
 `KeyVoxVibesPurchaseController` is the containing-app owner for Vibes access.
 
-- the unlocked product identifier is `com.cueit.keyvox.vibes.unlocked`
+- the unlocked product identifier is `com.mekedron.keyvox.vibes.unlocked`
 - the product is a non-consumable unlock named `KeyVox Vibes Unlock`
 - the local trial starts only when the user taps `Try Now`
 - trial resets are handled by versioning the trial-start defaults key, not by clearing intro, interaction, unlock, model, or selected-Vibe defaults
@@ -2227,7 +2245,7 @@ Rules:
 - each appearance must resolve the opening page and Compact Keys mode from App Group defaults through `KeyboardOpeningLayout` before presentation setup; the persisted compact mode applies whenever the number page shows, so the extension returns to the user's persisted mode after a keyboard switch
 - the controller must not read the focused field's document state until the host hands it over with the first `textDidChange(_:)` after appearing; reading earlier, even on a later main-thread turn, can reach freed host state
 - each appearance and each extension-host activation adopts any typing-memory reset and rechecks installed models through `KeyboardInstalledModels`
-- `AudioIndicatorDriver` attaches its update link to the logo bar view when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
+- `AudioIndicatorDriver` attaches its update link to the logo bar view, or to the dictation-only view while that keyboard shows, when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
 - each UI update applies the saved keyboard theme as a `KeyboardThemeTrait` override on the controller, so a rebuilt presentation resolves the same theme
 
 Implementation split:
@@ -2487,12 +2505,13 @@ Typing languages:
 - each typing language is one folder in the package's `PredictiveData`, named by its identifier (`en`), holding its dictionary, context model, rankers, accent overlay, word lists, held-key characters, spacing character lists, and swipe vocabulary (words people write that the dictionary lacks, and words of swipe.futo.org's training sentences it lacks, which the swipe lexicon is built from beside the dictionary), plus a `language.json` with the rules that differ between languages: the letter layout the keyboard shows and the alternatives Apple's keyboard offers for the language in Apple's order (English: QWERTY, then AZERTY, QWERTZ, and Dvorak), the letters single-letter edits try, the vowels a short typed word needs, the words always written with capitals, and the quotation marks, with the space the quote key types inside double marks where the language has one (French: a no-break space, `« ` and ` »`, as Apple's French keyboard types them)
 - a regional variant, such as Latin American Spanish's `es-419`, is a folder of its own with its own `language.json`, held-key characters, and spacing character lists, and names in `language.json` the folder whose data it uses (`sharedDataFolder`, such as `es`): its dictionary, context model, rankers, accent overlay, word lists, and swipe files come from its own folder where it has them and from that folder otherwise (`TypingLanguageResources`), so it bundles only the data measurement shows it needs of its own; its words spelled with capitals are those of the folder its dictionary comes from, and it keeps its own learned words and typing memory, under its own identifier
 - French (Canada) (`fr-CA`) is a regional variant too: Apple's QWERTY-Accents first, then QWERTY, AZERTY, and QWERTZ, naming `fr` in `sharedDataFolder`, so it types with France's dictionary and models, which type Canadian French as accurately as France's (`Tools/KeyVoxTypingModels/README.md`); a word picked from the bar loses its space before `- / : ; ? !`, where France keeps it, and its `webEndingsLocale`, `fr_CA`, offers `.ca` where France's `fr_FR` offers `.fr`, as Apple's French (Canada) keyboard does
-- a language's swipe model is its `swipe.json`, encoder, and swipe lexicon; a language without them (`TypingLanguage.offersSwipeTyping`) is typed by tapping alone. English, German, French, and Spanish bundle one; a regional variant, such as `es-419` or `fr-CA`, swipes with its shared folder's unless it has its own
+- a language's swipe model is its `swipe.json`, encoder, and swipe lexicon; a language without them (`TypingLanguage.offersSwipeTyping`) is typed by tapping alone. English, German, French, Spanish, and Russian bundle one; a regional variant, such as `es-419` or `fr-CA`, swipes with its shared folder's unless it has its own
 - a swipe model's letters (`letters` in `swipe.json`) are the letters its language's default layout gives keys of their own: German's include "ä", "ö", and "ü", Spanish's "ñ"; a word's swipe form keeps those letters' accents and folds every other accent onto its base letter, and writes a letter no key types that `spelledLetters` names as the letters people swipe for it, French "œ" as "oe" (`SwipeLetterForm.form(of:letters:)`, `SwipeModelSettings.formLetters`); on one of the language's other layouts without a key for one of those letters, such as German's QWERTZ, the letter is swiped on its base letter's key, scored as that key (`SwipeKeys`), so "für" is swiped over "u" there
 - a language's text rules (`TypingLanguage.textRules`, `TypingTextRules`) come from its `language.json` too, and the typing session reads the text around the cursor by them: the mark its apostrophe key types after a letter, its closing single quotation mark, belongs inside words as an apostrophe does (German "‘": Apple's German keyboard types "Geht‘s"), and the words before the cursor are looked up with their apostrophes straight, as the dictionary writes them, while a word the keyboard learns keeps the typographic apostrophe in place of the language's mark, and with `ordinalPeriods` a period right after a digit writes an ordinal number and ends no sentence (Apple's German keyboard leaves shift off and suggests lowercase words after "Am 3. "), and its `sentenceOpeningMarks` (Spanish "¿" and "¡"; none when absent) open a sentence before its first word: typed where a sentence starts, the sentence still starts after them, and typed inside a sentence, it goes on; `TypingLanguage.startsSentence(after:)` reads sentence starts by them
 - a language's `language.json` also names the locale of Apple's keyboard for it (`webEndingsLocale`), whose web endings the keyboard adds to the device region's (see Field Keys), and, where the language's keyboard writes the apostrophe of the words it writes as another mark, that mark (`writtenApostrophe`): corrections, suggestions, revisions, next words, and swiped words take it, as Apple's German keyboard writes a restored "geht’s" with "’" while its apostrophe key types "‘", and a word typed with an apostrophe keeps the one typed
 - Spanish (`es`) is a folder beside English's, as Apple's Spanish (Spain) keyboard was measured on iOS 27.2: the QWERTY-Spanish layout, then QWERTY, AZERTY, and QWERTZ; “ ” and ‘ ’ quotes; Apple's Spanish long-press popups, ordinals on the digits included; no words always written with capitals; and English's spacing character lists but where Apple's Spanish keyboard spaces punctuation otherwise: a word picked from the bar keeps its space before an apostrophe, and the bar offers no next words right after ":". Its language data (context model, sentence openers, word followers, unknown-word followers, grammar words, and `capitalized_spellings_es.txt` in `KeyVoxLinguistics`) and its typing models (dictionary, correction and completion rankers, autocorrect decision model, and an empty accent overlay, as LatinIME finds its accented words from their plain letters) are bundled, built from counts that take its written sources 20 times and a larger context model (`Tools/KeyVoxLanguageModel/README.md`, "Context model"); right after a sentence opening mark where a sentence starts, the suggestion bar offers the language's openers after that mark (`PredictionRequest.sentenceOpeningMark`, `opening` lines of `sentence_openers.txt`), Spanish's question words after "¿" as on Apple's keyboard; a letter with a key of its own on the layout, such as Spanish "ñ", is aimed at that key, and any other accented letter at its plain letter's key (`TouchAlignmentScorer`)
 - Latin American Spanish (`es-419`) is a regional variant of Spanish, as Apple's Spanish (Latin America) keyboard was measured on iOS 27.2 (Apple's data gives `es_419` a keyboard of its own, which most Latin American regions use): its folder holds its own `language.json` (Spanish's layouts, letters, quotes, and opening marks), held-key characters, and spacing character lists, and names `es` in `sharedDataFolder`, so it types with Spain Spanish's dictionary, context model, rankers, word lists, sentence openers, and capitalized spellings. Its rules follow Apple's Latin American keyboard: no `l·l` popup on "l"; `es_419` as its `webEndingsLocale`, whose web ending `.gob` joins the region's, as on Apple's Latin American keyboard; and Spain Spanish's spacing character lists, as Apple's two Spanish keyboards space punctuation alike. Like Apple's Latin American keyboard, it leaves a name such as "maria" as typed, as Spain Spanish already does. Spain's data is shared because, measured on WildChat sentences typed in Latin America, it fixes mistyped words as well as on sentences typed in Spain, and every build that counted Latin American text more restored fewer accents on Spain's held-out sentences and Apple's 45 (`Tools/KeyVoxLanguageModel/README.md`, "Latin American Spanish")
+- Russian (`ru`) is this fork's addition, for personal use: the `Russian` letter layout (Apple's ЙЦУКЕН, 11, 11, and 9 letter keys, its shift and delete one letter key wide), with no other layout; « » and ‘ ’ quotes; "ё" on a long press of "е" and "ъ" on a long press of "ь", as Apple's Russian keyboard offers them; English's spacing character lists; and `ru` as its `webEndingsLocale` (`.рф`, `.ru`). Its language data (context model, sentence openers, word followers, unknown-word followers, grammar words, and `capitalized_spellings_ru.txt` in `KeyVoxLinguistics`) is built by `Tools/KeyVoxLanguageModel` from Tatoeba, OASST2, part of WildChat, and YODAS2 (no YouTube-Commons), its dictionary from the AOSP LatinIME Russian word list with Wikidata Lexemes' Russian forms, and its rankers from typing simulated on Russian sentences with the English calibration (`Tools/KeyVoxLanguageModel/README.md` and `Tools/KeyVoxTypingModels/README.md`, "Russian"). Its swipe model is French's and Spanish's encoder, which scores keys by their centers on any layout, with a Russian swipe lexicon; its letters are the layout's 31 keys, "ё" swiped on "е" and "ъ" written as "ь". Languages switch with a sideways swipe across the space bar, as for every language; the globe, where the keyboard draws one, stays the system's next-keyboard key
 - each of Apple's letter layouts is one file in `PredictiveData/letter_layouts`, named by Apple's layout name, holding the letter rows of Apple's iOS 27.2 iPhone keyboard (the `Dynamic-<layout>-Small` rows the phone draws scaled to the keyboard's width, as captured on an iPhone 18 Pro Max): each row's character keys, shift and delete keys, and padding, with their widths in letter keys, every row equally wide, and whether a keyboard draws shift and delete across the padding beside them (`shiftAndDeleteFillPadding`, only QWERTY, which keeps English's keyboard as it was) or at Apple's widths beside Apple's gap; `LetterKeyLayout.bundled(identifier:)` reads one, and the engine aims touches at its letters before the keyboard reports its key frames while the keyboard draws its rows from the same layout
 - `TypingLanguageCatalog` (the package's `KeyVoxTypingLanguageCatalog` product) lists the folders that have a `language.json` and the layouts each offers, reading only that file, so no language list is written anywhere else; `TypingLanguageCatalog.bundled()` reads the package's own copy
 - `TypingLanguage.bundled(identifier:)` reads one folder; `PredictiveEngine`, `PredictiveTypingSession`, `HeldKeyCharacters`, and `CharacterList` all take the language, so the rules that differ between languages come from it, while rules the bundled languages share, such as which marks end a sentence, stay in the shared code
@@ -2650,6 +2669,29 @@ Keys and characters:
 - shown emoji sit where a centered label drew them, the suggestion-bar glow is drawn into the emoji's picture with the same shadow text drew, and emoji that are measured rather than shown are drawn exactly where text drew them, pixel for pixel, so the glow decision and the silhouettes are unchanged
 - turning the Emoji Keyboard setting off removes the emoji key, closes an open emoji panel, and stops suggestion-bar emoji
 - under Display Zoom the emoji page, its bar, the search field and results, and the pickers shrink by the zoom, so they keep the rows and the size on screen they have with Display Zoom off
+
+### Dictation-Only Keyboard
+
+The Dictation Only setting in the containing app's Keyboard settings replaces the keys with one big microphone. It is a second surface of the same controller, not a second keyboard:
+
+- `KeyboardDictationOnlyView` is built beside `KeyboardRootView` on the appearance path, registered with `KeyboardPresentationViewRegistry`, and shown in its place while `KeyVox.DictationOnlyKeyboardEnabled` is on; each UI update reads the setting, and a change resizes the keyboard and moves the indicator's update link to the view that shows
+- the keyboard is shorter than the full keyboard (`KeyboardDictationOnlyLayout`: 236 points upright, 172 on its side, shrunk by Display Zoom)
+- the microphone calls the same `handleMicTap()` as the toolbar's, so warm Darwin signaling, the dictation recorded in the keyboard through the Transcription AU extension, and the cold URL launch stay the only start and stop paths; cancel calls `handleCancelTap()`; the transcript goes in through `insertDictation`, like every dictation
+- while the toolbar would warn, the status shows the warning and the microphone fades; with Full Access off it opens the Full Access instructions, and with no model or no microphone access it does nothing
+- the status (`KeyboardDictationOnlyStatus`) follows the keyboard state: Tap to dictate, Starting, Listening, Transcribing, Done for a moment after a dictation went in, the start failure, or Speaking while copied text is read aloud
+- the row of keys holds the globe only where the keyboard shows its own globe (`needsInputModeSwitchKey`), space, delete with the keys' hold-to-repeat and word deletion, and return in the field's return key style
+- waves (`KeyboardDictationWaveformView`) take the theme's microphone color and move with the indicator's level while listening, ripple while transcribing, and lie still otherwise; the microphone grows a little with the voice
+
+### Live Dictation Preview
+
+The dictation models only transcribe a whole recording, so the words the dictation-only keyboard shows while the user speaks come from transcribing the audio recorded so far again and again (`LiveDictationPreviewTranscriber`). The preview never becomes the transcript.
+
+- the recorder of the dictation runs it: `TranscriptionManager` for a recording the containing app makes, `TranscriptionAUSession` for one the keyboard records; both start it only when `AppSettingsStore.resolvedProducesLiveDictationPreview` is true and the selected model is installed
+- a pass transcribes the whole recording so far with the provider the final transcription uses, without the dictionary prompt, post-processing, or Vibes; a pass starts only when none is running, at least 1.5 seconds after the last one started, once at least 0.4 seconds of new audio came in, and never for a recording longer than three minutes, so a slow model previews less often instead of falling behind
+- before the final transcription, the recorder stops the preview and cancels a pass still running (`stopAndCancelPass()`), then runs the dictation pipeline on the whole recording as always; a provider's newer request replaces an older one, so a pass that was still running never reports, and the preview's generation counter drops any answer from before a stop
+- a cancelled recording stops the preview the same way; a recording that ends some other way, such as an interruption, stops the preview at its next check without cancelling, since the recording may be being transcribed
+- the containing app publishes the words with `KeyVoxIPCBridge.setLiveDictationPreview`, clears them before each recording starts and when a transcript is published, and `clearTransientOperationState()` clears them too; the Transcription AU extension returns them in its `appendAudio` answer
+- the keyboard reads them at most four times a second while recording or transcribing, from `KeyboardStandaloneDictation` for a dictation it records and from the App Group otherwise, and shows them under the microphone, dimmed while transcribing
 
 ### Keyboard Theme Rules
 

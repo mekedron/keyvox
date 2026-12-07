@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct TranscriptionManagerTests {
     @Test func enableSessionFromInactiveStartsMonitoringAndArmsTimeout() async throws {
-        let harness = try makeHarness()
+        let harness = try makeHarness(sessionDisableTiming: .fifteenMinutes)
         defer { harness.cleanup() }
 
         await harness.manager.performEnableSessionCommand()
@@ -429,7 +429,7 @@ struct TranscriptionManagerTests {
     }
 
     @Test func repeatedImmediateMicReleaseFailurePreservesSessionTimeout() async throws {
-        let harness = try makeHarness()
+        let harness = try makeHarness(sessionDisableTiming: .fifteenMinutes)
         defer { harness.cleanup() }
         let stopMonitoringError = NSError(domain: "StopMonitoring", code: 1)
         harness.recorder.stoppedCapture = acceptedCapture()

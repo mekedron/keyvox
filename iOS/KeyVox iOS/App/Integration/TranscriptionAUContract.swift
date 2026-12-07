@@ -4,7 +4,7 @@ import Foundation
 /// The message contract between the keyboard and the Transcription AU extension it hosts.
 /// The component codes repeat the ones in the extension's Info.plist, which cannot read code.
 nonisolated enum TranscriptionAUContract {
-    static let messageChannelName = "com.cueit.keyvox.transcription-au"
+    static let messageChannelName = "com.mekedron.keyvox.transcription-au"
 
     static var componentDescription: AudioComponentDescription {
         AudioComponentDescription(
@@ -20,7 +20,8 @@ nonisolated enum TranscriptionAUContract {
         /// Starts a dictation with the keyboard's selected Vibe; answers whether dictation can run.
         case begin
         /// Adds captured microphone audio, one or more capture chunks in the order captured;
-        /// answers with the live meter after the last.
+        /// answers with the live meter after the last, and with the words recorded so far while
+        /// the dictation-only keyboard shows them.
         case appendAudio
         /// Ends the capture and starts transcription with the keyboard's selected Vibe, which
         /// can differ from the one at `begin` when it changed during the dictation.
@@ -56,6 +57,9 @@ nonisolated enum TranscriptionAUContract {
         static let meterSignalState = "meterSignalState"
         static let outcome = "outcome"
         static let text = "text"
+        /// The words of the dictation recorded so far, from transcribing the audio while it
+        /// records; only a preview, never the transcript.
+        static let livePreview = "livePreview"
         /// An encoded `KeyVoxStyleRewriteIPCRequest`.
         static let restyleRequest = "restyleRequest"
         /// An encoded `KeyVoxStyleRewriteIPCResponse`.

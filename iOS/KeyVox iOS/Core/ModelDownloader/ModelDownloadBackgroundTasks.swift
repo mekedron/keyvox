@@ -2,7 +2,7 @@ import BackgroundTasks
 import Foundation
 
 enum ModelDownloadBackgroundTasks {
-    static let identifier = "com.cueit.keyvox.model-download"
+    static let identifier = "com.mekedron.keyvox.model-download"
 
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in

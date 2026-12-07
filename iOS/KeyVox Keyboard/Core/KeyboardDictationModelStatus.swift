@@ -10,6 +10,8 @@ enum KeyboardDictationModelStatus {
     private enum Provider: String {
         case whisper
         case parakeet
+        case parakeetUltra
+        case gigaAM
 
         var displayName: String {
             switch self {
@@ -17,6 +19,10 @@ enum KeyboardDictationModelStatus {
                 return "Whisper"
             case .parakeet:
                 return "Parakeet"
+            case .parakeetUltra:
+                return "Parakeet Ultra"
+            case .gigaAM:
+                return "GigaAM"
             }
         }
     }
@@ -67,6 +73,10 @@ enum KeyboardDictationModelStatus {
             return whisperState(in: modelsDirectory, fileManager: fileManager)
         case .parakeet:
             return parakeetState(in: modelsDirectory, fileManager: fileManager)
+        case .parakeetUltra:
+            return parakeetState(in: modelsDirectory, fileManager: fileManager, directoryName: "parakeet-ultra")
+        case .gigaAM:
+            return gigaAMState(in: modelsDirectory, fileManager: fileManager)
         }
     }
 
@@ -97,8 +107,12 @@ enum KeyboardDictationModelStatus {
         return .ready
     }
 
-    private static func parakeetState(in modelsDirectory: URL, fileManager: FileManager) -> ModelState {
-        let rootURL = modelsDirectory.appendingPathComponent("parakeet", isDirectory: true)
+    private static func parakeetState(
+        in modelsDirectory: URL,
+        fileManager: FileManager,
+        directoryName: String = "parakeet"
+    ) -> ModelState {
+        let rootURL = modelsDirectory.appendingPathComponent(directoryName, isDirectory: true)
         let manifestURL = rootURL.appendingPathComponent("install-manifest.json", isDirectory: false)
         let configURL = rootURL.appendingPathComponent("config.json", isDirectory: false)
         let vocabURL = rootURL.appendingPathComponent("parakeet_vocab.json", isDirectory: false)
@@ -125,8 +139,11 @@ enum KeyboardDictationModelStatus {
         let hasBaseArtifacts = fileManager.fileExists(atPath: manifestURL.path)
             && fileManager.fileExists(atPath: configURL.path)
             && fileManager.fileExists(atPath: vocabURL.path)
-        let hasCurrentArtifacts = fileManager.fileExists(atPath: currentEncoderURL.path)
-            && fileManager.fileExists(atPath: currentJointURL.path)
+        // Parakeet Ultra keeps v3's joint with an int8 encoder named `Encoder.mlmodelc`.
+        let hasCurrentArtifacts = (
+            fileManager.fileExists(atPath: currentEncoderURL.path)
+                || fileManager.fileExists(atPath: legacyEncoderURL.path)
+        ) && fileManager.fileExists(atPath: currentJointURL.path)
         let hasLegacyArtifacts = fileManager.fileExists(atPath: legacyEncoderURL.path)
             && (
                 fileManager.fileExists(atPath: legacyJointURL.path)
@@ -140,5 +157,28 @@ enum KeyboardDictationModelStatus {
         }
 
         return .repairRequired
+    }
+
+    /// A GigaAM install is ready once the app has compiled its three models; the downloaded
+    /// packages are gone by then.
+    private static func gigaAMState(in modelsDirectory: URL, fileManager: FileManager) -> ModelState {
+        let rootURL = modelsDirectory.appendingPathComponent("gigaam", isDirectory: true)
+        let manifestURL = rootURL.appendingPathComponent("install-manifest.json", isDirectory: false)
+        let vocabularyURL = rootURL.appendingPathComponent("tokens.json", isDirectory: false)
+        let compiledModelURLs = ["GigaAMv4Encoder", "GigaAMv4DecoderStep", "GigaAMv4JointStep"].map {
+            rootURL
+                .appendingPathComponent("\($0).mlmodelc", isDirectory: true)
+                .appendingPathComponent("coremldata.bin", isDirectory: false)
+        }
+
+        guard fileManager.fileExists(atPath: rootURL.path) else { return .missing }
+
+        guard fileManager.fileExists(atPath: manifestURL.path),
+              fileManager.fileExists(atPath: vocabularyURL.path),
+              compiledModelURLs.allSatisfy({ fileManager.fileExists(atPath: $0.path) }) else {
+            return .repairRequired
+        }
+
+        return .ready
     }
 }

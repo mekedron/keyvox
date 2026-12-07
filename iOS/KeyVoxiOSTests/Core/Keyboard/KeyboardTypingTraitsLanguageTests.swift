@@ -7,7 +7,7 @@ import UIKit
 /// Swiping follows the typing language: a field that allows it swipes in a language with a swipe
 /// model and only taps in one without. Every bundled language bundles one.
 struct KeyboardTypingTraitsLanguageTests {
-    @Test(arguments: ["en", "de", "es", "fr"])
+    @Test(arguments: ["en", "de", "es", "fr", "ru"])
     func swipingNeedsTheLanguagesSwipeModel(identifier: String) throws {
         let defaults = try #require(UserDefaults(suiteName: "KeyboardTypingTraitsLanguageTests"))
         defaults.removePersistentDomain(forName: "KeyboardTypingTraitsLanguageTests")

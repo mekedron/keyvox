@@ -117,6 +117,10 @@ class Language:
     context_words: int = 107_000
     context_pairs: int = 800_000
     context_sequences: int = 600_000
+    # Capitalized words whose Tatoeba texts are left out, matched as written: an invented
+    # character's name that is also an everyday lowercase word, so names.py does not find it
+    # (Russian "Том", also "том", "volume", and "в том").
+    tatoeba_characters: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         # The keyboard's own reading of the language's text, from its language.json in the package:
@@ -294,6 +298,34 @@ LANGUAGES = {
         text_rules=_text_rules("«»“”"),
         deduplicate=True,
         opener_weights=_OPENER_WEIGHTS,
+    ),
+    # Russian, built for this fork alone (README, "Russian"): no YouTube-Commons transcripts, which
+    # would need every YouTube-Commons file scanned, and WildChat's user turns from its first 36 of
+    # 86 files.
+    "ru": Language(
+        identifier="ru",
+        sources=(
+            SourceUse(tatoeba("rus", "217c6483d243b99b076c36f2dbbd4f9b879ae4a73b8ccfe4b93bf377c1d01ffc")),
+            SourceUse(oasst2("ru")),
+            SourceUse(wildchat("ru", "01ee80964fa5741a46075b5bf775e3e7ba64eaf3eb4e94d49a0e424cf6033816")),
+            SourceUse(yodas2("ru", "77d1879d9b131b0d0a1ef14af7907bf9a40d395f5db6ac5dbcfbb4719362ebc0")),
+        ),
+        # Tagged afresh with the tagger's language set; no snapshot is recorded.
+        word_kinds=AppleTaggerKinds(tagger_language="ru"),
+        vocabulary=LexiconVocabulary(
+            word_list=latinime_word_list("ru", "8ef73a234018d23f5ca9ccc6cb65adecfd5667e87a8b6c6f1ed13ab86abad16e"),
+            # Russian lexemes' forms, with the stress marks Wikidata writes left off.
+            lexicons=(wikidata_forms("ru", "3bc88907034e1aae839c09880a9f3628f90642ab9abf3edf70a6d4be0f4dc77d"),),
+        ),
+        # CLDR's Russian quotation marks.
+        text_rules=_text_rules("«»„“"),
+        deduplicate=True,
+        opener_weights=_OPENER_WEIGHTS,
+        # Text people wrote counts more than speech, as Spanish's does: YODAS2's captions are most
+        # of the words.
+        count_weights={"tatoeba": 5, "oasst2": 5, "wildchat": 5},
+        # Tatoeba's Tom, in 167,000 of its 1,244,000 Russian sentences.
+        tatoeba_characters=("Том", "Тома", "Тому", "Томом", "Томе"),
     ),
 }
 

@@ -21,7 +21,11 @@ struct OnboardingSetupScreen: View {
     @State private var displaysMicrophoneStepCompletion = false
     @State private var hasPendingMicrophoneStepCompletion = false
     @State private var pendingDownloadConfirmation: PendingDownloadConfirmation?
-    private let onboardingModelID: DictationModelID = .whisperBase
+    /// The model onboarding installs. The personal fork defaults to GigaAM v4, the strongest
+    /// model for Russian; the person can pick another before downloading.
+    @State private var onboardingModelID: DictationModelID = .gigaAMV4
+
+    private static let onboardingModelChoices: [DictationModelID] = [.gigaAMV4, .parakeetUltra, .parakeetTdtV3, .whisperBase]
 
     @MainActor
     init(
@@ -83,6 +87,7 @@ struct OnboardingSetupScreen: View {
             }
         }
         .onAppear {
+            adoptStartedOnboardingModel()
             previousWarningToken = currentWarningToken
             previousModelStepCompletion = isModelStepCompleted
             displaysMicrophoneStepCompletion = microphonePermissionController.status == .granted
@@ -137,6 +142,9 @@ struct OnboardingSetupScreen: View {
             },
             extraContent: {
                 VStack(alignment: .leading, spacing: 8) {
+                    if onboardingModelState == .notInstalled {
+                        onboardingModelPicker
+                    }
                     if let progress = modelDownloadProgress {
                         ModelDownloadProgress(progress: progress, showLabel: false)
                     } else if let error = modelManager.errorMessage {
@@ -229,7 +237,7 @@ struct OnboardingSetupScreen: View {
     private var modelStepDescription: String {
         switch onboardingModelState {
         case .notInstalled:
-            return "OpenAI Whisper Base (\(ApproximateDownloadSize.whisperBase))"
+            return Self.onboardingModelTitle(onboardingModelID)
         case .downloading(_, let phase), .installing(_, let phase):
             return phase.statusText
         case .ready:
@@ -353,7 +361,46 @@ struct OnboardingSetupScreen: View {
 
     private func selectOnboardingProviderIfReady() {
         guard onboardingModelState == .ready else { return }
-        settingsStore.activeDictationProvider = .whisper
+        settingsStore.activeDictationProvider = onboardingModelID.provider
+    }
+
+    private static func onboardingModelTitle(_ modelID: DictationModelID) -> String {
+        let name = DictationModelCatalog.descriptor(for: modelID).displayName
+        return "\(name) (\(ApproximateDownloadSize.dictationModel(modelID)))"
+    }
+
+    private var onboardingModelPicker: some View {
+        Menu {
+            ForEach(Self.onboardingModelChoices, id: \.self) { modelID in
+                Button {
+                    appHaptics.light()
+                    onboardingModelID = modelID
+                } label: {
+                    if modelID == onboardingModelID {
+                        Label(Self.onboardingModelTitle(modelID), systemImage: "checkmark")
+                    } else {
+                        Text(Self.onboardingModelTitle(modelID))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text("Choose another model", comment: "Menu on the onboarding model setup step that picks which dictation model to download.")
+                Image(systemName: "chevron.down")
+            }
+            .font(.appFont(13))
+            .foregroundStyle(.yellow)
+        }
+    }
+
+    /// Keeps onboarding on a model that is already downloading or installed, such as one started
+    /// before the person picked another.
+    private func adoptStartedOnboardingModel() {
+        guard onboardingModelState == .notInstalled,
+              let started = Self.onboardingModelChoices.first(where: { modelManager.state(for: $0) != .notInstalled }) else {
+            return
+        }
+        onboardingModelID = started
     }
 
     private func emitStepCompletionHaptic(previousCompletion: inout Bool?, newValue: Bool) {

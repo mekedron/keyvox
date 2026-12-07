@@ -4,7 +4,7 @@ import SwiftUI
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
 /// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then the Languages
 /// row that opens `KeyboardLanguagesSettingsView`, then the layout options with their descriptions,
-/// then resetting what the keyboard learned from the user's typing.
+/// Dictation Only among them, then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
@@ -30,6 +30,7 @@ struct KeyboardSettingsView: View {
                     if hingePresence.hasHinge {
                         splitKeyboardSection
                     }
+                    dictationOnlySection
                     compactKeysSection
                         .appHighlightGlow(isActive: glowingSection == .compactKeys)
                         .id(KeyboardSettingsSection.compactKeys)
@@ -184,6 +185,29 @@ struct KeyboardSettingsView: View {
                     title: KeyboardSettingsCopy.leftHandedNumberPadTitle,
                     isOn: $settingsStore.leftHandedKeyboardLayoutEnabled
                 )
+            }
+        }
+    }
+
+    /// The Dictation Only switch, and while it is on, whether the words show while speaking.
+    private var dictationOnlySection: some View {
+        AppCard {
+            VStack(spacing: 16) {
+                SettingsRow(
+                    icon: "mic.circle",
+                    title: KeyboardSettingsCopy.dictationOnlyTitle,
+                    description: KeyboardSettingsCopy.dictationOnlyDescription,
+                    isOn: $settingsStore.dictationOnlyKeyboardEnabled
+                )
+                if settingsStore.dictationOnlyKeyboardEnabled {
+                    divider
+                    SettingsRow(
+                        icon: "text.bubble",
+                        title: KeyboardSettingsCopy.dictationLivePreviewTitle,
+                        description: KeyboardSettingsCopy.dictationLivePreviewDescription,
+                        isOn: $settingsStore.dictationLivePreviewEnabled
+                    )
+                }
             }
         }
     }

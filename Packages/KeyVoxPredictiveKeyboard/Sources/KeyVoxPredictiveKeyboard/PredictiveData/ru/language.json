@@ -1,0 +1,15 @@
+{
+  "identifier": "ru",
+  "defaultLetterLayout": "Russian",
+  "alternativeLetterLayouts": [],
+  "editLetters": "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+  "vowels": "аеёиоуыэюя",
+  "alwaysCapitalizedWords": [],
+  "quotationMarks": {
+    "openingSingle": "‘",
+    "closingSingle": "’",
+    "openingDouble": "«",
+    "closingDouble": "»"
+  },
+  "webEndingsLocale": "ru"
+}

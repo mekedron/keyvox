@@ -1,0 +1,15 @@
+е	right	е ё
+ь	left	ь ъ
+Е	right	Е Ё
+Ь	left	Ь Ъ
+0	left	0 °
+-	right	- – — •
+/	right	/ \
+$	right	$ ¢ € £ ¥ ₩ ₽
+&	right	& §
+"	strictly-left	" « » „ “ ”
+.	right	. …
+?	right	? ¿
+!	right	! ¡
+’	left	' ’ ‘ `
+%	right	% ‰

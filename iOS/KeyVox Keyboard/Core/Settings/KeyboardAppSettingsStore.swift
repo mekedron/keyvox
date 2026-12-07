@@ -157,6 +157,16 @@ final class KeyboardAppSettingsStore {
         defaults?.set(active, forKey: UserDefaultsKeys.compactKeysActive)
     }
 
+    /// Whether the keyboard shows only a big microphone, with no keys to type on; off by default.
+    var isDictationOnlyKeyboardEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
+    }
+
+    /// Whether the dictation-only keyboard shows the words as they are spoken; on by default.
+    var isDictationLivePreviewEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
+    }
+
     var isSplitKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
     }

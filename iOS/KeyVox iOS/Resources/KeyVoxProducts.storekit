@@ -15,7 +15,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.cueit.keyvox.speak.unlimited",
+      "productID" : "com.mekedron.keyvox.speak.unlimited",
       "referenceName" : "KeyVox Speak Unlimited",
       "type" : "NonConsumable"
     },
@@ -30,7 +30,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.cueit.keyvox.vibes.unlocked",
+      "productID" : "com.mekedron.keyvox.vibes.unlocked",
       "referenceName" : "KeyVox Vibes Unlock",
       "type" : "NonConsumable"
     }

@@ -145,6 +145,15 @@ struct DictationShortcutSetupOnboardingView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 12) {
+            if selectedPage == .addShortcut, hasRequestedShortcutInstallation || opensAfterCompletedSetup {
+                // Lets someone who deleted the shortcut, or whose install didn't finish, add it again.
+                Button(action: addShortcut) {
+                    Text("Add Shortcut Again", comment: "Secondary button in the dictation shortcut setup that hands the KeyVox shortcut to the Shortcuts app again.")
+                        .font(.appFont(16))
+                        .foregroundStyle(.yellow)
+                }
+            }
+
             AppActionButton(
                 title: actionTitle,
                 style: .primary,
@@ -206,6 +215,8 @@ struct DictationShortcutSetupOnboardingView: View {
             return String(localized: "Next", comment: "Button that moves to the next page of the dictation shortcut setup.")
         case .actionButtonDemoHandoff:
             return String(localized: "Set Up Keyboard", comment: "Button on the last page of the dictation shortcut setup during onboarding that moves on to keyboard setup.")
+        case .backTap:
+            return hasRequestedSettings ? String(localized: "Set Up Keyboard", comment: "Button on the last page of the dictation shortcut setup during onboarding that moves on to keyboard setup.") : String(localized: "Open Settings", comment: "Button in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.")
         }
     }
 
@@ -232,6 +243,13 @@ struct DictationShortcutSetupOnboardingView: View {
             }
         case .actionButtonDemoHandoff:
             complete()
+        case .backTap:
+            if hasRequestedSettings {
+                complete()
+            } else {
+                hasRequestedSettings = true
+                openSettings()
+            }
         }
     }
 

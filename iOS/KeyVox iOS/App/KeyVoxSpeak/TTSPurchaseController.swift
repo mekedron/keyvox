@@ -19,7 +19,7 @@ protocol TTSPurchaseGating {
 
 @MainActor
 final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
-    nonisolated static let unlockProductID = "com.cueit.keyvox.speak.unlimited"
+    nonisolated static let unlockProductID = "com.mekedron.keyvox.speak.unlimited"
     nonisolated static let dailyFreeSpeakLimit = 2
 
     @Published private(set) var isTTSUnlocked: Bool
@@ -52,7 +52,10 @@ final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
         self.calendar = calendar
         self.bypassFreeSpeakLimitInDebug = bypassFreeSpeakLimit
         self.bypassFreeSpeakLimitInAllDebugBuilds = bypassFreeSpeakLimitInAllDebugBuilds
-        self.isTTSUnlocked = defaults.bool(forKey: UserDefaultsKeys.App.isTTSUnlocked)
+        self.isTTSUnlocked = store.unlocksEverything || defaults.bool(forKey: UserDefaultsKeys.App.isTTSUnlocked)
+        if store.unlocksEverything {
+            defaults.set(true, forKey: UserDefaultsKeys.App.isTTSUnlocked)
+        }
         refreshUsageState()
         startListeningForTransactionUpdatesIfNeeded()
 
@@ -74,7 +77,7 @@ final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
     ) {
         self.init(
             defaults: defaults,
-            store: AppStoreTTSUnlockStore(),
+            store: PersonalUnlockStore(),
             now: now,
             calendar: calendar,
             bypassFreeSpeakLimit: bypassFreeSpeakLimit,

@@ -55,8 +55,8 @@ struct KeyVoxStyleRewriteIPCResponse: Codable, Equatable {
 }
 
 enum KeyVoxIPCBridge {
-    static let appGroupID = "group.com.cueit.keyvox"
-    static let keyboardBundleIdentifier = "com.cueit.keyvox.ios.keyboard"
+    static let appGroupID = "group.com.mekedron.keyvox"
+    static let keyboardBundleIdentifier = "com.mekedron.keyvox.ios.keyboard"
     
     // MARK: - Keys
     enum Key {
@@ -66,6 +66,8 @@ enum KeyVoxIPCBridge {
         static let transcriptionID = "latestTranscriptionID"
         static let transcriptionStyleIdentifier = "latestTranscriptionStyleIdentifier"
         static let transcriptionIsFromEarlierDictation = "latestTranscriptionIsFromEarlierDictation"
+        /// The words of the recording in progress so far, for the dictation-only keyboard.
+        static let liveDictationPreview = "liveDictationPreview"
         static let sessionTimestamp = "session_timestamp"
         static let sessionHasBluetoothAudioRoute = "sessionHasBluetoothAudioRoute"
         static let recentTTSPlaybackTimestamp = "recentTTSPlayback_timestamp"
@@ -91,33 +93,33 @@ enum KeyVoxIPCBridge {
     
     // MARK: - Notifications
     enum Notification {
-        static let startRecording = "com.cueit.keyvox.startRecording"
-        static let stopRecording = "com.cueit.keyvox.stopRecording"
-        static let cancelRecording = "com.cueit.keyvox.cancelRecording"
-        static let disableSession = "com.cueit.keyvox.disableSession"
-        static let recordingStarted = "com.cueit.keyvox.recordingStarted"
-        static let recordingStartFailed = "com.cueit.keyvox.recordingStartFailed"
-        static let transcribingStarted = "com.cueit.keyvox.transcribingStarted"
-        static let transcriptionReady = "com.cueit.keyvox.transcriptionReady"
-        static let noSpeech = "com.cueit.keyvox.noSpeech"
-        static let startTTS = "com.cueit.keyvox.startTTS"
-        static let stopTTS = "com.cueit.keyvox.stopTTS"
-        static let pauseTTS = "com.cueit.keyvox.pauseTTS"
-        static let resumeTTS = "com.cueit.keyvox.resumeTTS"
-        static let ttsPreparing = "com.cueit.keyvox.ttsPreparing"
-        static let ttsPlaying = "com.cueit.keyvox.ttsPlaying"
-        static let ttsPaused = "com.cueit.keyvox.ttsPaused"
-        static let ttsResumed = "com.cueit.keyvox.ttsResumed"
-        static let ttsFinished = "com.cueit.keyvox.ttsFinished"
-        static let ttsStopped = "com.cueit.keyvox.ttsStopped"
-        static let ttsFailed = "com.cueit.keyvox.ttsFailed"
-        static let pendingURLRouteReady = "com.cueit.keyvox.pendingURLRouteReady"
-        static let vibeSelectionChanged = "com.cueit.keyvox.vibeSelectionChanged"
-        static let listFormattingChanged = "com.cueit.keyvox.listFormattingChanged"
-        static let autoParagraphsChanged = "com.cueit.keyvox.autoParagraphsChanged"
-        static let autoCapitalizationChanged = "com.cueit.keyvox.autoCapitalizationChanged"
-        static let autoCorrectionChanged = "com.cueit.keyvox.autoCorrectionChanged"
-        static let styleRewriteRequested = "com.cueit.keyvox.styleRewriteRequested"
+        static let startRecording = "com.mekedron.keyvox.startRecording"
+        static let stopRecording = "com.mekedron.keyvox.stopRecording"
+        static let cancelRecording = "com.mekedron.keyvox.cancelRecording"
+        static let disableSession = "com.mekedron.keyvox.disableSession"
+        static let recordingStarted = "com.mekedron.keyvox.recordingStarted"
+        static let recordingStartFailed = "com.mekedron.keyvox.recordingStartFailed"
+        static let transcribingStarted = "com.mekedron.keyvox.transcribingStarted"
+        static let transcriptionReady = "com.mekedron.keyvox.transcriptionReady"
+        static let noSpeech = "com.mekedron.keyvox.noSpeech"
+        static let startTTS = "com.mekedron.keyvox.startTTS"
+        static let stopTTS = "com.mekedron.keyvox.stopTTS"
+        static let pauseTTS = "com.mekedron.keyvox.pauseTTS"
+        static let resumeTTS = "com.mekedron.keyvox.resumeTTS"
+        static let ttsPreparing = "com.mekedron.keyvox.ttsPreparing"
+        static let ttsPlaying = "com.mekedron.keyvox.ttsPlaying"
+        static let ttsPaused = "com.mekedron.keyvox.ttsPaused"
+        static let ttsResumed = "com.mekedron.keyvox.ttsResumed"
+        static let ttsFinished = "com.mekedron.keyvox.ttsFinished"
+        static let ttsStopped = "com.mekedron.keyvox.ttsStopped"
+        static let ttsFailed = "com.mekedron.keyvox.ttsFailed"
+        static let pendingURLRouteReady = "com.mekedron.keyvox.pendingURLRouteReady"
+        static let vibeSelectionChanged = "com.mekedron.keyvox.vibeSelectionChanged"
+        static let listFormattingChanged = "com.mekedron.keyvox.listFormattingChanged"
+        static let autoParagraphsChanged = "com.mekedron.keyvox.autoParagraphsChanged"
+        static let autoCapitalizationChanged = "com.mekedron.keyvox.autoCapitalizationChanged"
+        static let autoCorrectionChanged = "com.mekedron.keyvox.autoCorrectionChanged"
+        static let styleRewriteRequested = "com.mekedron.keyvox.styleRewriteRequested"
     }
     
     static let heartbeatFreshnessWindow: TimeInterval = 5 // 5 seconds (active heartbeat is 1Hz)
@@ -191,7 +193,18 @@ enum KeyVoxIPCBridge {
         let d = defaults
         d?.removeObject(forKey: Key.recordingState)
         d?.removeObject(forKey: Key.recordingStateTimestamp)
+        d?.removeObject(forKey: Key.liveDictationPreview)
         clearLiveMeter()
+    }
+
+    /// Publishes the words of the containing app's recording in progress so far, or clears them
+    /// with nil; the app clears them before each recording starts.
+    static func setLiveDictationPreview(_ text: String?) {
+        if let text, !text.isEmpty {
+            defaults?.set(text, forKey: Key.liveDictationPreview)
+        } else {
+            defaults?.removeObject(forKey: Key.liveDictationPreview)
+        }
     }
 
     static func setTTSState(_ state: KeyVoxTTSState, errorMessage: String? = nil) {
@@ -451,6 +464,11 @@ enum KeyVoxIPCBridge {
 
     static func latestTranscriptionStyleIdentifier() -> String? {
         defaults?.string(forKey: Key.transcriptionStyleIdentifier)
+    }
+
+    /// The words of the containing app's recording in progress so far, while it publishes them.
+    static func liveDictationPreview() -> String? {
+        defaults?.string(forKey: Key.liveDictationPreview)
     }
 
     static func currentTTSState() -> KeyVoxTTSState {

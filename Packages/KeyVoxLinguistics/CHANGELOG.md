@@ -6,6 +6,10 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [Unreleased]
+
+- Adds Russian's list, `capitalized_spellings_ru.txt` (43,031 spellings), built by `Tools/KeyVoxLanguageModel` for this fork's Russian typing language.
+
 ## [1.1.0] - 2026-11-24
 
 The words spelled only with capitals are bundled per language, so the keyboard reads the list of the language it types in.

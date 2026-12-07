@@ -10,7 +10,7 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
     typealias StateChangeHandler = @Sendable (ModelBackgroundDownloadJob?) -> Void
     typealias TaskSnapshotProvider = @MainActor (UUID) async -> [String: ModelBackgroundDownloadTaskSnapshot]
 
-    static let sessionIdentifier = "com.cueit.keyvox.model-download.background-session"
+    static let sessionIdentifier = "com.mekedron.keyvox.model-download.background-session"
 
     var stateDidChange: StateChangeHandler?
 

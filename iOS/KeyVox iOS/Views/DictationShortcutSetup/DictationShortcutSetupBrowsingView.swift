@@ -78,14 +78,23 @@ struct DictationShortcutSetupBrowsingView: View {
     private func actionSlot(for page: DictationShortcutSetupPage) -> some View {
         switch mode {
         case .existingUserIntroduction:
-            AppActionButton(
-                title: guidedActionTitle(for: page),
-                style: .primary,
-                fillsWidth: true,
-                size: .compact,
-                fontSize: 22,
-                action: { handleGuidedAction(for: page) }
-            )
+            VStack(spacing: 12) {
+                if page == .addShortcut, hasRequestedShortcutInstallation {
+                    Button(action: addShortcut) {
+                        Text("Add Shortcut Again", comment: "Secondary button in the dictation shortcut setup that hands the KeyVox shortcut to the Shortcuts app again.")
+                            .font(.appFont(16))
+                            .foregroundStyle(.yellow)
+                    }
+                }
+                AppActionButton(
+                    title: guidedActionTitle(for: page),
+                    style: .primary,
+                    fillsWidth: true,
+                    size: .compact,
+                    fontSize: 22,
+                    action: { handleGuidedAction(for: page) }
+                )
+            }
         case .settingsReference:
             switch page {
             case .addShortcut:
@@ -97,7 +106,7 @@ struct DictationShortcutSetupBrowsingView: View {
                     fontSize: 22,
                     action: addShortcut
                 )
-            case .actionButtonShortcutSelection:
+            case .actionButtonShortcutSelection, .backTap:
                 AppActionButton(
                     title: String(localized: "Open Settings", comment: "Button in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language."),
                     style: .primary,
@@ -134,6 +143,8 @@ struct DictationShortcutSetupBrowsingView: View {
             String(localized: "Next", comment: "Button that moves to the next page of the dictation shortcut setup.")
         case .actionButtonDemoHandoff:
             String(localized: "Finish", comment: "Button that finishes the dictation shortcut setup.")
+        case .backTap:
+            hasRequestedSettings ? String(localized: "Finish", comment: "Button that finishes the dictation shortcut setup.") : String(localized: "Open Settings", comment: "Button in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.")
         }
     }
 
@@ -160,6 +171,13 @@ struct DictationShortcutSetupBrowsingView: View {
             }
         case .actionButtonDemoHandoff:
             finish()
+        case .backTap:
+            if hasRequestedSettings {
+                finish()
+            } else {
+                hasRequestedSettings = true
+                openSettings()
+            }
         }
     }
 

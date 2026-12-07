@@ -13,7 +13,7 @@ enum SessionDisableTiming: String, CaseIterable, Identifiable {
     case oneHour
     case never
 
-    nonisolated static let `default`: SessionDisableTiming = .fifteenMinutes
+    nonisolated static let `default`: SessionDisableTiming = .immediately
 
     var id: String { rawValue }
 
@@ -116,8 +116,16 @@ final class AppSettingsStore: ObservableObject {
     enum ActiveDictationProvider: String, CaseIterable, Identifiable {
         case whisper
         case parakeet
+        case parakeetUltra
+        case gigaAM
 
         var id: String { rawValue }
+
+        /// Whether the provider runs a transducer model through `ParakeetService` (Parakeet or
+        /// GigaAM), which detects the spoken language itself.
+        var isParakeet: Bool {
+            self != .whisper
+        }
 
         var displayName: String {
             switch self {
@@ -125,6 +133,10 @@ final class AppSettingsStore: ObservableObject {
                 return "Whisper Base"
             case .parakeet:
                 return "Parakeet v3"
+            case .parakeetUltra:
+                return "Parakeet Ultra"
+            case .gigaAM:
+                return "GigaAM v4"
             }
         }
 
@@ -134,6 +146,10 @@ final class AppSettingsStore: ObservableObject {
                 return .whisperBase
             case .parakeet:
                 return .parakeetTdtV3
+            case .parakeetUltra:
+                return .parakeetUltra
+            case .gigaAM:
+                return .gigaAMV4
             }
         }
 
@@ -141,8 +157,10 @@ final class AppSettingsStore: ObservableObject {
             switch self {
             case .whisper:
                 return String(localized: "Whisper model not found.", comment: "Dictation error message when the selected model is missing. Whisper is a brand name and stays in English.")
-            case .parakeet:
+            case .parakeet, .parakeetUltra:
                 return String(localized: "Parakeet model not found.", comment: "Dictation error message when the selected model is missing. Parakeet is a brand name and stays in English.")
+            case .gigaAM:
+                return String(localized: "GigaAM model not found.", comment: "Dictation error message when the selected model is missing. GigaAM is a brand name and stays in English.")
             }
         }
 
@@ -150,7 +168,7 @@ final class AppSettingsStore: ObservableObject {
             switch self {
             case .whisper:
                 return .whisper
-            case .parakeet:
+            case .parakeet, .parakeetUltra, .gigaAM:
                 return .parakeet
             }
         }
@@ -255,6 +273,20 @@ final class AppSettingsStore: ObservableObject {
             if compactKeysEnabled == false {
                 defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
             }
+        }
+    }
+
+    /// Whether the keyboard shows only a big microphone, with no keys to type on.
+    @Published var dictationOnlyKeyboardEnabled: Bool {
+        didSet {
+            defaults.set(dictationOnlyKeyboardEnabled, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
+        }
+    }
+
+    /// Whether the dictation-only keyboard shows the words as they are spoken.
+    @Published var dictationLivePreviewEnabled: Bool {
+        didSet {
+            defaults.set(dictationLivePreviewEnabled, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
         }
     }
 
@@ -410,6 +442,8 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
+        dictationOnlyKeyboardEnabled = Self.resolvedDictationOnlyKeyboardEnabled(from: defaults)
+        dictationLivePreviewEnabled = Self.resolvedDictationLivePreviewEnabled(from: defaults)
         autoCapitalizationEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
         autoCorrectionEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
@@ -503,6 +537,23 @@ final class AppSettingsStore: ObservableObject {
 
     nonisolated static func resolvedListFormattingEnabled(from defaults: UserDefaults) -> Bool {
         defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
+    }
+
+    /// Whether the keyboard is the dictation-only keyboard; off unless the user turns it on.
+    nonisolated static func resolvedDictationOnlyKeyboardEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
+    }
+
+    /// Whether the dictation-only keyboard shows the words as they are spoken; on unless the user
+    /// turns it off.
+    nonisolated static func resolvedDictationLivePreviewEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
+    }
+
+    /// Whether a recording should be transcribed as it goes, for the dictation-only keyboard to
+    /// show the words while the user speaks: only while that keyboard and its live words are on.
+    nonisolated static func resolvedProducesLiveDictationPreview(from defaults: UserDefaults) -> Bool {
+        resolvedDictationOnlyKeyboardEnabled(from: defaults) && resolvedDictationLivePreviewEnabled(from: defaults)
     }
 
     nonisolated static func resolvedAutoCapitalizationEnabled(from defaults: UserDefaults) -> Bool {

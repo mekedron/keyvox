@@ -37,6 +37,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     private var isCapturing = false
     private var isAudioUnitReady = false
     private var latestMeterSample: AudioIndicatorSample?
+    private var latestLivePreview: String?
     private var isPrepared = false
     private var isFinishingInBackground = false
     private var isAwaitingOutcome = false
@@ -66,6 +67,12 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     /// The live meter while recording, for the keyboard's audio indicator.
     var currentAudioIndicatorSample: AudioIndicatorSample? {
         phase == .recording ? latestMeterSample : nil
+    }
+
+    /// The words recorded so far while recording and transcribing, when the extension previews
+    /// them for the dictation-only keyboard.
+    var currentLivePreview: String? {
+        phase == .recording || phase == .finishing ? latestLivePreview : nil
     }
 
     func prepare() {
@@ -193,6 +200,9 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
                 signalState: meter.signalState.audioIndicatorSignalState,
                 timestamp: Date().timeIntervalSince1970
             )
+            if let livePreview = meter.livePreview {
+                self.latestLivePreview = livePreview
+            }
         }
     }
 
@@ -269,6 +279,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         isCapturing = false
         isAudioUnitReady = false
         latestMeterSample = nil
+        latestLivePreview = nil
         return dictationID
     }
 

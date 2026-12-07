@@ -9,7 +9,7 @@ struct ToggleKeyVoxDictationIntent: AudioRecordingIntent, LiveActivityIntent {
 
     @Parameter(
         title: "Release Mic Immediately",
-        default: false
+        default: true
     )
     var releaseMicImmediately: Bool
 
