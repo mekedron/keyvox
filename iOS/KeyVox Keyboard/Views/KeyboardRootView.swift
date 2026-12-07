@@ -635,7 +635,13 @@ final class KeyboardRootView: UIView {
         // The height follows the keyboard's shape only once the keyboard lays out, so while it
         // sizes up it can ask for more than the keyboard holds. Just below required, it gives way
         // then instead of forcing Auto Layout to break the toolbar's constraints.
-        keyGridHeightConstraint?.priority = .required - 1
+        // Below the toolbar row's own height, so when the system makes the keyboard taller than it
+        // asks for (iOS 26 and later hold third-party keyboards to a minimum height), the keys take
+        // the extra height instead of it opening up as empty space above the toolbar.
+        keyGridHeightConstraint?.priority = .defaultHigh
+        let toolbarRowHeightConstraint = contentStack.heightAnchor.constraint(equalTo: leadingControlsStack.heightAnchor)
+        toolbarRowHeightConstraint.priority = .required - 1
+        toolbarRowHeightConstraint.isActive = true
 
         NSLayoutConstraint.activate([
             // Fixed width for both control containers ensures the logo stays perfectly centered

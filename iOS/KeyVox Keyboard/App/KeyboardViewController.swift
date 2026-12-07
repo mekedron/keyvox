@@ -311,6 +311,7 @@ final class KeyboardViewController: UIInputViewController {
         showsNextKeyboardKey = needsInputModeSwitchKey
     }
 
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         extensionHostIsActive = true
