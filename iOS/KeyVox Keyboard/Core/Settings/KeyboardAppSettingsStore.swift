@@ -157,20 +157,27 @@ final class KeyboardAppSettingsStore {
         defaults?.set(active, forKey: UserDefaultsKeys.compactKeysActive)
     }
 
-    /// Whether the keyboard is Dictation First, opening on its dictation screen; off by default.
-    var isDictationOnlyKeyboardEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
+    /// Whether the toolbar microphone opens Full-Screen Dictation; on by default.
+    var isFullScreenDictationEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) as? Bool ?? true
     }
 
-    /// Whether the dictation-only keyboard shows the words as they are spoken; on by default.
+    /// Whether the keyboard opens on Full-Screen Dictation's dictation screen: off by default, and
+    /// only while Full-Screen Dictation is on.
+    var isDictationOnlyKeyboardEnabled: Bool {
+        isFullScreenDictationEnabled
+            && defaults?.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
+    }
+
+    /// Whether Full-Screen Dictation shows the words as they are spoken; on by default.
     var isDictationLivePreviewEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
     }
 
     /// Whether the words as they are spoken are typed straight into the field: off by default, and
-    /// only while Dictation First and its words while speaking are on.
+    /// only while Full-Screen Dictation and its words while speaking are on.
     var isDictationTypeWhileSpeakingEnabled: Bool {
-        isDictationOnlyKeyboardEnabled
+        isFullScreenDictationEnabled
             && isDictationLivePreviewEnabled
             && defaults?.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool ?? false
     }

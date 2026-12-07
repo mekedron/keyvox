@@ -2381,6 +2381,41 @@
         }
       }
     },
+    "Stopped: the cursor moved" : {
+      "comment" : "Status on the full-screen dictation panel for a moment after dictation stopped because the cursor, the selection, or the text changed while the words were being typed into the text field.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gestoppt: Cursor bewegt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detenido: el cursor se movió"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detenido: el cursor se movió"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêté : le curseur a bougé"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêté : le curseur a bougé"
+          }
+        }
+      }
+    },
     "Symbols" : {
       "comment" : "Emoji category name read by VoiceOver in the emoji keyboard. Use the name the system emoji keyboard uses in this language.",
       "localizations" : {

@@ -276,8 +276,16 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
-    /// Whether the keyboard is Dictation First: a dictation screen with a big microphone, and the
-    /// keys on demand.
+    /// Whether the toolbar microphone opens Full-Screen Dictation, a panel over the whole keyboard
+    /// that records at once and shows the words.
+    @Published var fullScreenDictationEnabled: Bool {
+        didSet {
+            defaults.set(fullScreenDictationEnabled, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
+        }
+    }
+
+    /// Whether the keyboard opens on Full-Screen Dictation's dictation screen, with a big
+    /// microphone and the keys on demand (Open on Dictation Screen).
     @Published var dictationOnlyKeyboardEnabled: Bool {
         didSet {
             defaults.set(dictationOnlyKeyboardEnabled, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
@@ -450,6 +458,8 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
+        Self.migrateDictationFirstToFullScreenDictation(in: defaults)
+        fullScreenDictationEnabled = Self.resolvedFullScreenDictationEnabled(from: defaults)
         dictationOnlyKeyboardEnabled = Self.resolvedDictationOnlyKeyboardEnabled(from: defaults)
         dictationLivePreviewEnabled = Self.resolvedDictationLivePreviewEnabled(from: defaults)
         dictationTypeWhileSpeakingEnabled = defaults.object(
@@ -550,21 +560,36 @@ final class AppSettingsStore: ObservableObject {
         defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
     }
 
-    /// Whether the keyboard is Dictation First; off unless the user turns it on.
+    /// Whether the toolbar microphone opens Full-Screen Dictation; on unless the user turns it off.
+    nonisolated static func resolvedFullScreenDictationEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) as? Bool ?? true
+    }
+
+    /// Turns Full-Screen Dictation on for anyone who had the dictation screen (Dictation First) on
+    /// before Full-Screen Dictation existed, since the screen now needs it.
+    nonisolated static func migrateDictationFirstToFullScreenDictation(in defaults: UserDefaults) {
+        guard defaults.object(forKey: UserDefaultsKeys.fullScreenDictationEnabled) == nil,
+              defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool == true else {
+            return
+        }
+        defaults.set(true, forKey: UserDefaultsKeys.fullScreenDictationEnabled)
+    }
+
+    /// Whether the keyboard opens on the dictation screen; off unless the user turns it on.
     nonisolated static func resolvedDictationOnlyKeyboardEnabled(from defaults: UserDefaults) -> Bool {
         defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
     }
 
-    /// Whether the dictation-only keyboard shows the words as they are spoken; on unless the user
-    /// turns it off.
+    /// Whether Full-Screen Dictation shows the words as they are spoken; on unless the user turns
+    /// it off.
     nonisolated static func resolvedDictationLivePreviewEnabled(from defaults: UserDefaults) -> Bool {
         defaults.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
     }
 
-    /// Whether a recording should be transcribed as it goes, for the dictation-only keyboard to
-    /// show the words while the user speaks: only while that keyboard and its live words are on.
+    /// Whether a recording should be transcribed as it goes, for Full-Screen Dictation to show the
+    /// words while the user speaks: only while it and its live words are on.
     nonisolated static func resolvedProducesLiveDictationPreview(from defaults: UserDefaults) -> Bool {
-        resolvedDictationOnlyKeyboardEnabled(from: defaults) && resolvedDictationLivePreviewEnabled(from: defaults)
+        resolvedFullScreenDictationEnabled(from: defaults) && resolvedDictationLivePreviewEnabled(from: defaults)
     }
 
     nonisolated static func resolvedAutoCapitalizationEnabled(from defaults: UserDefaults) -> Bool {

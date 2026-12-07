@@ -798,12 +798,14 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.LeftHandedKeyboardLayoutEnabled`
 - `KeyVox.CompactKeysEnabled`
 - `KeyVox.CompactKeysActive`
+- `KeyVox.FullScreenDictationEnabled`
+  - whether the toolbar microphone opens Full-Screen Dictation, written by the containing app and read by the keyboard; missing means on. The containing app writes it on once for a user with `KeyVox.DictationOnlyKeyboardEnabled` on
 - `KeyVox.DictationOnlyKeyboardEnabled`
-  - whether the keyboard is Dictation First (the setting's first name was Dictation Only, which the key keeps), written by the containing app and read by the keyboard; missing means off
+  - whether the keyboard opens on Full-Screen Dictation's dictation screen (Open on Dictation Screen; the setting's first names were Dictation Only and Dictation First, and the key keeps the first), written by the containing app and read by the keyboard; missing means off, and it applies only while `KeyVox.FullScreenDictationEnabled` is on
 - `KeyVox.DictationLivePreviewEnabled`
-  - whether Dictation First shows the words while the user speaks, written by the containing app; missing means on. The containing app and the Transcription AU extension preview a recording only while this and `KeyVox.DictationOnlyKeyboardEnabled` are both on (`AppSettingsStore.resolvedProducesLiveDictationPreview`)
+  - whether Full-Screen Dictation shows the words while the user speaks, written by the containing app; missing means on. The containing app and the Transcription AU extension preview a recording only while this and `KeyVox.FullScreenDictationEnabled` are both on (`AppSettingsStore.resolvedProducesLiveDictationPreview`)
 - `KeyVox.DictationTypeWhileSpeakingEnabled`
-  - whether the keyboard types the words into the field while the user speaks, written by the containing app; missing means off, and it applies only while the two keys above are on (`KeyboardAppSettingsStore.isDictationTypeWhileSpeakingEnabled`)
+  - whether the keyboard types the words into the field while the user speaks, written by the containing app; missing means off, and it applies only while `KeyVox.FullScreenDictationEnabled` and `KeyVox.DictationLivePreviewEnabled` are on (`KeyboardAppSettingsStore.isDictationTypeWhileSpeakingEnabled`)
 - `KeyVox.SplitKeyboardEnabled`
   - whether the keyboard may split on an open foldable's inner display in landscape, written by the containing app and read by the keyboard; missing means on
 - `KeyVox.SplitKeyboardActive`
@@ -919,7 +921,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it, and with `livePreview`, the words recorded so far, while the dictation-only keyboard's live words are on and a preview pass has words
+- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it, and with `livePreview`, the words recorded so far, while Full-Screen Dictation shows the words (`AppSettingsStore.resolvedProducesLiveDictationPreview`) and a preview pass has words
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
@@ -2247,7 +2249,7 @@ Rules:
 - each appearance must resolve the opening page and Compact Keys mode from App Group defaults through `KeyboardOpeningLayout` before presentation setup; the persisted compact mode applies whenever the number page shows, so the extension returns to the user's persisted mode after a keyboard switch
 - the controller must not read the focused field's document state until the host hands it over with the first `textDidChange(_:)` after appearing; reading earlier, even on a later main-thread turn, can reach freed host state
 - each appearance and each extension-host activation adopts any typing-memory reset and rechecks installed models through `KeyboardInstalledModels`
-- `AudioIndicatorDriver` attaches its update link to the logo bar view, or to the dictation-only view while that keyboard shows, when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
+- `AudioIndicatorDriver` attaches its update link to the logo bar view, or to the Full-Screen Dictation panel while it shows, when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
 - each UI update applies the saved keyboard theme as a `KeyboardThemeTrait` override on the controller, so a rebuilt presentation resolves the same theme
 
 Implementation split:
@@ -2672,40 +2674,40 @@ Keys and characters:
 - turning the Emoji Keyboard setting off removes the emoji key, closes an open emoji panel, and stops suggestion-bar emoji
 - under Display Zoom the emoji page, its bar, the search field and results, and the pickers shrink by the zoom, so they keep the rows and the size on screen they have with Display Zoom off
 
-### Dictation First
+### Full-Screen Dictation
 
-The Dictation First setting in the containing app's Keyboard settings opens the keyboard on a dictation screen with one big microphone, and shows the full keyboard on demand. The dictation screen is a second surface of the same controller, not a second keyboard:
+With the Full-Screen Dictation setting on (the default), the toolbar microphone covers the whole keyboard with a dictation panel at the keyboard's current height and starts recording at once; the panel shows the words while the user speaks, and the session ends on the screen it started from. With the setting off, the microphone dictates as it always did, with the keys showing. The panel is a second surface of the same controller, not a second keyboard:
 
-- `KeyboardDictationFirstMode` decides which screen shows: the dictation screen when the keyboard appears and when the setting turns on; the full keyboard after the dictation screen's keyboard key, once the user selects text while not dictating (`textDocumentProxy.selectedText` read on text and selection changes once the field state is handed over; nil, as without Full Access, changes nothing), or when the suggestion bar offers a rescued dictation while not dictating; clearing the selection never goes back, so editing does not flip the screens
-- on the full keyboard the toolbar microphone goes back to the dictation screen as it starts (or stops) a dictation, through the same `handleMicTap()`, and the dictation screen stays once the dictation finishes; reading aloud keeps the full keyboard
-- `KeyboardDictationOnlyView` is built beside `KeyboardRootView` on the appearance path, registered with `KeyboardPresentationViewRegistry`, and shown in its place while the mode shows dictation; each UI update reads the setting, and a change of screen resizes the keyboard between the two heights and moves the indicator's update link to the view that shows
-- a rescued dictation counts as seen only once the full keyboard's suggestion bar showed it
-- the keyboard is shorter than the full keyboard (`KeyboardDictationOnlyLayout`: 236 points upright, 172 on its side, shrunk by Display Zoom)
-- the microphone calls the same `handleMicTap()` as the toolbar's, so warm Darwin signaling, the dictation recorded in the keyboard through the Transcription AU extension, and the cold URL launch stay the only start and stop paths; cancel calls `handleCancelTap()`; the transcript goes in through `insertDictation`, like every dictation
-- while the toolbar would warn, the status shows the warning and the microphone fades; with Full Access off it opens the Full Access instructions, and with no model or no microphone access it does nothing
-- the status (`KeyboardDictationOnlyStatus`) follows the keyboard state: Tap to dictate, Starting, Listening, Transcribing, Done for a moment after a dictation went in, the start failure, or Speaking while copied text is read aloud
-- the row of keys holds the keyboard key, the globe only where the keyboard shows its own globe (`needsInputModeSwitchKey`), space, delete with the keys' hold-to-repeat and word deletion, and return in the field's return key style
-- waves (`KeyboardDictationWaveformView`) take the theme's microphone color and move with the indicator's level while listening, ripple while transcribing, and lie still otherwise; the microphone grows a little with the voice
+- Settings → Keyboard holds Full-Screen Dictation (`KeyVox.FullScreenDictationEnabled`, on when missing), and, while it is on, Show Words While Speaking (`KeyVox.DictationLivePreviewEnabled`, on), Type While Speaking under it (`KeyVox.DictationTypeWhileSpeakingEnabled`, off), and Open on Dictation Screen (`KeyVox.DictationOnlyKeyboardEnabled`, off); the last two apply only while the settings above them are on (`KeyboardAppSettingsStore`). The containing app turns Full-Screen Dictation on once for a user who had Dictation First, the older name of Open on Dictation Screen (`AppSettingsStore.migrateDictationFirstToFullScreenDictation`)
+- `KeyboardFullScreenDictation` runs a session: it takes the microphone and cancel taps, the dictation's state changes, the live words, the field's changes, the transcript, and the keyboard coming and going, and owns the panel's screen (`KeyboardDictationPanelMode`) and a short notice; `KeyboardDictationSessionController` owns the session's text and keeps it in the App Group (`KeyboardDictationSessionStore`, `KeyVox.KeyboardDictationSession`, dropped after 15 minutes); `KeyboardTextInputController` types and replaces the words
+- `KeyboardDictationOnlyView` shows in place of `KeyboardRootView` while a session runs or a notice shows (session mode: cancel, the big stop button, waves, the status, the latest lines of the words, and the globe only where the keyboard shows its own globe, `needsInputModeSwitchKey`; no space, delete, return, or keyboard key), and as the dictation screen with Open on Dictation Screen (home mode: the big microphone, the keyboard key, the globe, space, delete, and return); `KeyboardRootView` stays as it was underneath, so its page and the indicator's update link come back with it
+- the panel lays itself out from its own height (`KeyboardDictationOnlyLayout`): the microphone takes 45% of the room, between 44 and 84 points, the row of keys is 44 points (34 below 200), and the words take as many of their latest lines, up to four, as fit, each new line pushing out the first with an ellipsis (`KeyboardDictationPreviewText.latestLines`), so rotation, Display Zoom, and iPad sizes need no case of their own
+- the status (`KeyboardDictationOnlyStatus`) follows the keyboard state: Tap to dictate, Starting, Listening, Transcribing, Done for a moment after a dictation went in, the start failure, Stopped: the cursor moved, a warning, or Speaking while copied text is read aloud
+- every start and stop still goes through `KeyboardDictationController.handleMicTap()` and `handleCancelTap()`, so warm Darwin signaling, the dictation recorded in the keyboard through the Transcription AU extension, and the cold URL launch stay the only paths; the transcript goes in through `KeyboardFullScreenDictation.transcriptReady`, and a transcript that arrives before the field is handed over waits for it (`KeyboardDeferredTranscript`); reading aloud keeps the keys
+
+| Rule | Situation | What happens |
+| --- | --- | --- |
+| E1 | Cursor inside text | The transcript is composed for the text on both sides (`KeyboardTextInputController.composedDictationText`): a space before it unless one is there, a space after it before a word character, never two; the capital follows the text before; mid-sentence the first letter is lowercased unless capitalization keeps it ("I", dictionary words) and the final period is dropped before a lowercase word, a number, or punctuation. Words typed while speaking follow the same rules |
+| E2 | Text selected at the tap | The transcript replaces the selection with E1's rules. With Type While Speaking the first words replace it and the session remembers it; a cancel, no speech, a failure, or an empty transcript removes the words and puts the selection's text back. A selection the host does not report (`selectedText` nil) counts as a cursor |
+| E3 | The cursor moves, text is selected, the field changes, or the host changes the text while recording or transcribing | With Type While Speaking: the dictation is cancelled at once, its transcript never goes in, the words typed stay, "Stopped: the cursor moved" shows for a moment, then the keys. Checked on `textDidChange` and `selectionDidChange` (except within 0.3 seconds of the keyboard's own edit), before each new words, and right before the transcript. Without it: the dictation goes on and the transcript goes in at the cursor or over the selection as they are then |
+| E4 | The keyboard is dismissed or created again | The session record survives in the App Group. Once the new keyboard reads its field, a running dictation whose words are still in place continues (the cold-start launch included); words elsewhere, or another field, stop it as in E3. A dictation that finished meanwhile replaces its words with the rescued transcript, or the words wait for it |
+| E5 | The transcript replaces the words typed | It is exactly what the same dictation would insert without them, composed for the text before the first word; only the end that differs is deleted and typed; an empty transcript is E2's restore |
+| E6 | Taps that would start twice | A tap while transcribing does nothing, and a tap within 0.6 seconds of the last one does nothing (`KeyboardMicTapGate`) |
+| E7 | The screen the tap came from | The keys' page (letters, numbers, emoji, emoji search) stays under the panel and shows again when it ends; a session from the dictation screen ends there |
+| E8 | A dictation started outside the keyboard (Back Tap, Control Center) | While the keyboard shows, the panel shows with the words, without Type While Speaking; the transcript goes in at the cursor |
+| E9 | A start that cannot run | No model or no microphone access: the dictation screen's microphone shows the reason on the panel for 1.4 seconds, then the keys with the toolbar's warning; without Full Access it opens the instructions; a start failure shows on the panel, then the keys. A rescued dictation offered during a session sends the session's end to the keys, whose suggestion bar shows it |
+| E10 | Rotation, Display Zoom, iPad | The panel takes the keyboard's size and lays itself out from it |
 
 ### Live Dictation Preview
 
-The dictation models only transcribe a whole recording, so the words the dictation-only keyboard shows while the user speaks come from transcribing the audio recorded so far again and again (`LiveDictationPreviewTranscriber`). The preview never becomes the transcript.
+The dictation models only transcribe a whole recording, so the words Full-Screen Dictation shows while the user speaks come from transcribing the audio recorded so far again and again (`LiveDictationPreviewTranscriber`). The preview never becomes the transcript.
 
 - the recorder of the dictation runs it: `TranscriptionManager` for a recording the containing app makes, `TranscriptionAUSession` for one the keyboard records; both start it only when `AppSettingsStore.resolvedProducesLiveDictationPreview` is true and the selected model is installed
 - a pass transcribes the whole recording so far with the provider the final transcription uses, without the dictionary prompt, post-processing, or Vibes; a pass starts only when none is running, at least 1.5 seconds after the last one started, once at least 0.4 seconds of new audio came in, and never for a recording longer than three minutes, so a slow model previews less often instead of falling behind
 - before the final transcription, the recorder stops the preview and cancels a pass still running (`stopAndCancelPass()`), then runs the dictation pipeline on the whole recording as always; a provider's newer request replaces an older one, so a pass that was still running never reports, and the preview's generation counter drops any answer from before a stop
 - a cancelled recording stops the preview the same way; a recording that ends some other way, such as an interruption, stops the preview at its next check without cancelling, since the recording may be being transcribed
 - the containing app publishes the words with `KeyVoxIPCBridge.setLiveDictationPreview`, clears them before each recording starts and when a transcript is published, and `clearTransientOperationState()` clears them too; the Transcription AU extension returns them in its `appendAudio` answer
-- the keyboard reads them at most four times a second while recording or transcribing, from `KeyboardStandaloneDictation` for a dictation it records and from the App Group otherwise, and shows them under the microphone, dimmed while transcribing
-
-### Type While Speaking
-
-With Type While Speaking on, the keyboard also types the words recorded so far into the field while recording, on either screen, and the transcript replaces them:
-
-- `KeyboardTextInputController.typeLiveDictationPartial` spaces and capitalizes the words for the text before the first of them, as the transcript will be, and on each new pass deletes and types only the end that differs (`KeyboardLiveDictationPartial` keeps the words typed and the text before them); a pass with no words keeps the words typed before
-- before each change it checks that nothing is selected and the text before the cursor still ends with the words typed (only their end, and at least 24 characters of it, when the host hands over less); otherwise Type While Speaking stops for that dictation, the words stay where they are, and the transcript goes in at the cursor as usual
-- the transcript goes in through `insertDictation` with the words typed: `insertTranscriptionWithResult(_:replacingLivePartial:)` composes it exactly as a plain insertion would for the text before the words, then deletes and types only the end that differs, so spacing, capitalization, and punctuation match a dictation typed without them
-- a dictation that ends without a transcript (cancelled, no speech, a failure, or carried on in the background after the keyboard went away) deletes the words when they are still at the cursor; the keyboard state turns idle only after a transcript went in, so the words are gone before
+- the keyboard reads them at most four times a second while recording or transcribing, from `KeyboardStandaloneDictation` for a dictation it records and from the App Group otherwise, and shows them on the panel, dimmed while transcribing; with Type While Speaking they are also typed into the field (Full-Screen Dictation)
 
 ### Keyboard Theme Rules
 
@@ -2897,6 +2899,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - Home copied-text playback preparation presentation policy
 - stop-time capture processing
 - keyboard dictation controller behavior, including starting, stopping, cancelling, and falling back from a dictation made in the keyboard
+- Full-Screen Dictation's rules (`KeyboardFullScreenDictationTests`), each against a fake text field that can hide part of the text, hide the selection, and rewrite what is typed: spacing and capitals on both sides of a cursor inside text, a selection replaced and put back, every change that stops Type While Speaking without duplicate text and the same changes without it, a keyboard created again in the same field or another, the cold start, a transcript finished in the background, a transcript that differs from the words typed or is empty, ignored taps, the screen a session ends on, a dictation started outside the keyboard, a failed start, a new dictation after a stop, and the mid-text start against the real dictation controller
 - keyboard deterministic dictation formatting and latest-insertion change behavior
 - keyboard interaction haptics
 - keyboard controller presentation teardown and rebuild behavior

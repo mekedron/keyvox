@@ -189,18 +189,19 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    /// The Dictation First switch, and while it is on, whether the words show while speaking and,
-    /// while they do, whether they are typed into the text.
+    /// The Full-Screen Dictation switch, and while it is on, whether the words show while
+    /// speaking and, while they do, whether they are typed into the text, and whether the keyboard
+    /// opens on the dictation screen.
     private var dictationOnlySection: some View {
         AppCard {
             VStack(spacing: 16) {
                 SettingsRow(
                     icon: "mic.circle",
-                    title: KeyboardSettingsCopy.dictationOnlyTitle,
-                    description: KeyboardSettingsCopy.dictationOnlyDescription,
-                    isOn: $settingsStore.dictationOnlyKeyboardEnabled
+                    title: KeyboardSettingsCopy.fullScreenDictationTitle,
+                    description: KeyboardSettingsCopy.fullScreenDictationDescription,
+                    isOn: $settingsStore.fullScreenDictationEnabled
                 )
-                if settingsStore.dictationOnlyKeyboardEnabled {
+                if settingsStore.fullScreenDictationEnabled {
                     divider
                     SettingsRow(
                         icon: "text.bubble",
@@ -217,6 +218,13 @@ struct KeyboardSettingsView: View {
                             isOn: $settingsStore.dictationTypeWhileSpeakingEnabled
                         )
                     }
+                    divider
+                    SettingsRow(
+                        icon: "mic.square",
+                        title: KeyboardSettingsCopy.dictationOnlyTitle,
+                        description: KeyboardSettingsCopy.dictationOnlyDescription,
+                        isOn: $settingsStore.dictationOnlyKeyboardEnabled
+                    )
                 }
             }
         }

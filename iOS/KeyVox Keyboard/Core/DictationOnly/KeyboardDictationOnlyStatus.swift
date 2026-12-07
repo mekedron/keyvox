@@ -1,6 +1,7 @@
+import CoreGraphics
 import Foundation
 
-/// What the dictation-only keyboard says above its microphone, from the keyboard's state and
+/// What Full-Screen Dictation's panel says above its microphone, from the keyboard's state and
 /// the toolbar's warning, which comes first.
 enum KeyboardDictationOnlyStatus: Equatable {
     /// Nothing is happening; a tap on the microphone dictates.
@@ -12,6 +13,9 @@ enum KeyboardDictationOnlyStatus: Equatable {
     /// The dictation just went into the text.
     case inserted
     case startFailed
+    /// Type While Speaking stopped the dictation because the cursor, the selection, or the text
+    /// changed under its words.
+    case stoppedTextMoved
     /// Copied text is being read aloud.
     case speaking
     /// Dictation cannot run until the user fixes what the toolbar would warn about.
@@ -55,6 +59,8 @@ enum KeyboardDictationOnlyStatus: Equatable {
             return String(localized: "Done", comment: "Status above the big microphone of the dictation-only keyboard right after the dictated text was put into the text field.")
         case .startFailed:
             return String(localized: "Couldn't start dictation", comment: "Status above the big microphone of the dictation-only keyboard when the microphone could not be switched on, such as during a call.")
+        case .stoppedTextMoved:
+            return String(localized: "Stopped: the cursor moved", comment: "Status on the full-screen dictation panel for a moment after dictation stopped because the cursor, the selection, or the text changed while the words were being typed into the text field.")
         case .speaking:
             return String(localized: "Speaking…", comment: "Status above the big microphone of the dictation-only keyboard while KeyVox reads copied text aloud.")
         case .warning(let text):
@@ -63,8 +69,12 @@ enum KeyboardDictationOnlyStatus: Equatable {
     }
 
     var isWarning: Bool {
-        if case .warning = self { return true }
-        return false
+        switch self {
+        case .warning, .startFailed, .stoppedTextMoved:
+            return true
+        default:
+            return false
+        }
     }
 
     /// Whether the words recorded so far show under the microphone.
@@ -73,35 +83,33 @@ enum KeyboardDictationOnlyStatus: Equatable {
     }
 }
 
-/// The dictation-only keyboard's measurements: shorter than the full keyboard, with room for the
-/// status, the microphone over its wave, the words, and a row of keys.
+/// The panel's measurements, which follow the keyboard's height, so the panel fits the keyboard
+/// on its side, under Display Zoom, and on iPad.
 enum KeyboardDictationOnlyLayout {
-    /// The keyboard's height upright, and on its side, where the screen leaves less room.
-    static let portraitHeight: CGFloat = 236
-    static let landscapeHeight: CGFloat = 172
-
-    static let microphoneDiameter: CGFloat = 76
-    static let landscapeMicrophoneDiameter: CGFloat = 54
-    /// The lines of words shown under the microphone.
-    static let previewLineCount = 2
-    static let landscapePreviewLineCount = 1
     static let keyRowHeight: CGFloat = 44
-    static let landscapeKeyRowHeight: CGFloat = 34
+    static let compactKeyRowHeight: CGFloat = 34
+    /// Below this height the panel uses its compact sizes.
+    static let compactHeight: CGFloat = 200
+    static let largestMicrophoneDiameter: CGFloat = 84
+    static let smallestMicrophoneDiameter: CGFloat = 44
+    static let maximumPreviewLineCount = 4
 
-    /// The keyboard's height, shrunk by the Display Zoom like the other keyboards' heights.
-    static func keyboardHeight(isLandscape: Bool, zoom: KeyboardDisplayZoom = .none) -> CGFloat {
-        (isLandscape ? landscapeHeight : portraitHeight) * zoom.sizeScale
+    static func isCompact(height: CGFloat) -> Bool {
+        height < compactHeight
     }
 
-    static func microphoneDiameter(isLandscape: Bool) -> CGFloat {
-        isLandscape ? landscapeMicrophoneDiameter : microphoneDiameter
+    static func keyRowHeight(height: CGFloat) -> CGFloat {
+        isCompact(height: height) ? compactKeyRowHeight : keyRowHeight
     }
 
-    static func previewLineCount(isLandscape: Bool) -> Int {
-        isLandscape ? landscapePreviewLineCount : previewLineCount
+    /// The microphone's diameter for `room`, the height between the status and the keys.
+    static func microphoneDiameter(room: CGFloat) -> CGFloat {
+        min(max(room * 0.45, smallestMicrophoneDiameter), largestMicrophoneDiameter)
     }
 
-    static func keyRowHeight(isLandscape: Bool) -> CGFloat {
-        isLandscape ? landscapeKeyRowHeight : keyRowHeight
+    /// How many lines of words fit in `room` under the microphone, at least one.
+    static func previewLineCount(room: CGFloat, lineHeight: CGFloat) -> Int {
+        guard lineHeight > 0 else { return 1 }
+        return min(max(Int(room / lineHeight), 1), maximumPreviewLineCount)
     }
 }
