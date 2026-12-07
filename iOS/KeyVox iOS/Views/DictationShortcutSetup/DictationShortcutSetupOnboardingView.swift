@@ -145,6 +145,15 @@ struct DictationShortcutSetupOnboardingView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 12) {
+            if selectedPage == .addShortcut, hasRequestedShortcutInstallation || opensAfterCompletedSetup {
+                // Lets someone who deleted the shortcut, or whose install didn't finish, add it again.
+                Button(action: addShortcut) {
+                    Text("Add Shortcut Again", comment: "Secondary button in the dictation shortcut setup that hands the KeyVox shortcut to the Shortcuts app again.")
+                        .font(.appFont(16))
+                        .foregroundStyle(.yellow)
+                }
+            }
+
             AppActionButton(
                 title: actionTitle,
                 style: .primary,

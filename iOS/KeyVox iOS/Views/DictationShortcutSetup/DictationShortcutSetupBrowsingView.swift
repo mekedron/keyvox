@@ -78,14 +78,23 @@ struct DictationShortcutSetupBrowsingView: View {
     private func actionSlot(for page: DictationShortcutSetupPage) -> some View {
         switch mode {
         case .existingUserIntroduction:
-            AppActionButton(
-                title: guidedActionTitle(for: page),
-                style: .primary,
-                fillsWidth: true,
-                size: .compact,
-                fontSize: 22,
-                action: { handleGuidedAction(for: page) }
-            )
+            VStack(spacing: 12) {
+                if page == .addShortcut, hasRequestedShortcutInstallation {
+                    Button(action: addShortcut) {
+                        Text("Add Shortcut Again", comment: "Secondary button in the dictation shortcut setup that hands the KeyVox shortcut to the Shortcuts app again.")
+                            .font(.appFont(16))
+                            .foregroundStyle(.yellow)
+                    }
+                }
+                AppActionButton(
+                    title: guidedActionTitle(for: page),
+                    style: .primary,
+                    fillsWidth: true,
+                    size: .compact,
+                    fontSize: 22,
+                    action: { handleGuidedAction(for: page) }
+                )
+            }
         case .settingsReference:
             switch page {
             case .addShortcut:
