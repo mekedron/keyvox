@@ -20,6 +20,8 @@ protocol KeyboardStandaloneDictating: AnyObject {
     func prepare()
     func start()
     func stop()
+    /// Leaves the audio out of the recording while paused, or takes it again.
+    func setPaused(_ isPaused: Bool)
     /// Ends a recording, or one already being transcribed, because the keyboard is going away,
     /// and lets the extension finish transcribing it; the transcript is kept for the next
     /// keyboard to offer.

@@ -40,7 +40,6 @@ extension KeyboardViewController {
         self.popupOverlayView = popupOverlayView
         KeyboardPresentationViewRegistry.register(rootView, mountedBy: self)
         KeyboardPresentationViewRegistry.register(popupOverlayView, mountedBy: self)
-        ensureDictationOnlyView()
     }
 
     func activatePresentationBindingsIfNeeded() {
@@ -86,7 +85,7 @@ extension KeyboardViewController {
         vibesLongPressRecognizer.cancelsTouchesInView = true
         rootContainerView.vibesButton.addGestureRecognizer(vibesLongPressRecognizer)
         rootContainerView.speakButton.addTarget(self, action: #selector(handleSpeakTap), for: .touchUpInside)
-        rootContainerView.logoBarView.addTarget(self, action: #selector(handleMicTap), for: .touchUpInside)
+        addMicTargets(to: rootContainerView.logoBarView)
         rootContainerView.fullAccessInfoButton.addTarget(self, action: #selector(handleFullAccessInfoTap), for: .touchUpInside)
         rootContainerView.keyGridView.onKeyActivated = { [weak self] activation in
             self?.handleKeyActivation(activation) ?? false
@@ -153,18 +152,15 @@ extension KeyboardViewController {
         }
         indicatorDriver.onUpdate = { [weak self] timelineState in
             guard let self else { return }
-            if self.showsDictationPanel {
-                self.applyDictationOnlyTimelineState(timelineState)
-                return
-            }
             self.rootContainerView?.logoBarView.applyTimelineState(timelineState)
             self.rootContainerView?.logoBarView.applyPlaybackProgress(self.ipcManager.currentTTSPlaybackProgress())
+            self.applyMicRecordingTimelineState(timelineState)
         }
-        bindDictationOnlyView()
+        indicatorDriver.attach(to: rootContainerView.logoBarView)
+        attachedIndicatorView = rootContainerView.logoBarView
 
         dictationController.registerObservers()
         isPresentationBound = true
-        attachIndicatorDriver()
         startOfferingRescuedDictation()
         setFullAccessInstructionsPresented(false)
     }
@@ -179,7 +175,6 @@ extension KeyboardViewController {
         predictionCoordinator.onBarChange = nil
         predictionCoordinator.clearBar()
         rootContainerView?.logoBarView.applyPlaybackProgress(0)
-        unbindDictationOnlyView()
 
         if let rootContainerView {
             rootContainerView.settingsButton.removeTarget(self, action: #selector(handleSettingsTap), for: .touchUpInside)
@@ -204,7 +199,7 @@ extension KeyboardViewController {
                 rootContainerView.vibesButton.removeGestureRecognizer($0)
             }
             rootContainerView.speakButton.removeTarget(self, action: #selector(handleSpeakTap), for: .touchUpInside)
-            rootContainerView.logoBarView.removeTarget(self, action: #selector(handleMicTap), for: .touchUpInside)
+            removeMicTargets(from: rootContainerView.logoBarView)
             rootContainerView.fullAccessInfoButton.removeTarget(self, action: #selector(handleFullAccessInfoTap), for: .touchUpInside)
             rootContainerView.keyGridView.onKeyActivated = nil
             unconfigureEmojiPage(rootContainerView.emojiPageView)
@@ -252,7 +247,6 @@ extension KeyboardViewController {
         ) { [weak self] _ in
             self?.extensionHostIsActive = false
             self?.rootContainerView?.keyGridView.resetInteractionState()
-            self?.fullScreenDictation.hostWillResignActive()
             self?.dictationController.endStandaloneRecordingForHostLeaving()
         }
 
@@ -271,7 +265,6 @@ extension KeyboardViewController {
             self.syncCapsLockState()
             // The keys were reset as the host left; a finger already back on them is a real press.
             self.dictationController.syncStateFromSharedState()
-            self.fullScreenDictation.hostDidBecomeActive()
             self.ttsController.syncStateFromSharedState()
             KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: self.hasFullAccess)
             KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()

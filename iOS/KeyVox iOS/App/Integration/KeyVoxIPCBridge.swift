@@ -96,6 +96,8 @@ enum KeyVoxIPCBridge {
         static let startRecording = "com.mekedron.keyvox.startRecording"
         static let stopRecording = "com.mekedron.keyvox.stopRecording"
         static let cancelRecording = "com.mekedron.keyvox.cancelRecording"
+        static let pauseRecording = "com.mekedron.keyvox.pauseRecording"
+        static let resumeRecording = "com.mekedron.keyvox.resumeRecording"
         static let disableSession = "com.mekedron.keyvox.disableSession"
         static let recordingStarted = "com.mekedron.keyvox.recordingStarted"
         static let recordingStartFailed = "com.mekedron.keyvox.recordingStartFailed"

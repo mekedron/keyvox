@@ -270,6 +270,7 @@ final class TranscriptionManager: ObservableObject {
         KeyVoxIPCBridge.markTranscriptionFromEarlierDictation()
         livePreview.stop()
         KeyVoxIPCBridge.setLiveDictationPreview(nil)
+        recorder.setCapturePaused(false)
         state = .recording
         lastErrorMessage = nil
         pendingPipelineOutputText = nil

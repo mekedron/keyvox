@@ -21,7 +21,7 @@ final class TranscriptionAUSession {
     private var activeUtteranceID = UUID()
 
     private var dictationPipeline: DictationPipeline?
-    /// Transcribes the audio so far while the keyboard records, for the dictation-only keyboard.
+    /// Transcribes the audio so far while the keyboard records, for the words it shows.
     private lazy var livePreview = LiveDictationPreviewTranscriber(
         provider: services.activeProviderRouter,
         audioDuration: { [captureAccumulator] in
@@ -36,8 +36,7 @@ final class TranscriptionAUSession {
         self.services = services
     }
 
-    /// The words of the dictation being recorded so far, while the dictation-only keyboard shows
-    /// them; empty otherwise.
+    /// The words of the dictation being recorded so far; empty otherwise.
     var livePreviewText: String {
         livePreview.text
     }
@@ -51,9 +50,7 @@ final class TranscriptionAUSession {
         guard services.activeProviderRouter.isModelReady else { return false }
 
         services.styleRewritePipelineCoordinator.prewarmForUpcomingDictationIfNeeded()
-        if AppSettingsStore.resolvedProducesLiveDictationPreview(from: services.settingsDefaults) {
-            livePreview.start()
-        }
+        livePreview.start()
         return true
     }
 

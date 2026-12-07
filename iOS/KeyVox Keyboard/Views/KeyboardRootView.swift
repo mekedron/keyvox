@@ -27,6 +27,11 @@ final class KeyboardRootView: UIView {
     /// Shown above the keys while searching emoji, across the keyboard.
     let emojiSearchResultsView = KeyboardEmojiSearchResultsView()
     let suggestionBarView = KeyboardSuggestionBarView()
+    /// The words so far while the microphone is held, where the suggestion bar sits.
+    let micHoldStripView = KeyboardMicHoldStripView()
+    /// Whether the microphone is held, so the toolbar shows `micHoldStripView` in place of its
+    /// buttons; set before `apply`.
+    var showsMicHoldStrip = false
     let fullAccessInfoButton = KeyboardHitTargetButton(type: .system)
 
     private let leadingControlsStack = UIView()
@@ -340,7 +345,8 @@ final class KeyboardRootView: UIView {
         let showsBrandedToolbar = showsToolbar && toolbarMode == .branded
         let warningText = showsToolbar ? toolbarMode.warningText : nil
         let showsToolbarWarning = warningText != nil
-        let shouldShowCancel = showsBrandedToolbar && state.showsCancelButton
+        let showsHoldStrip = showsBrandedToolbar && showsMicHoldStrip
+        let shouldShowCancel = showsBrandedToolbar && state.showsCancelButton && !showsHoldStrip
         // The full keyboard's letter page shows its suggestion bar while predictions are
         // offered (the field allows them and holds letters, and no dictation is still as it
         // landed); the dictation buttons show on the number and symbol pages, in a field without
@@ -352,7 +358,7 @@ final class KeyboardRootView: UIView {
         let showsSuggestionBar = showsBrandedToolbar
             && !shouldShowCancel
             && (showsPredictions || showsRescuedDictation)
-        let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar
+        let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar && !showsHoldStrip
         let shouldShowVibes = showsToolbarAccessories && isVibesAvailable && toolbarLayout.contains(.vibes)
         let wasVibesButtonHidden = vibesButton.isHidden
         let shouldEnableSpeak = showsToolbarAccessories
@@ -417,6 +423,7 @@ final class KeyboardRootView: UIView {
         dictionaryButton.isEnabled = showsToolbarAccessories && hasCompletedOnboarding && !isTrackpadModeActive
         dictionaryButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.dictionary)
         suggestionBarView.isHidden = !showsSuggestionBar
+        micHoldStripView.isHidden = !showsHoldStrip
         suggestionBarView.isUserInteractionEnabled = showsSuggestionBar && !isTrackpadModeActive
         suggestionBarView.isTrackpadModeActive = isTrackpadModeActive
         vibesButton.isTrackpadModeActive = isTrackpadModeActive
@@ -582,6 +589,9 @@ final class KeyboardRootView: UIView {
         addSubview(speakButton)
         suggestionBarView.isHidden = true
         addSubview(suggestionBarView)
+        micHoldStripView.translatesAutoresizingMaskIntoConstraints = false
+        micHoldStripView.isHidden = true
+        addSubview(micHoldStripView)
         addSubview(logoBarView)
         addSubview(settingsButton)
         addSubview(cancelButton)
@@ -683,6 +693,10 @@ final class KeyboardRootView: UIView {
             fullAccessWarningLabel.centerYAnchor.constraint(equalTo: fullAccessWarningContainer.centerYAnchor),
             suggestionBarView.centerYAnchor.constraint(equalTo: capsLockButton.centerYAnchor),
             suggestionBarView.heightAnchor.constraint(equalTo: capsLockButton.heightAnchor),
+            micHoldStripView.leadingAnchor.constraint(equalTo: suggestionBarView.leadingAnchor),
+            micHoldStripView.trailingAnchor.constraint(equalTo: suggestionBarView.trailingAnchor),
+            micHoldStripView.topAnchor.constraint(equalTo: suggestionBarView.topAnchor),
+            micHoldStripView.bottomAnchor.constraint(equalTo: suggestionBarView.bottomAnchor),
             centerContainerView.widthAnchor.constraint(greaterThanOrEqualTo: logoBarView.widthAnchor),
             centerContainerView.heightAnchor.constraint(greaterThanOrEqualTo: logoBarView.heightAnchor),
 

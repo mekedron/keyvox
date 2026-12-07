@@ -38,6 +38,8 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     private var isAudioUnitReady = false
     private var latestMeterSample: AudioIndicatorSample?
     private var latestLivePreview: String?
+    /// While paused, the microphone's audio is dropped before it reaches the extension.
+    private var isPaused = false
     private var isPrepared = false
     private var isFinishingInBackground = false
     private var isAwaitingOutcome = false
@@ -105,6 +107,10 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         guard phase == .recording else { return }
         phase = .finishing
         capture.stop()
+    }
+
+    func setPaused(_ isPaused: Bool) {
+        self.isPaused = isPaused && phase == .recording
     }
 
     func finishInBackground() {
@@ -187,7 +193,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
 
     private func forward(_ samples: Data, sampleRate: Double) {
         // Audio captured before the extension took the dictation waits in the client's queue.
-        guard phase != .idle else { return }
+        guard phase != .idle, !isPaused else { return }
         let dictationID = dictationID
         audioUnitClient.append(audio: samples, sampleRate: sampleRate) { [weak self] meter in
             guard let self, self.dictationID == dictationID, self.isAudioUnitReady else { return }
@@ -280,6 +286,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         isAudioUnitReady = false
         latestMeterSample = nil
         latestLivePreview = nil
+        isPaused = false
         return dictationID
     }
 
