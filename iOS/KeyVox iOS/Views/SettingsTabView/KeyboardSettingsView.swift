@@ -189,7 +189,8 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    /// The Dictation Only switch, and while it is on, whether the words show while speaking.
+    /// The Dictation First switch, and while it is on, whether the words show while speaking and,
+    /// while they do, whether they are typed into the text.
     private var dictationOnlySection: some View {
         AppCard {
             VStack(spacing: 16) {
@@ -207,6 +208,15 @@ struct KeyboardSettingsView: View {
                         description: KeyboardSettingsCopy.dictationLivePreviewDescription,
                         isOn: $settingsStore.dictationLivePreviewEnabled
                     )
+                    if settingsStore.dictationLivePreviewEnabled {
+                        divider
+                        SettingsRow(
+                            icon: "character.cursor.ibeam",
+                            title: KeyboardSettingsCopy.dictationTypeWhileSpeakingTitle,
+                            description: KeyboardSettingsCopy.dictationTypeWhileSpeakingDescription,
+                            isOn: $settingsStore.dictationTypeWhileSpeakingEnabled
+                        )
+                    }
                 }
             }
         }

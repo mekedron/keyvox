@@ -159,6 +159,7 @@ extension KeyboardViewController {
             }
             self.rootContainerView?.logoBarView.applyTimelineState(timelineState)
             self.rootContainerView?.logoBarView.applyPlaybackProgress(self.ipcManager.currentTTSPlaybackProgress())
+            self.refreshLiveTyping()
         }
         bindDictationOnlyView()
 

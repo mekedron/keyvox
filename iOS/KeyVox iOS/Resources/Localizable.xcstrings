@@ -19666,78 +19666,8 @@
     "ЙЦУКЕН" : {
       "comment" : "Name of the Russian keyboard letter layout, as the system's Keyboard settings show it."
     },
-    "Dictation Only" : {
-      "comment" : "Keyboard settings toggle that replaces the keyboard's keys with one big microphone for dictating.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nur Diktat"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Solo dictado"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Solo dictado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dictée uniquement"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dictée uniquement"
-          }
-        }
-      }
-    },
-    "Replace the keys with one big microphone. The globe, space, delete, and return keys stay." : {
-      "comment" : "Description under the Dictation Only toggle in keyboard settings.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ersetzt die Tasten durch ein großes Mikrofon. Globus, Leertaste, Löschen und Zeilenschalter bleiben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sustituye las teclas por un gran micrófono. Se mantienen el globo, la barra espaciadora, borrar y retorno."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sustituye las teclas por un gran micrófono. Se mantienen el globo, la barra espaciadora, borrar y retorno."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remplace les touches par un grand micro. Le globe, l’espace, la suppression et le retour restent."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remplace les touches par un grand micro. Le globe, l’espace, la suppression et le retour restent."
-          }
-        }
-      }
-    },
     "Show Words While Speaking" : {
-      "comment" : "Keyboard settings toggle, shown when Dictation Only is on, that shows the words being dictated under the microphone while the user speaks.",
+      "comment" : "Keyboard settings toggle, shown when Dictation First is on, that shows the words being dictated under the microphone while the user speaks.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19802,6 +19732,146 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Un aperçu rapide pendant que vous parlez. Le texte inséré est transcrit à partir de tout l’enregistrement à la fin."
+          }
+        }
+      }
+    },
+    "Dictation First" : {
+      "comment" : "Keyboard settings toggle that makes the keyboard open on a dictation screen with one big microphone, showing the letter keys only when needed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diktat zuerst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero dictado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero dictado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dictée d’abord"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dictée d’abord"
+          }
+        }
+      }
+    },
+    "Open on one big microphone. The keyboard key, or selecting text, brings back the keys, and the microphone goes back to dictating." : {
+      "comment" : "Description under the Dictation First toggle in keyboard settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnet mit einem großen Mikrofon. Die Tastaturtaste oder eine Textauswahl holt die Tasten zurück, das Mikrofon führt wieder zum Diktat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se abre con un gran micrófono. La tecla de teclado o seleccionar texto muestra las teclas, y el micrófono vuelve al dictado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se abre con un gran micrófono. La tecla de teclado o seleccionar texto muestra las teclas, y el micrófono vuelve al dictado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "S’ouvre sur un grand micro. La touche clavier ou une sélection de texte affiche les touches, et le micro revient à la dictée."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "S’ouvre sur un grand micro. La touche clavier ou une sélection de texte affiche les touches, et le micro revient à la dictée."
+          }
+        }
+      }
+    },
+    "Type While Speaking" : {
+      "comment" : "Keyboard settings toggle, shown when Show Words While Speaking is on, that types the words being dictated straight into the text field while the user speaks.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beim Sprechen tippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribir mientras hablas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribir mientras hablas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisir pendant la dictée"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisir pendant la dictée"
+          }
+        }
+      }
+    },
+    "Type the words into the text as you speak. When you stop, they are replaced with the full transcription." : {
+      "comment" : "Description under the Type While Speaking toggle: the words typed while speaking are replaced by the final transcription when the user stops.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippt die Wörter beim Sprechen in den Text. Beim Beenden werden sie durch die vollständige Transkription ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe las palabras en el texto mientras hablas. Al terminar, se sustituyen por la transcripción completa."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe las palabras en el texto mientras hablas. Al terminar, se sustituyen por la transcripción completa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisit les mots dans le texte pendant que vous parlez. À la fin, ils sont remplacés par la transcription complète."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisit les mots dans le texte pendant que vous parlez. À la fin, ils sont remplacés par la transcription complète."
           }
         }
       }

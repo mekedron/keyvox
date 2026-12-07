@@ -103,6 +103,18 @@ struct AppSettingsStoreTests {
         #expect(restored.dictationLivePreviewEnabled == false)
     }
 
+    @Test func typeWhileSpeakingDefaultsOffAndPersists() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let store = AppSettingsStore(defaults: defaults)
+
+        #expect(store.dictationTypeWhileSpeakingEnabled == false)
+        store.dictationTypeWhileSpeakingEnabled = true
+
+        #expect(defaults.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool == true)
+        #expect(AppSettingsStore(defaults: defaults).dictationTypeWhileSpeakingEnabled)
+    }
+
     @Test func compactKeysEnabledDefaultsToTrue() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)

@@ -157,7 +157,7 @@ final class KeyboardAppSettingsStore {
         defaults?.set(active, forKey: UserDefaultsKeys.compactKeysActive)
     }
 
-    /// Whether the keyboard shows only a big microphone, with no keys to type on; off by default.
+    /// Whether the keyboard is Dictation First, opening on its dictation screen; off by default.
     var isDictationOnlyKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
     }
@@ -165,6 +165,14 @@ final class KeyboardAppSettingsStore {
     /// Whether the dictation-only keyboard shows the words as they are spoken; on by default.
     var isDictationLivePreviewEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
+    }
+
+    /// Whether the words as they are spoken are typed straight into the field: off by default, and
+    /// only while Dictation First and its words while speaking are on.
+    var isDictationTypeWhileSpeakingEnabled: Bool {
+        isDictationOnlyKeyboardEnabled
+            && isDictationLivePreviewEnabled
+            && defaults?.object(forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled) as? Bool ?? false
     }
 
     var isSplitKeyboardEnabled: Bool {

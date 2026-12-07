@@ -799,9 +799,11 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.CompactKeysEnabled`
 - `KeyVox.CompactKeysActive`
 - `KeyVox.DictationOnlyKeyboardEnabled`
-  - whether the keyboard is the dictation-only keyboard, written by the containing app and read by the keyboard; missing means off
+  - whether the keyboard is Dictation First (the setting's first name was Dictation Only, which the key keeps), written by the containing app and read by the keyboard; missing means off
 - `KeyVox.DictationLivePreviewEnabled`
-  - whether the dictation-only keyboard shows the words while the user speaks, written by the containing app; missing means on. The containing app and the Transcription AU extension preview a recording only while this and `KeyVox.DictationOnlyKeyboardEnabled` are both on (`AppSettingsStore.resolvedProducesLiveDictationPreview`)
+  - whether Dictation First shows the words while the user speaks, written by the containing app; missing means on. The containing app and the Transcription AU extension preview a recording only while this and `KeyVox.DictationOnlyKeyboardEnabled` are both on (`AppSettingsStore.resolvedProducesLiveDictationPreview`)
+- `KeyVox.DictationTypeWhileSpeakingEnabled`
+  - whether the keyboard types the words into the field while the user speaks, written by the containing app; missing means off, and it applies only while the two keys above are on (`KeyboardAppSettingsStore.isDictationTypeWhileSpeakingEnabled`)
 - `KeyVox.SplitKeyboardEnabled`
   - whether the keyboard may split on an open foldable's inner display in landscape, written by the containing app and read by the keyboard; missing means on
 - `KeyVox.SplitKeyboardActive`
@@ -2670,16 +2672,19 @@ Keys and characters:
 - turning the Emoji Keyboard setting off removes the emoji key, closes an open emoji panel, and stops suggestion-bar emoji
 - under Display Zoom the emoji page, its bar, the search field and results, and the pickers shrink by the zoom, so they keep the rows and the size on screen they have with Display Zoom off
 
-### Dictation-Only Keyboard
+### Dictation First
 
-The Dictation Only setting in the containing app's Keyboard settings replaces the keys with one big microphone. It is a second surface of the same controller, not a second keyboard:
+The Dictation First setting in the containing app's Keyboard settings opens the keyboard on a dictation screen with one big microphone, and shows the full keyboard on demand. The dictation screen is a second surface of the same controller, not a second keyboard:
 
-- `KeyboardDictationOnlyView` is built beside `KeyboardRootView` on the appearance path, registered with `KeyboardPresentationViewRegistry`, and shown in its place while `KeyVox.DictationOnlyKeyboardEnabled` is on; each UI update reads the setting, and a change resizes the keyboard and moves the indicator's update link to the view that shows
+- `KeyboardDictationFirstMode` decides which screen shows: the dictation screen when the keyboard appears and when the setting turns on; the full keyboard after the dictation screen's keyboard key, once the user selects text while not dictating (`textDocumentProxy.selectedText` read on text and selection changes once the field state is handed over; nil, as without Full Access, changes nothing), or when the suggestion bar offers a rescued dictation while not dictating; clearing the selection never goes back, so editing does not flip the screens
+- on the full keyboard the toolbar microphone goes back to the dictation screen as it starts (or stops) a dictation, through the same `handleMicTap()`, and the dictation screen stays once the dictation finishes; reading aloud keeps the full keyboard
+- `KeyboardDictationOnlyView` is built beside `KeyboardRootView` on the appearance path, registered with `KeyboardPresentationViewRegistry`, and shown in its place while the mode shows dictation; each UI update reads the setting, and a change of screen resizes the keyboard between the two heights and moves the indicator's update link to the view that shows
+- a rescued dictation counts as seen only once the full keyboard's suggestion bar showed it
 - the keyboard is shorter than the full keyboard (`KeyboardDictationOnlyLayout`: 236 points upright, 172 on its side, shrunk by Display Zoom)
 - the microphone calls the same `handleMicTap()` as the toolbar's, so warm Darwin signaling, the dictation recorded in the keyboard through the Transcription AU extension, and the cold URL launch stay the only start and stop paths; cancel calls `handleCancelTap()`; the transcript goes in through `insertDictation`, like every dictation
 - while the toolbar would warn, the status shows the warning and the microphone fades; with Full Access off it opens the Full Access instructions, and with no model or no microphone access it does nothing
 - the status (`KeyboardDictationOnlyStatus`) follows the keyboard state: Tap to dictate, Starting, Listening, Transcribing, Done for a moment after a dictation went in, the start failure, or Speaking while copied text is read aloud
-- the row of keys holds the globe only where the keyboard shows its own globe (`needsInputModeSwitchKey`), space, delete with the keys' hold-to-repeat and word deletion, and return in the field's return key style
+- the row of keys holds the keyboard key, the globe only where the keyboard shows its own globe (`needsInputModeSwitchKey`), space, delete with the keys' hold-to-repeat and word deletion, and return in the field's return key style
 - waves (`KeyboardDictationWaveformView`) take the theme's microphone color and move with the indicator's level while listening, ripple while transcribing, and lie still otherwise; the microphone grows a little with the voice
 
 ### Live Dictation Preview
@@ -2692,6 +2697,15 @@ The dictation models only transcribe a whole recording, so the words the dictati
 - a cancelled recording stops the preview the same way; a recording that ends some other way, such as an interruption, stops the preview at its next check without cancelling, since the recording may be being transcribed
 - the containing app publishes the words with `KeyVoxIPCBridge.setLiveDictationPreview`, clears them before each recording starts and when a transcript is published, and `clearTransientOperationState()` clears them too; the Transcription AU extension returns them in its `appendAudio` answer
 - the keyboard reads them at most four times a second while recording or transcribing, from `KeyboardStandaloneDictation` for a dictation it records and from the App Group otherwise, and shows them under the microphone, dimmed while transcribing
+
+### Type While Speaking
+
+With Type While Speaking on, the keyboard also types the words recorded so far into the field while recording, on either screen, and the transcript replaces them:
+
+- `KeyboardTextInputController.typeLiveDictationPartial` spaces and capitalizes the words for the text before the first of them, as the transcript will be, and on each new pass deletes and types only the end that differs (`KeyboardLiveDictationPartial` keeps the words typed and the text before them); a pass with no words keeps the words typed before
+- before each change it checks that nothing is selected and the text before the cursor still ends with the words typed (only their end, and at least 24 characters of it, when the host hands over less); otherwise Type While Speaking stops for that dictation, the words stay where they are, and the transcript goes in at the cursor as usual
+- the transcript goes in through `insertDictation` with the words typed: `insertTranscriptionWithResult(_:replacingLivePartial:)` composes it exactly as a plain insertion would for the text before the words, then deletes and types only the end that differs, so spacing, capitalization, and punctuation match a dictation typed without them
+- a dictation that ends without a transcript (cancelled, no speech, a failure, or carried on in the background after the keyboard went away) deletes the words when they are still at the cursor; the keyboard state turns idle only after a transcript went in, so the words are gone before
 
 ### Keyboard Theme Rules
 
