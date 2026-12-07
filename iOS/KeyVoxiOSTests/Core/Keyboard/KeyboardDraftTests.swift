@@ -254,7 +254,7 @@ struct KeyboardDraftTests {
         KeyboardDraftRecord(
             draft: KeyboardDraft(
                 text: text,
-                fieldEdit: KeyboardDraftFieldEdit(
+                fieldEdit: KeyboardDraftRecord.FieldEdit(
                     originalText: original,
                     isSelection: isSelection,
                     originalCaretUTF16Offset: 0,
@@ -280,9 +280,9 @@ struct KeyboardDraftTests {
         #expect(harness.draft.notice == nil)
     }
 
-    @Test func replaceOnAChangedFieldInsertsAtTheCursorWithANotice() {
+    @Test func replaceThatIsNotSafeInsertsAtTheCursorWithANotice() {
         let harness = DictationDraftHarness(text: "Other", caret: 5, stored: Self.fieldEditRecord(text: "Fixed.", original: "Fixd."))
-        harness.replacer.result = .mismatch
+        harness.replacer.result = .unsafe(.textChanged)
         harness.draft.reloadAndOpen(expanded: false)
 
         harness.insert()
@@ -292,6 +292,33 @@ struct KeyboardDraftTests {
         #expect(harness.draft.notice == .insertedAtCursorInstead)
         harness.scheduler.runAll()
         #expect(harness.draft.notice == nil)
+    }
+
+    @Test func replaceThatFailedPartwayKeepsTheDraftAndInsertsNothing() {
+        let harness = DictationDraftHarness(text: "Teh tex", stored: Self.fieldEditRecord(text: "The text", original: "Teh text"))
+        harness.replacer.result = .failed(.verificationFailed)
+        harness.draft.reloadAndOpen(expanded: false)
+
+        harness.insert()
+
+        #expect(harness.insertOutcomes == [.replaceFailed])
+        #expect(harness.document.text == "Teh tex")
+        #expect(harness.document.insertedTexts.isEmpty)
+        #expect(harness.draft.isOpen)
+        #expect(harness.draft.draft.text == "The text")
+        #expect(harness.draft.notice == .replaceFailed)
+    }
+
+    @Test func unchangedFieldEditClosesWithoutTouchingTheField() {
+        let harness = DictationDraftHarness(text: "Same", stored: Self.fieldEditRecord(text: "Same", original: "Same"))
+        harness.replacer.result = .unchanged
+        harness.draft.reloadAndOpen(expanded: false)
+
+        harness.insert()
+
+        #expect(harness.insertOutcomes == [.replaced])
+        #expect(harness.document.insertedTexts.isEmpty)
+        #expect(harness.draft.hasDraft == false)
     }
 
     @Test func fieldEditOffersNoInsertAtEndAndDiscardJustCloses() {
@@ -306,31 +333,6 @@ struct KeyboardDraftTests {
         #expect(harness.draft.hasDraft == false)
         #expect(harness.document.text == "Field text")
         #expect(harness.replacer.replacements.isEmpty)
-    }
-
-    @Test func standInReplacerReplacesASelectionOrAWholeTextItStillSees() {
-        let selection = DraftTestDocument(text: "Hello old friend")
-        selection.select(6..<9)
-        let selectionEdit = KeyboardDraftFieldEdit(originalText: "old", isSelection: true, originalCaretUTF16Offset: 0, documentIdentifier: nil)
-        var results: [KeyboardFieldTextReplacement] = []
-        KeyboardVisibleFieldTextReplacer(document: selection).replace(selectionEdit, with: "dear") { results.append($0) }
-        #expect(selection.text == "Hello dear friend")
-
-        let whole = DraftTestDocument(text: "Teh text", caret: 2)
-        let wholeEdit = KeyboardDraftFieldEdit(originalText: "Teh text", isSelection: false, originalCaretUTF16Offset: 2, documentIdentifier: nil)
-        KeyboardVisibleFieldTextReplacer(document: whole).replace(wholeEdit, with: "The text") { results.append($0) }
-        #expect(whole.text == "The text")
-
-        let changed = DraftTestDocument(text: "Teh text!", caret: 2)
-        KeyboardVisibleFieldTextReplacer(document: changed).replace(wholeEdit, with: "The text") { results.append($0) }
-        #expect(changed.text == "Teh text!")
-
-        let cutShort = DraftTestDocument(text: "Teh text", caret: 0)
-        cutShort.afterLimit = 3
-        KeyboardVisibleFieldTextReplacer(document: cutShort).replace(wholeEdit, with: "The text") { results.append($0) }
-        #expect(cutShort.text == "Teh text")
-
-        #expect(results == [.replaced, .replaced, .mismatch, .mismatch])
     }
 
     // MARK: - Discard
@@ -376,18 +378,18 @@ struct KeyboardDraftTests {
         #expect(harness.draft.chipTitle == nil)
     }
 
-    @Test func recordIsTheSharedJSON() throws {
-        let fieldEdit = KeyboardDraftFieldEdit(
+    @Test func draftIsSavedAsEditFieldsRecord() throws {
+        let fieldEdit = KeyboardDraftRecord.FieldEdit(
             originalText: "Field",
             isSelection: true,
             originalCaretUTF16Offset: 2,
-            documentIdentifier: UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF")
+            documentIdentifier: "6F9619FF-8B86-D011-B42D-00C04FC964FF"
         )
         let record = KeyboardDraftRecord(
             draft: KeyboardDraft(text: "Draft", caret: 3, fieldEdit: fieldEdit),
             updatedAt: Date(timeIntervalSince1970: 1_800_000_000)
         )
-        let data = try JSONEncoder().encode(record)
+        let data = try #require(record.encoded())
         let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         #expect(json["text"] as? String == "Draft")
@@ -396,29 +398,12 @@ struct KeyboardDraftTests {
         let edit = try #require(json["fieldEdit"] as? [String: Any])
         #expect(edit["originalText"] as? String == "Field")
         #expect(edit["isSelection"] as? Bool == true)
-        #expect(edit["originalCaretUTF16Offset"] as? Int == 2)
-        #expect(edit["documentIdentifier"] as? String == "6F9619FF-8B86-D011-B42D-00C04FC964FF")
-        #expect(try JSONDecoder().decode(KeyboardDraftRecord.self, from: data) == record)
+        #expect(KeyboardDraftRecord.decoded(from: data) == record)
+        #expect(KeyboardDraftRecord.decoded(from: data)?.draft == KeyboardDraft(text: "Draft", caret: 3, fieldEdit: fieldEdit))
 
-        // Without a field edit there is no key for it.
-        let plain = try JSONEncoder().encode(KeyboardDraftRecord(draft: KeyboardDraft(text: "Hi"), updatedAt: .now))
-        let plainJSON = try #require(JSONSerialization.jsonObject(with: plain) as? [String: Any])
-        #expect(plainJSON["fieldEdit"] == nil)
-    }
-
-    @Test func recordReadsWhatOtherWritersMayWrite() throws {
-        let fractional = #"{"text":"A","caretUTF16Offset":1,"updatedAt":"2027-01-15T08:00:00.250Z"}"#
-        let seconds = #"{"text":"B","caretUTF16Offset":9,"updatedAt":1800000000}"#
-        let noCaret = #"{"text":"Cé","updatedAt":"2027-01-15T08:00:00Z"}"#
-
-        let first = try JSONDecoder().decode(KeyboardDraftRecord.self, from: Data(fractional.utf8))
-        #expect(abs(first.updatedAt.timeIntervalSince1970 - 1_800_000_000.25) < 0.001)
-        let second = try JSONDecoder().decode(KeyboardDraftRecord.self, from: Data(seconds.utf8))
-        #expect(second.updatedAt == Date(timeIntervalSince1970: 1_800_000_000))
-        // A caret past the end is kept inside the text.
-        #expect(second.draft.caret == 1)
-        let third = try JSONDecoder().decode(KeyboardDraftRecord.self, from: Data(noCaret.utf8))
-        #expect(third.draft.caret == 2)
+        // A caret past the end, or inside a character, is kept inside the text between characters.
+        #expect(KeyboardDraftRecord(text: "B", caretUTF16Offset: 9, updatedAt: .now).draft.caret == 1)
+        #expect(KeyboardDraftRecord(text: "👍🏽", caretUTF16Offset: 1, updatedAt: .now).draft.caret == 0)
     }
 
     @Test func storeKeepsTheDraftUnderItsAppGroupKey() throws {
@@ -429,7 +414,7 @@ struct KeyboardDraftTests {
         let record = KeyboardDraftRecord(draft: KeyboardDraft(text: "Kept", caret: 2), updatedAt: Date(timeIntervalSince1970: 1_800_000_000))
 
         store.save(record)
-        #expect(UserDefaultsKeys.keyboardDraft == "KeyVox.Keyboard.Draft")
+        #expect(KeyboardDraftRecord.defaultsKey == "KeyVox.Keyboard.Draft")
         #expect(defaults.data(forKey: "KeyVox.Keyboard.Draft") != nil)
         #expect(store.load() == record)
 

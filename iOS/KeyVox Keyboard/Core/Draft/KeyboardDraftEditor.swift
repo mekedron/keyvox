@@ -16,7 +16,7 @@ final class KeyboardDraftEditor {
 
     /// A draft shorter than this, in characters, is discarded without asking.
     static let discardConfirmationLength = 20
-    /// How long a notice shows in the suggestion bar.
+    /// How long a short notice shows.
     static let noticeDuration: TimeInterval = 2.5
 
     var onChange: (() -> Void)?
@@ -78,11 +78,11 @@ final class KeyboardDraftEditor {
         onChange?()
     }
 
+    /// Opens the draft; a notice showing stays for its moment, on the draft now.
     func open(expanded: Bool = false) {
         isOpen = true
         isExpanded = expanded
         question = nil
-        clearNotice()
         onChange?()
     }
 
@@ -212,7 +212,7 @@ final class KeyboardDraftEditor {
     func showNotice(_ notice: KeyboardDraftNotice) {
         noticeAction?.cancel()
         self.notice = notice
-        noticeAction = scheduleAction(Self.noticeDuration) { [weak self] in
+        noticeAction = scheduleAction(notice.duration) { [weak self] in
             self?.clearNotice()
             self?.onChange?()
         }
@@ -264,6 +264,11 @@ enum KeyboardDraftNotice: Equatable {
     /// The cursor moved, or the field or its text changed, while dictating from the panel, so the
     /// dictation went into the draft instead of the field.
     case dictationInterrupted
+
+    /// How long the notice shows: long enough to read.
+    var duration: TimeInterval {
+        self == .insertedAtCursorInstead ? KeyboardDraftEditor.noticeDuration : 4
+    }
 
     var title: String {
         switch self {

@@ -12,9 +12,6 @@ nonisolated enum UserDefaultsKeys {
     /// Whether the toolbar microphone opens Full-Screen Dictation, a panel over the whole keyboard
     /// that records at once and shows the words; written by the containing app, on when missing.
     static let fullScreenDictationEnabled = "KeyVox.FullScreenDictationEnabled"
-    /// The keyboard's draft, written by the keyboard as it changes and by the toolbar's Edit
-    /// Field (`KeyboardDraftRecord`, JSON; its documentation shows the format).
-    static let keyboardDraft = "KeyVox.Keyboard.Draft"
     /// Whether the keyboard may split on an open foldable's inner display.
     static let splitKeyboardEnabled = "KeyVox.SplitKeyboardEnabled"
     /// Whether the keyboard is split where it may split, as the user last spread or pinched its

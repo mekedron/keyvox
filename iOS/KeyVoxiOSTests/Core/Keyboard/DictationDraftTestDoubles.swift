@@ -15,6 +15,8 @@ final class DraftTestBox<Value> {
 
 /// A text field: the text, the cursor or the selection, and what the host shows and does.
 final class DraftTestDocument: KeyboardTextDocumentProxying {
+    /// The host's identifier for the field's document; another field has another.
+    var identifier = UUID()
     private var characters: [Character]
     var caret: Int
     var selection: Range<Int>?
@@ -32,6 +34,23 @@ final class DraftTestDocument: KeyboardTextDocumentProxying {
     }
 
     var text: String { String(characters) }
+
+    /// The field as the keyboard reads it.
+    var snapshot: KeyboardFieldSnapshot {
+        KeyboardFieldSnapshot(
+            before: documentContextBeforeInput ?? "",
+            after: documentContextAfterInput ?? "",
+            selected: selectedText ?? "",
+            documentIdentifier: identifier
+        )
+    }
+
+    /// The text changes away from the cursor, as another device or the app may change it.
+    func replaceText(_ text: String, caret: Int) {
+        characters = Array(text)
+        selection = nil
+        self.caret = caret
+    }
 
     func moveCaret(to offset: Int) {
         selection = nil
@@ -220,13 +239,14 @@ final class DraftTestStore: KeyboardDraftStoring {
 
 /// A replacer that answers as told, for the keyboard's side of Edit Field's Replace.
 final class DraftTestReplacer: KeyboardFieldTextReplacing {
-    var result = KeyboardFieldTextReplacement.replaced
-    private(set) var replacements: [(KeyboardDraftFieldEdit, String)] = []
+    var result = KeyboardFieldTextReplacer.Outcome.replaced
+    private(set) var replacements: [(KeyboardDraftRecord.FieldEdit, String)] = []
 
     func replace(
-        _ fieldEdit: KeyboardDraftFieldEdit,
+        _ fieldEdit: KeyboardDraftRecord.FieldEdit,
         with text: String,
-        completion: @escaping (KeyboardFieldTextReplacement) -> Void
+        caretUTF16Offset: Int?,
+        completion: @escaping (KeyboardFieldTextReplacer.Outcome) -> Void
     ) {
         replacements.append((fieldEdit, text))
         completion(result)
@@ -309,10 +329,11 @@ final class DictationDraftHarness {
             scheduleAction: scheduler.schedule
         )
         let clock = clock
-        flow = KeyboardFullScreenDictation(dictation: dictation, draft: draft, now: { clock.value })
+        flow = KeyboardFullScreenDictation(dictation: dictation, draft: draft, now: { clock.value }, scheduleAction: scheduler.schedule)
         endCursor = KeyboardFieldEndCursor(document: document, scheduleAction: scheduler.schedule)
         inserter = KeyboardDraftInserter(draft: draft, textInput: textInput, endCursor: endCursor, replacer: replacer)
         flow.configure(.init(isEnabled: isEnabled))
+        flow.readField = { document.snapshot }
         let flow = flow
         dictation.onStateChange = { oldState, newState in
             flow.dictationStateChanged(from: oldState, to: newState)
@@ -343,10 +364,37 @@ final class DictationDraftHarness {
         return flow.stopTapped()
     }
 
+    /// The panel's → Draft.
     @discardableResult
-    func tapInsert() -> KeyboardFullScreenDictation.MicTap {
+    func tapDraft() -> KeyboardFullScreenDictation.MicTap {
         advance()
-        return flow.insertTapped()
+        return flow.draftTapped()
+    }
+
+    /// The toolbar's microphone goes down; the hold threshold passes only once the scheduler runs.
+    @discardableResult
+    func pressMic() -> Bool {
+        advance()
+        return flow.microphonePressed()
+    }
+
+    /// The toolbar's microphone lifts, as the keyboard handles it: a lift the press did not take
+    /// is a tap.
+    func releaseMic(inside: Bool = true) {
+        if !flow.microphoneReleased(inside: inside), inside {
+            flow.microphoneTapped()
+        }
+    }
+
+    /// Holds the microphone past the threshold.
+    func holdMic() {
+        pressMic()
+        scheduler.runAll()
+    }
+
+    /// The host reports a change of the field.
+    func hostReportsChange() {
+        flow.fieldChanged()
     }
 
     /// A key on the panel, or on the keys while the draft shows: acts now unless a dictation takes
@@ -356,6 +404,7 @@ final class DictationDraftHarness {
         if draft.isOpen {
             typeIntoDraft(key)
         } else {
+            flow.noteFieldEdited()
             var page = KeyboardSymbolPage.letters
             _ = textInput.handleKeyActivation(key, emitsKeypress: false, symbolPage: &page)
         }
@@ -365,10 +414,10 @@ final class DictationDraftHarness {
         flow.liveWordsRead(words)
     }
 
-    /// Records with the panel's microphone, then ■ and the transcript: the text goes to the draft.
+    /// Records from the panel, then → Draft and the transcript: the text goes to the draft.
     func dictateIntoDraft(_ transcript: String) {
         tapMic()
-        tapStop()
+        tapDraft()
         dictation.deliver(transcript)
     }
 
@@ -390,6 +439,7 @@ final class DictationDraftHarness {
                 textInput.composedDictationText(text, before: before, after: after)
             }
         case .field:
+            flow.noteFieldEdited()
             _ = textInput.insertTranscriptionWithResult(text)
         }
     }
@@ -400,6 +450,7 @@ final class DictationDraftHarness {
             if destination == .draft {
                 typeIntoDraft(key)
             } else {
+                flow.noteFieldEdited()
                 var page = KeyboardSymbolPage.letters
                 _ = textInput.handleKeyActivation(key, emitsKeypress: false, symbolPage: &page)
             }
