@@ -85,6 +85,7 @@ final class KeyVoxKeyboardBridge {
         )
         KeyVoxIPCBridge.setRecordingState("idle")
         KeyVoxIPCBridge.clearLiveMeter()
+        KeyVoxIPCBridge.setLiveDictationPreview(nil)
         postDarwinNotification(named: KeyVoxIPCBridge.Notification.transcriptionReady)
         publishHeartbeatIfWarmStartAvailable()
     }

@@ -89,6 +89,11 @@ final class KeyboardDictationController {
     /// Whether the current dictation runs in the keyboard, without the containing app.
     private var isStandaloneDictationActive = false
 
+    /// Whether the current dictation is recorded in the keyboard rather than by the containing app.
+    var isDictatingInKeyboard: Bool {
+        isStandaloneDictationActive
+    }
+
     private(set) var state: KeyboardState = .idle {
         didSet {
             onStateChange?(state)

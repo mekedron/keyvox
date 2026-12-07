@@ -328,6 +328,7 @@
 				Core/StyleRewrite/LocalStyleRewriteTextTransformer.swift,
 				Core/StyleRewrite/StyleRewriteLatestArtifactStore.swift,
 				Core/StyleRewrite/StyleRewritePipelineCoordinator.swift,
+				Core/Transcription/LiveDictationPreviewTranscriber.swift,
 			);
 			target = DA00000B2FFA000100AA0001 /* KeyVox Transcription AU */;
 		};

@@ -66,6 +66,8 @@ enum KeyVoxIPCBridge {
         static let transcriptionID = "latestTranscriptionID"
         static let transcriptionStyleIdentifier = "latestTranscriptionStyleIdentifier"
         static let transcriptionIsFromEarlierDictation = "latestTranscriptionIsFromEarlierDictation"
+        /// The words of the recording in progress so far, for the dictation-only keyboard.
+        static let liveDictationPreview = "liveDictationPreview"
         static let sessionTimestamp = "session_timestamp"
         static let sessionHasBluetoothAudioRoute = "sessionHasBluetoothAudioRoute"
         static let recentTTSPlaybackTimestamp = "recentTTSPlayback_timestamp"
@@ -191,7 +193,18 @@ enum KeyVoxIPCBridge {
         let d = defaults
         d?.removeObject(forKey: Key.recordingState)
         d?.removeObject(forKey: Key.recordingStateTimestamp)
+        d?.removeObject(forKey: Key.liveDictationPreview)
         clearLiveMeter()
+    }
+
+    /// Publishes the words of the containing app's recording in progress so far, or clears them
+    /// with nil; the app clears them before each recording starts.
+    static func setLiveDictationPreview(_ text: String?) {
+        if let text, !text.isEmpty {
+            defaults?.set(text, forKey: Key.liveDictationPreview)
+        } else {
+            defaults?.removeObject(forKey: Key.liveDictationPreview)
+        }
     }
 
     static func setTTSState(_ state: KeyVoxTTSState, errorMessage: String? = nil) {
@@ -451,6 +464,11 @@ enum KeyVoxIPCBridge {
 
     static func latestTranscriptionStyleIdentifier() -> String? {
         defaults?.string(forKey: Key.transcriptionStyleIdentifier)
+    }
+
+    /// The words of the containing app's recording in progress so far, while it publishes them.
+    static func liveDictationPreview() -> String? {
+        defaults?.string(forKey: Key.liveDictationPreview)
     }
 
     static func currentTTSState() -> KeyVoxTTSState {

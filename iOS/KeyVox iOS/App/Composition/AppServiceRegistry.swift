@@ -303,7 +303,10 @@ final class AppServiceRegistry {
                 ttsManagerRef?.isActive ?? false
             },
             sessionDisableTimingPublisher: settingsStore.$sessionDisableTiming.eraseToAnyPublisher(),
-            sessionPolicy: .default
+            sessionPolicy: .default,
+            livePreviewEnabledProvider: {
+                AppSettingsStore.resolvedProducesLiveDictationPreview(from: settingsDefaults)
+            }
         )
         let ttsPreviewPlayer = TTSPreviewPlayer(
             appHaptics: appHaptics,

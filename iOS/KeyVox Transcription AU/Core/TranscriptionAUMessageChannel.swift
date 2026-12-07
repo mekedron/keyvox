@@ -19,7 +19,7 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
 
     private enum Reply: Sendable {
         case accepted(Bool)
-        case meter(level: Float, signalState: KeyVoxIPCLiveMeterSignalState)
+        case meter(level: Float, signalState: KeyVoxIPCLiveMeterSignalState, livePreview: String)
         case outcome(TranscriptionAUContract.Outcome, text: String?)
         case restyleResponse(Data)
     }
@@ -96,7 +96,11 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
                 meter = chunkMeter
             }
             guard let meter else { return .accepted(false) }
-            return .meter(level: meter.level, signalState: meter.signalState.ipcSignalState)
+            return .meter(
+                level: meter.level,
+                signalState: meter.signalState.ipcSignalState,
+                livePreview: session.livePreviewText
+            )
         case .finish(let styleIdentifier):
             session.finish(styleIdentifier: styleIdentifier)
             return .accepted(true)
@@ -134,12 +138,16 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
         switch reply {
         case .accepted(let accepted):
             return [Key.accepted: accepted]
-        case .meter(let level, let signalState):
-            return [
+        case .meter(let level, let signalState, let livePreview):
+            var dictionary: [AnyHashable: Any] = [
                 Key.accepted: true,
                 Key.meterLevel: level,
                 Key.meterSignalState: Int(signalState.rawValue),
             ]
+            if !livePreview.isEmpty {
+                dictionary[Key.livePreview] = livePreview
+            }
+            return dictionary
         case .outcome(let outcome, let text):
             var dictionary: [AnyHashable: Any] = [Key.outcome: outcome.rawValue]
             if let text {

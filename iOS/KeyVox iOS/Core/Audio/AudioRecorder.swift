@@ -8,6 +8,7 @@ protocol AudioRecording: AnyObject {
     var isMonitoring: Bool { get }
     var currentCaptureDeviceName: String { get }
     var currentCaptureDuration: TimeInterval { get }
+    var currentCaptureSamples: [Float] { get }
     var hasMeaningfulSpeechInCurrentCapture: Bool { get }
     var timeSinceLastMeaningfulSpeech: TimeInterval? { get }
     var lastCaptureWasAbsoluteSilence: Bool { get }
@@ -24,6 +25,14 @@ protocol AudioRecording: AnyObject {
     func ensureEngineRunning() async throws
     func stopMonitoring(keepAudioSessionActive: Bool) async throws
     func cancelCurrentUtterance()
+}
+
+extension AudioRecording {
+    /// The audio recorded so far in the current capture, in the capture output format; recorders
+    /// that cannot share it have none, which leaves the live dictation preview off.
+    var currentCaptureSamples: [Float] {
+        []
+    }
 }
 
 @MainActor
@@ -88,6 +97,11 @@ final class AudioRecorder: ObservableObject, AudioRecording {
             removeEngineConfigurationObserver()
             removeAudioSessionInterruptionObserver()
         }
+    }
+
+    /// The audio recorded so far in the current capture, for the live dictation preview.
+    var currentCaptureSamples: [Float] {
+        streamingState.snapshot().samples
     }
 
     var currentCaptureDuration: TimeInterval {

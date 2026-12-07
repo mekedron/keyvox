@@ -85,6 +85,24 @@ struct AppSettingsStoreTests {
         #expect(store.liveActivitiesEnabled == false)
     }
 
+    @Test func dictationOnlyKeyboardDefaultsOffWithLiveWordsOnAndPersists() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let store = AppSettingsStore(defaults: defaults)
+
+        #expect(store.dictationOnlyKeyboardEnabled == false)
+        #expect(store.dictationLivePreviewEnabled)
+
+        store.dictationOnlyKeyboardEnabled = true
+        store.dictationLivePreviewEnabled = false
+
+        #expect(defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool == true)
+        #expect(defaults.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool == false)
+        let restored = AppSettingsStore(defaults: defaults)
+        #expect(restored.dictationOnlyKeyboardEnabled)
+        #expect(restored.dictationLivePreviewEnabled == false)
+    }
+
     @Test func compactKeysEnabledDefaultsToTrue() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)

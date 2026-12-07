@@ -526,6 +526,41 @@
         }
       }
     },
+    "Couldn't start dictation" : {
+      "comment" : "Status above the big microphone of the dictation-only keyboard when the microphone could not be switched on, such as during a call.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diktat konnte nicht starten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo iniciar el dictado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo iniciar el dictado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lancer la dictée"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lancer la dictée"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "VoiceOver label for the keyboard's delete key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -557,6 +592,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Supprimer"
+          }
+        }
+      }
+    },
+    "Dictate" : {
+      "comment" : "VoiceOver label for the big microphone button of the dictation-only keyboard, which starts dictating.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diktieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dictar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dictar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dicter"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dicter"
           }
         }
       }
@@ -632,7 +702,7 @@
       }
     },
     "Done" : {
-      "comment" : "VoiceOver label for the keyboard's return key when the text field uses the Done return key. Use the name the system keyboard uses in this language.",
+      "comment" : "Status above the big microphone of the dictation-only keyboard right after the dictated text was put into the text field.\nVoiceOver label for the keyboard's return key when the text field uses the Done return key. Use the name the system keyboard uses in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1086,6 +1156,41 @@
         }
       }
     },
+    "Listening…" : {
+      "comment" : "Status above the big microphone of the dictation-only keyboard while it records what the user says.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hört zu …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escuchando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoute…"
+          }
+        }
+      }
+    },
     "Lists" : {
       "comment" : "VoiceOver label for the keyboard toolbar toggle that turns automatic lists in dictation on or off.",
       "localizations" : {
@@ -1490,6 +1595,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pausar reproducción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mettre la lecture en pause"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mettre la lecture en pause"
+          }
+        }
+      }
+    },
+    "Pause speaking" : {
+      "comment" : "VoiceOver label for the big button of the dictation-only keyboard while KeyVox reads copied text aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vorlesen pausieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar lectura"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar lectura"
           }
         },
         "fr" : {
@@ -2031,6 +2171,41 @@
         }
       }
     },
+    "Speaking…" : {
+      "comment" : "Status above the big microphone of the dictation-only keyboard while KeyVox reads copied text aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liest vor …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leyendo…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leyendo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lecture…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lecture…"
+          }
+        }
+      }
+    },
     "Start recording" : {
       "comment" : "VoiceOver label for the keyboard's dictation button when it is ready to record.",
       "localizations" : {
@@ -2062,6 +2237,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Démarrer l’enregistrement"
+          }
+        }
+      }
+    },
+    "Starting…" : {
+      "comment" : "Status above the big microphone of the dictation-only keyboard while the microphone is being switched on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wird gestartet …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iniciando…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iniciando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarrage…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarrage…"
+          }
+        }
+      }
+    },
+    "Stop dictation" : {
+      "comment" : "VoiceOver label for the big button of the dictation-only keyboard while it records; tapping it stops recording and inserts the text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diktat beenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener dictado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detener dictado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter la dictée"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrêter la dictée"
           }
         }
       }
@@ -2241,6 +2486,41 @@
         }
       }
     },
+    "Tap to dictate" : {
+      "comment" : "Status above the big microphone of the dictation-only keyboard while it is ready to dictate.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zum Diktieren tippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca para dictar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca para dictar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez pour dicter"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez pour dicter"
+          }
+        }
+      }
+    },
     "Transcribing" : {
       "comment" : "VoiceOver label and value for the keyboard's dictation button while speech is being turned into text.",
       "localizations" : {
@@ -2272,6 +2552,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Transcription"
+          }
+        }
+      }
+    },
+    "Transcribing…" : {
+      "comment" : "Status above the big microphone of the dictation-only keyboard while the recording is turned into text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wird transkribiert …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcribiendo…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcribiendo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcription…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transcription…"
           }
         }
       }

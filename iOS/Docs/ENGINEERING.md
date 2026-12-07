@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-01**
+**Last Updated: 2026-12-07**
 
 ## Design Philosophy
 
@@ -769,6 +769,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `latestTranscriptionID`
 - `latestTranscriptionStyleIdentifier`
 - `latestTranscriptionIsFromEarlierDictation`
+- `liveDictationPreview`
 - `session_timestamp`
 - `sessionHasBluetoothAudioRoute`
 - `recentTTSPlayback_timestamp`
@@ -797,6 +798,10 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.LeftHandedKeyboardLayoutEnabled`
 - `KeyVox.CompactKeysEnabled`
 - `KeyVox.CompactKeysActive`
+- `KeyVox.DictationOnlyKeyboardEnabled`
+  - whether the keyboard is the dictation-only keyboard, written by the containing app and read by the keyboard; missing means off
+- `KeyVox.DictationLivePreviewEnabled`
+  - whether the dictation-only keyboard shows the words while the user speaks, written by the containing app; missing means on. The containing app and the Transcription AU extension preview a recording only while this and `KeyVox.DictationOnlyKeyboardEnabled` are both on (`AppSettingsStore.resolvedProducesLiveDictationPreview`)
 - `KeyVox.SplitKeyboardEnabled`
   - whether the keyboard may split on an open foldable's inner display in landscape, written by the containing app and read by the keyboard; missing means on
 - `KeyVox.SplitKeyboardActive`
@@ -912,7 +917,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it, and with `livePreview`, the words recorded so far, while the dictation-only keyboard's live words are on and a preview pass has words
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
@@ -2240,7 +2245,7 @@ Rules:
 - each appearance must resolve the opening page and Compact Keys mode from App Group defaults through `KeyboardOpeningLayout` before presentation setup; the persisted compact mode applies whenever the number page shows, so the extension returns to the user's persisted mode after a keyboard switch
 - the controller must not read the focused field's document state until the host hands it over with the first `textDidChange(_:)` after appearing; reading earlier, even on a later main-thread turn, can reach freed host state
 - each appearance and each extension-host activation adopts any typing-memory reset and rechecks installed models through `KeyboardInstalledModels`
-- `AudioIndicatorDriver` attaches its update link to the logo bar view when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
+- `AudioIndicatorDriver` attaches its update link to the logo bar view, or to the dictation-only view while that keyboard shows, when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
 - each UI update applies the saved keyboard theme as a `KeyboardThemeTrait` override on the controller, so a rebuilt presentation resolves the same theme
 
 Implementation split:
@@ -2663,6 +2668,29 @@ Keys and characters:
 - shown emoji sit where a centered label drew them, the suggestion-bar glow is drawn into the emoji's picture with the same shadow text drew, and emoji that are measured rather than shown are drawn exactly where text drew them, pixel for pixel, so the glow decision and the silhouettes are unchanged
 - turning the Emoji Keyboard setting off removes the emoji key, closes an open emoji panel, and stops suggestion-bar emoji
 - under Display Zoom the emoji page, its bar, the search field and results, and the pickers shrink by the zoom, so they keep the rows and the size on screen they have with Display Zoom off
+
+### Dictation-Only Keyboard
+
+The Dictation Only setting in the containing app's Keyboard settings replaces the keys with one big microphone. It is a second surface of the same controller, not a second keyboard:
+
+- `KeyboardDictationOnlyView` is built beside `KeyboardRootView` on the appearance path, registered with `KeyboardPresentationViewRegistry`, and shown in its place while `KeyVox.DictationOnlyKeyboardEnabled` is on; each UI update reads the setting, and a change resizes the keyboard and moves the indicator's update link to the view that shows
+- the keyboard is shorter than the full keyboard (`KeyboardDictationOnlyLayout`: 236 points upright, 172 on its side, shrunk by Display Zoom)
+- the microphone calls the same `handleMicTap()` as the toolbar's, so warm Darwin signaling, the dictation recorded in the keyboard through the Transcription AU extension, and the cold URL launch stay the only start and stop paths; cancel calls `handleCancelTap()`; the transcript goes in through `insertDictation`, like every dictation
+- while the toolbar would warn, the status shows the warning and the microphone fades; with Full Access off it opens the Full Access instructions, and with no model or no microphone access it does nothing
+- the status (`KeyboardDictationOnlyStatus`) follows the keyboard state: Tap to dictate, Starting, Listening, Transcribing, Done for a moment after a dictation went in, the start failure, or Speaking while copied text is read aloud
+- the row of keys holds the globe only where the keyboard shows its own globe (`needsInputModeSwitchKey`), space, delete with the keys' hold-to-repeat and word deletion, and return in the field's return key style
+- waves (`KeyboardDictationWaveformView`) take the theme's microphone color and move with the indicator's level while listening, ripple while transcribing, and lie still otherwise; the microphone grows a little with the voice
+
+### Live Dictation Preview
+
+The dictation models only transcribe a whole recording, so the words the dictation-only keyboard shows while the user speaks come from transcribing the audio recorded so far again and again (`LiveDictationPreviewTranscriber`). The preview never becomes the transcript.
+
+- the recorder of the dictation runs it: `TranscriptionManager` for a recording the containing app makes, `TranscriptionAUSession` for one the keyboard records; both start it only when `AppSettingsStore.resolvedProducesLiveDictationPreview` is true and the selected model is installed
+- a pass transcribes the whole recording so far with the provider the final transcription uses, without the dictionary prompt, post-processing, or Vibes; a pass starts only when none is running, at least 1.5 seconds after the last one started, once at least 0.4 seconds of new audio came in, and never for a recording longer than three minutes, so a slow model previews less often instead of falling behind
+- before the final transcription, the recorder stops the preview and cancels a pass still running (`stopAndCancelPass()`), then runs the dictation pipeline on the whole recording as always; a provider's newer request replaces an older one, so a pass that was still running never reports, and the preview's generation counter drops any answer from before a stop
+- a cancelled recording stops the preview the same way; a recording that ends some other way, such as an interruption, stops the preview at its next check without cancelling, since the recording may be being transcribed
+- the containing app publishes the words with `KeyVoxIPCBridge.setLiveDictationPreview`, clears them before each recording starts and when a transcript is published, and `clearTransientOperationState()` clears them too; the Transcription AU extension returns them in its `appendAudio` answer
+- the keyboard reads them at most four times a second while recording or transcribing, from `KeyboardStandaloneDictation` for a dictation it records and from the App Group otherwise, and shows them under the microphone, dimmed while transcribing
 
 ### Keyboard Theme Rules
 

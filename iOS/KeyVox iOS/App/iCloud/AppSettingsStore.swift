@@ -276,6 +276,20 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Whether the keyboard shows only a big microphone, with no keys to type on.
+    @Published var dictationOnlyKeyboardEnabled: Bool {
+        didSet {
+            defaults.set(dictationOnlyKeyboardEnabled, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
+        }
+    }
+
+    /// Whether the dictation-only keyboard shows the words as they are spoken.
+    @Published var dictationLivePreviewEnabled: Bool {
+        didSet {
+            defaults.set(dictationLivePreviewEnabled, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
+        }
+    }
+
     /// Whether the keyboard may split on an open foldable's inner display; turning it on shows the
     /// keyboard split again even if the user had pinched it together.
     @Published var splitKeyboardEnabled: Bool {
@@ -428,6 +442,8 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
+        dictationOnlyKeyboardEnabled = Self.resolvedDictationOnlyKeyboardEnabled(from: defaults)
+        dictationLivePreviewEnabled = Self.resolvedDictationLivePreviewEnabled(from: defaults)
         autoCapitalizationEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
         autoCorrectionEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
@@ -521,6 +537,23 @@ final class AppSettingsStore: ObservableObject {
 
     nonisolated static func resolvedListFormattingEnabled(from defaults: UserDefaults) -> Bool {
         defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
+    }
+
+    /// Whether the keyboard is the dictation-only keyboard; off unless the user turns it on.
+    nonisolated static func resolvedDictationOnlyKeyboardEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
+    }
+
+    /// Whether the dictation-only keyboard shows the words as they are spoken; on unless the user
+    /// turns it off.
+    nonisolated static func resolvedDictationLivePreviewEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.dictationLivePreviewEnabled) as? Bool ?? true
+    }
+
+    /// Whether a recording should be transcribed as it goes, for the dictation-only keyboard to
+    /// show the words while the user speaks: only while that keyboard and its live words are on.
+    nonisolated static func resolvedProducesLiveDictationPreview(from defaults: UserDefaults) -> Bool {
+        resolvedDictationOnlyKeyboardEnabled(from: defaults) && resolvedDictationLivePreviewEnabled(from: defaults)
     }
 
     nonisolated static func resolvedAutoCapitalizationEnabled(from defaults: UserDefaults) -> Bool {

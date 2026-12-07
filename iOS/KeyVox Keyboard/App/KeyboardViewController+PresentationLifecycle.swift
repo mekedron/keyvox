@@ -40,6 +40,7 @@ extension KeyboardViewController {
         self.popupOverlayView = popupOverlayView
         KeyboardPresentationViewRegistry.register(rootView, mountedBy: self)
         KeyboardPresentationViewRegistry.register(popupOverlayView, mountedBy: self)
+        ensureDictationOnlyView()
     }
 
     func activatePresentationBindingsIfNeeded() {
@@ -152,13 +153,18 @@ extension KeyboardViewController {
         }
         indicatorDriver.onUpdate = { [weak self] timelineState in
             guard let self else { return }
+            if self.isDictationOnly {
+                self.applyDictationOnlyTimelineState(timelineState)
+                return
+            }
             self.rootContainerView?.logoBarView.applyTimelineState(timelineState)
             self.rootContainerView?.logoBarView.applyPlaybackProgress(self.ipcManager.currentTTSPlaybackProgress())
         }
-        indicatorDriver.attach(to: rootContainerView.logoBarView)
+        bindDictationOnlyView()
 
         dictationController.registerObservers()
         isPresentationBound = true
+        attachIndicatorDriver()
         startOfferingRescuedDictation()
         setFullAccessInstructionsPresented(false)
     }
@@ -173,6 +179,7 @@ extension KeyboardViewController {
         predictionCoordinator.onBarChange = nil
         predictionCoordinator.clearBar()
         rootContainerView?.logoBarView.applyPlaybackProgress(0)
+        unbindDictationOnlyView()
 
         if let rootContainerView {
             rootContainerView.settingsButton.removeTarget(self, action: #selector(handleSettingsTap), for: .touchUpInside)
