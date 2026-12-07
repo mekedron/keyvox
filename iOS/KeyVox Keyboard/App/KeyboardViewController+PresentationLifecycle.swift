@@ -166,12 +166,14 @@ extension KeyboardViewController {
         isPresentationBound = true
         attachIndicatorDriver()
         startOfferingRescuedDictation()
+        activateFieldEditBindings()
         setFullAccessInstructionsPresented(false)
     }
 
     func deactivatePresentationBindings() {
         guard isPresentationBound else { return }
         stopOfferingRescuedDictation()
+        deactivateFieldEditBindings()
 
         stopPresentationUpdates()
         indicatorDriver.sampleProvider = nil
