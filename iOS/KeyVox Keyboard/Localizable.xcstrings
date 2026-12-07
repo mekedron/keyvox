@@ -2031,6 +2031,41 @@
         }
       }
     },
+    "Show keyboard" : {
+      "comment" : "VoiceOver label for the key on the dictation screen of the keyboard that brings back the keyboard's letter keys.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tastatur einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar teclado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher le clavier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher le clavier"
+          }
+        }
+      }
+    },
     "Smileys & People" : {
       "comment" : "Emoji category name read by VoiceOver in the emoji keyboard. Use the name the system emoji keyboard uses in this language.",
       "localizations" : {

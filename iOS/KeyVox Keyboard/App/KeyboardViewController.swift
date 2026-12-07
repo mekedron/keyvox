@@ -136,6 +136,7 @@ final class KeyboardViewController: UIInputViewController {
     var keyboardState: KeyboardState = .idle {
         didSet {
             updateTranscriptionLandingHapticStart(previousState: oldValue)
+            noteLiveTypingStateChange()
             updateUI()
         }
     }
@@ -249,7 +250,9 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// Whether the keyboard shows only the big microphone, as the user chose in the KeyVox app.
+    /// Which screen Dictation First shows, the dictation screen or the full keyboard.
+    var dictationFirstMode = KeyboardDictationFirstMode()
+    /// Whether the dictation screen shows in place of the keys, as `dictationFirstMode` says.
     var isDictationOnly = false {
         didSet {
             guard isDictationOnly != oldValue else { return }
@@ -265,6 +268,13 @@ final class KeyboardViewController: UIInputViewController {
     var dictationOnlyConfirmationAction: DispatchWorkItem?
     /// When the dictation-only keyboard last read the words recorded so far.
     var dictationOnlyLivePreviewReadAt: CFTimeInterval = 0
+    /// The words Type While Speaking typed into the field for the dictation in progress.
+    var liveTypingPartial: KeyboardLiveDictationPartial?
+    /// Whether Type While Speaking stopped for the dictation in progress, because its words were
+    /// no longer at the cursor.
+    var isLiveTypingAbandoned = false
+    /// The words recorded so far that Type While Speaking last typed, as the preview gave them.
+    var liveTypingWords = ""
 
     var rootContainerView: KeyboardRootView?
     var popupOverlayView: UIView?
@@ -340,6 +350,8 @@ final class KeyboardViewController: UIInputViewController {
         // new one, so a read before then, even on a later main-thread turn, can reach freed
         // memory.
         awaitsFieldState = true
+        forgetLiveTyping()
+        dictationFirstMode.keyboardAppeared()
         predictionCoordinator.leaveField()
         preparePresentationIfNeeded()
         adoptTypingLanguageSettings()
@@ -365,14 +377,17 @@ final class KeyboardViewController: UIInputViewController {
         if awaitsFieldState, isPresentationBound {
             awaitsFieldState = false
             prepareTypingForCurrentField()
+            noteSelectionForDictationFirst()
             return
         }
         handleTypingContextChange()
+        noteSelectionForDictationFirst()
     }
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
         handleTypingContextChange()
+        noteSelectionForDictationFirst()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -380,6 +395,8 @@ final class KeyboardViewController: UIInputViewController {
         // The system keyboard ends its emoji search when it goes away.
         leaveEmojiSearch()
         guard extensionHostIsActive else { return }
+        // Words typed while speaking leave with the keyboard; the dictation is offered again.
+        removeLiveTypingPartial()
         // The field is read again only once the next appearance's field state is handed over.
         predictionCoordinator.leaveField()
         deactivatePresentationBindings()
@@ -476,9 +493,9 @@ final class KeyboardViewController: UIInputViewController {
 
     func updateUI() {
         applyKeyboardTheme()
-        let dictationOnly = appSettingsStore.isDictationOnlyKeyboardEnabled
-        if dictationOnly != isDictationOnly {
-            isDictationOnly = dictationOnly
+        dictationFirstMode.setEnabled(appSettingsStore.isDictationOnlyKeyboardEnabled)
+        if dictationFirstMode.showsDictation != isDictationOnly {
+            isDictationOnly = dictationFirstMode.showsDictation
             return
         }
         if appSettingsStore.isCompactKeysEnabled == false {
@@ -645,6 +662,10 @@ final class KeyboardViewController: UIInputViewController {
     func handleMicTap() {
         // A dictation waits until a restyle or other change to the latest one has landed.
         guard !dictationChangeController.isApplyingChange else { return }
+        // On the full keyboard, Dictation First goes back to its dictation screen to dictate.
+        if dictationFirstMode.microphoneTapped(in: keyboardState) {
+            isDictationOnly = dictationFirstMode.showsDictation
+        }
         finishPendingSwipe()
         endSwipedWordDeletion()
         interactionHaptics.emitMediumIfEnabled()
@@ -921,7 +942,12 @@ final class KeyboardViewController: UIInputViewController {
 
     /// Inserts a dictation's transcript and records it for the keyboard's dictation controls.
     func insertDictation(_ text: String, artifactID: UUID?, styleIdentifier: String?) {
-        guard let insertion = textInputController.insertTranscriptionWithResult(text) else {
+        let partial = liveTypingPartial
+        forgetLiveTyping()
+        guard let insertion = textInputController.insertTranscriptionWithResult(
+            text,
+            replacingLivePartial: partial
+        ) else {
             return
         }
         noteDictationOnlyInsertion()

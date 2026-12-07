@@ -2,8 +2,8 @@ import UIKit
 
 /// The dictation-only keyboard: no keys to type on, only what dictation needs. The status sits at
 /// the top, one big microphone sits over waves that follow the voice, the words recorded so far
-/// show under it, and a row of keys at the bottom holds the globe where the keyboard shows it,
-/// space, delete, and return.
+/// show under it, and a row of keys at the bottom holds the key that brings back the full
+/// keyboard, the globe where the keyboard shows it, space, delete, and return.
 final class KeyboardDictationOnlyView: UIView {
     /// What the view shows, set as a whole by the controller on each UI update.
     struct Content: Equatable {
@@ -34,6 +34,7 @@ final class KeyboardDictationOnlyView: UIView {
     }
 
     var onMicrophone: (() -> Void)?
+    var onShowKeyboard: (() -> Void)?
     var onCancel: (() -> Void)?
     var onSpace: (() -> Void)?
     var onReturn: (() -> Void)?
@@ -50,6 +51,7 @@ final class KeyboardDictationOnlyView: UIView {
     private let microphoneImageView = UIImageView()
     private let activityIndicator = UIActivityIndicatorView(style: .medium)
     private let previewLabel = UILabel()
+    private let keyboardKey = KeyboardDictationOnlyKeyButton(look: .special)
     private let spaceKey = KeyboardDictationOnlyKeyButton(look: .character)
     private let deleteKey = KeyboardDictationOnlyKeyButton(look: .special)
     private let returnKey = KeyboardDictationOnlyKeyButton(look: .special)
@@ -126,6 +128,9 @@ final class KeyboardDictationOnlyView: UIView {
         previewLabel.lineBreakMode = .byTruncatingHead
         previewLabel.isUserInteractionEnabled = false
 
+        keyboardKey.setSymbol("keyboard")
+        keyboardKey.accessibilityLabel = String(localized: "Show keyboard", comment: "VoiceOver label for the key on the dictation screen of the keyboard that brings back the keyboard's letter keys.")
+        keyboardKey.addTarget(self, action: #selector(handleShowKeyboard), for: .touchUpInside)
         nextKeyboardKey.setSymbol("globe")
         nextKeyboardKey.accessibilityLabel = KeyboardKeyModel(kind: .nextKeyboard, widthUnits: 1).accessibilityLabel
         spaceKey.accessibilityLabel = KeyboardKeyModel(kind: .space, widthUnits: 1).accessibilityLabel
@@ -136,7 +141,7 @@ final class KeyboardDictationOnlyView: UIView {
         deleteKey.addTarget(self, action: #selector(handleDeleteEnded), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         returnKey.addTarget(self, action: #selector(handleReturn), for: .touchUpInside)
 
-        for view in [waveformView, statusLabel, cancelButton, microphoneButton, previewLabel, nextKeyboardKey, spaceKey, deleteKey, returnKey] as [UIView] {
+        for view in [waveformView, statusLabel, cancelButton, microphoneButton, previewLabel, keyboardKey, nextKeyboardKey, spaceKey, deleteKey, returnKey] as [UIView] {
             addSubview(view)
         }
     }
@@ -155,6 +160,8 @@ final class KeyboardDictationOnlyView: UIView {
         let sideKeyWidth = Metrics.sideKeyWidth * scale
         let returnKeyWidth = Metrics.returnKeyWidth * scale
         var x = inset
+        keyboardKey.frame = CGRect(x: x, y: rowY, width: sideKeyWidth, height: rowHeight)
+        x += sideKeyWidth + spacing
         nextKeyboardKey.isHidden = !content.showsNextKeyboardKey
         if content.showsNextKeyboardKey {
             nextKeyboardKey.frame = CGRect(x: x, y: rowY, width: sideKeyWidth, height: rowHeight)
@@ -302,6 +309,10 @@ final class KeyboardDictationOnlyView: UIView {
     /// Faded while dictation cannot run.
     private var microphoneRestingAlpha: CGFloat {
         content.isMicrophoneEnabled && !content.status.isWarning ? 1 : 0.45
+    }
+
+    @objc private func handleShowKeyboard() {
+        onShowKeyboard?()
     }
 
     @objc private func handleCancel() {

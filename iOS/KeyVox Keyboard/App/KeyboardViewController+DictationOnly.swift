@@ -1,10 +1,14 @@
 import UIKit
 
-/// The dictation-only keyboard, which the user picks in the KeyVox app's Keyboard settings: in the
-/// keys' place a big microphone over waves that follow the voice, the words recorded so far under
-/// it, and a row with the globe, space, delete, and return. Its microphone starts and stops
-/// dictation through the same `KeyboardDictationController` paths as the toolbar's, and the
-/// dictation goes into the text the same way.
+/// Dictation First, which the user picks in the KeyVox app's Keyboard settings: the keyboard opens
+/// on a dictation screen with, in the keys' place, a big microphone over waves that follow the
+/// voice, the words recorded so far under it, and a row with the keyboard key, the globe, space,
+/// delete, and return. Its microphone starts and stops dictation through the same
+/// `KeyboardDictationController` paths as the toolbar's, and the dictation goes into the text the
+/// same way. `KeyboardDictationFirstMode` decides when the full keyboard shows instead.
+///
+/// Type While Speaking types the words recorded so far into the field as they come, and the
+/// transcript replaces them once it is ready.
 extension KeyboardViewController {
     /// How long the status says Done after a dictation went in.
     static let dictationOnlyConfirmationDuration: TimeInterval = 1.6
@@ -34,6 +38,9 @@ extension KeyboardViewController {
         dictationOnlyView.onMicrophone = { [weak self] in
             self?.handleDictationOnlyMicrophoneTap()
         }
+        dictationOnlyView.onShowKeyboard = { [weak self] in
+            self?.showKeyboardFromDictation()
+        }
         dictationOnlyView.onCancel = { [weak self] in
             self?.handleCancelTap()
         }
@@ -60,6 +67,7 @@ extension KeyboardViewController {
         dictationOnlyDeleteRepeatController.cancel()
         guard let dictationOnlyView else { return }
         dictationOnlyView.onMicrophone = nil
+        dictationOnlyView.onShowKeyboard = nil
         dictationOnlyView.onCancel = nil
         dictationOnlyView.onSpace = nil
         dictationOnlyView.onReturn = nil
@@ -118,15 +126,107 @@ extension KeyboardViewController {
             dictationOnlyView.applyLivePreview(nil)
             return
         }
+        guard let text = readLiveDictationWords(force: force) else { return }
+        dictationOnlyView.applyLivePreview(text)
+        typeLiveWords(text)
+    }
+
+    /// Types the words recorded so far while the full keyboard shows, once per indicator frame
+    /// while recording.
+    func refreshLiveTyping() {
+        guard keyboardState == .recording,
+              !isLiveTypingAbandoned,
+              let text = readLiveDictationWords(force: false) else { return }
+        typeLiveWords(text)
+    }
+
+    /// The words recorded so far, from the keyboard's own dictation or from the containing app's,
+    /// read at most every `dictationOnlyLivePreviewReadInterval` unless forced; nil when not read
+    /// this time.
+    private func readLiveDictationWords(force: Bool) -> String? {
         let now = CACurrentMediaTime()
         guard force || now - dictationOnlyLivePreviewReadAt >= Self.dictationOnlyLivePreviewReadInterval else {
-            return
+            return nil
         }
         dictationOnlyLivePreviewReadAt = now
         let text = dictationController.isDictatingInKeyboard
             ? standaloneDictation.currentLivePreview
             : KeyVoxIPCBridge.liveDictationPreview()
-        dictationOnlyView.applyLivePreview(text)
+        return text ?? ""
+    }
+
+    // MARK: - Type While Speaking
+
+    /// Types `text`, the words recorded so far, into the field in place of the words typed before,
+    /// while recording with Type While Speaking on. Once the words typed before are no longer at
+    /// the cursor, because the user moved it, selected text, or the host changed the text, it
+    /// stops for this dictation, and the transcript goes in at the cursor as usual.
+    func typeLiveWords(_ text: String) {
+        guard keyboardState == .recording, !isLiveTypingAbandoned else { return }
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Words only grow while recording; a pass with none keeps the words typed before.
+        guard !words.isEmpty, words != liveTypingWords else { return }
+        guard appSettingsStore.isDictationTypeWhileSpeakingEnabled else { return }
+        guard let partial = textInputController.typeLiveDictationPartial(words, replacing: liveTypingPartial) else {
+            isLiveTypingAbandoned = true
+            liveTypingPartial = nil
+            return
+        }
+        liveTypingPartial = partial
+        liveTypingWords = words
+        handleTypingContextChange()
+    }
+
+    /// Removes the typed words of a dictation that ended without a transcript: cancelled, with no
+    /// speech, failed, or carried on in the background after the keyboard went away. A finished
+    /// dictation's transcript replaced them before the state changed.
+    func noteLiveTypingStateChange() {
+        switch keyboardState {
+        case .recording, .transcribing:
+            return
+        default:
+            removeLiveTypingPartial()
+        }
+    }
+
+    /// Deletes the words typed while speaking when they are still at the cursor, and forgets them.
+    func removeLiveTypingPartial() {
+        guard let liveTypingPartial else {
+            forgetLiveTyping()
+            return
+        }
+        let didRemove = textInputController.removeLiveDictationPartial(liveTypingPartial)
+        forgetLiveTyping()
+        if didRemove {
+            handleTypingContextChange()
+        }
+    }
+
+    /// Starts over for the next dictation, without changing the text.
+    func forgetLiveTyping() {
+        liveTypingPartial = nil
+        liveTypingWords = ""
+        isLiveTypingAbandoned = false
+    }
+
+    // MARK: - Screens
+
+    /// Shows the full keyboard in place of the dictation screen.
+    func showKeyboardFromDictation() {
+        interactionHaptics.emitLightIfEnabled()
+        dictationFirstMode.showKeyboard()
+        isDictationOnly = dictationFirstMode.showsDictation
+    }
+
+    /// Shows the full keyboard once the user selects text, to edit it, unless they are dictating.
+    /// Hosts without Full Access may not say what is selected, which changes nothing.
+    func noteSelectionForDictationFirst() {
+        guard dictationFirstMode.showsDictation, !awaitsFieldState, isPresentationBound else { return }
+        dictationFirstMode.selectionChanged(
+            selectedText: textDocumentProxy.selectedText,
+            isDictating: keyboardState.isDictating
+        )
+        isDictationOnly = dictationFirstMode.showsDictation
     }
 
     /// Shows Done for a moment after a dictation went in.

@@ -43,9 +43,12 @@ extension KeyboardViewController {
         rescuedDictationStore.clear()
     }
 
-    /// Records that the offered dictation is on screen, which only some pages and modes allow.
+    /// Records that the offered dictation is on screen, which only some pages and modes allow, and
+    /// never Dictation First's dictation screen, which hides the suggestion bar with the keys.
     func noteRescuedDictationVisibility() {
-        guard isShowingRescuedDictation, rootContainerView?.suggestionBarView.isHidden == false else { return }
+        guard isShowingRescuedDictation,
+              !isDictationOnly,
+              rootContainerView?.suggestionBarView.isHidden == false else { return }
         hasShownRescuedDictation = true
     }
 
@@ -63,6 +66,9 @@ extension KeyboardViewController {
             hasShownRescuedDictation = false
         }
         rootContainerView?.suggestionBarView.showRescuedDictation(text)
+        if text != nil {
+            dictationFirstMode.rescuedDictationOffered(isDictating: keyboardState.isDictating)
+        }
         updateUI()
     }
 }

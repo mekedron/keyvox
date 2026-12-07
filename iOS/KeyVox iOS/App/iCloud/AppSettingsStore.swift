@@ -276,7 +276,8 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
-    /// Whether the keyboard shows only a big microphone, with no keys to type on.
+    /// Whether the keyboard is Dictation First: a dictation screen with a big microphone, and the
+    /// keys on demand.
     @Published var dictationOnlyKeyboardEnabled: Bool {
         didSet {
             defaults.set(dictationOnlyKeyboardEnabled, forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled)
@@ -287,6 +288,13 @@ final class AppSettingsStore: ObservableObject {
     @Published var dictationLivePreviewEnabled: Bool {
         didSet {
             defaults.set(dictationLivePreviewEnabled, forKey: UserDefaultsKeys.dictationLivePreviewEnabled)
+        }
+    }
+
+    /// Whether the keyboard types the words straight into the field as they are spoken.
+    @Published var dictationTypeWhileSpeakingEnabled: Bool {
+        didSet {
+            defaults.set(dictationTypeWhileSpeakingEnabled, forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled)
         }
     }
 
@@ -444,6 +452,9 @@ final class AppSettingsStore: ObservableObject {
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
         dictationOnlyKeyboardEnabled = Self.resolvedDictationOnlyKeyboardEnabled(from: defaults)
         dictationLivePreviewEnabled = Self.resolvedDictationLivePreviewEnabled(from: defaults)
+        dictationTypeWhileSpeakingEnabled = defaults.object(
+            forKey: UserDefaultsKeys.dictationTypeWhileSpeakingEnabled
+        ) as? Bool ?? false
         autoCapitalizationEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
         autoCorrectionEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
@@ -539,7 +550,7 @@ final class AppSettingsStore: ObservableObject {
         defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
     }
 
-    /// Whether the keyboard is the dictation-only keyboard; off unless the user turns it on.
+    /// Whether the keyboard is Dictation First; off unless the user turns it on.
     nonisolated static func resolvedDictationOnlyKeyboardEnabled(from defaults: UserDefaults) -> Bool {
         defaults.object(forKey: UserDefaultsKeys.dictationOnlyKeyboardEnabled) as? Bool ?? false
     }

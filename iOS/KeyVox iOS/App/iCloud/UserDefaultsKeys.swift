@@ -9,13 +9,17 @@ nonisolated enum UserDefaultsKeys {
     static let keyboardTheme = "KeyVox.KeyboardTheme"
     static let compactKeysEnabled = "KeyVox.CompactKeysEnabled"
     static let compactKeysActive = "KeyVox.CompactKeysActive"
-    /// Whether the keyboard shows only a big microphone, with no keys to type on, written by the
-    /// containing app.
+    /// Whether the keyboard is Dictation First, opening on a dictation screen with a big microphone
+    /// and showing the keys on demand, written by the containing app. The key keeps the setting's
+    /// first name, Dictation Only.
     static let dictationOnlyKeyboardEnabled = "KeyVox.DictationOnlyKeyboardEnabled"
     /// Whether the dictation-only keyboard shows the words as they are spoken, written by the
     /// containing app; the app and the Transcription AU extension transcribe the audio so far
     /// while recording only when this and the dictation-only keyboard are both on.
     static let dictationLivePreviewEnabled = "KeyVox.DictationLivePreviewEnabled"
+    /// Whether the keyboard types the words as they are spoken straight into the field, written by
+    /// the containing app; it applies only while the words show while speaking.
+    static let dictationTypeWhileSpeakingEnabled = "KeyVox.DictationTypeWhileSpeakingEnabled"
     /// Whether the keyboard may split on an open foldable's inner display.
     static let splitKeyboardEnabled = "KeyVox.SplitKeyboardEnabled"
     /// Whether the keyboard is split where it may split, as the user last spread or pinched its
