@@ -131,6 +131,7 @@ final class KeyboardHandsFreeView: UIView {
         copyConfiguration.title = String(localized: "Copy", comment: "Small button on the keyboard's hands-free dictation panel that stops recording and copies the text to the clipboard instead of inserting it.")
         copyConfiguration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
         copyButton.configuration = copyConfiguration
+        copyButton.backgroundColor = KeyboardStyle.touchableClearColor
         copyButton.accessibilityLabel = String(localized: "Stop and copy", comment: "VoiceOver label for the Copy button on the keyboard's hands-free dictation panel, which stops recording and copies the text to the clipboard instead of inserting it.")
         copyButton.addTarget(self, action: #selector(handleCopy), for: .touchUpInside)
 
@@ -300,7 +301,10 @@ final class KeyboardHandsFreeView: UIView {
     }
 
     private func applyColors() {
-        backgroundColor = KeyboardStyle.dictationPanelBackgroundColor
+        // See-through, so the panel sits on the keyboard's own background, the system's glass with
+        // its rounded corners on iOS 26 and later; the keys under it are hidden while it shows.
+        // Not fully clear, as a keyboard only receives touches on pixels that aren't.
+        backgroundColor = KeyboardStyle.touchableClearColor
         statusLabel.textColor = KeyboardStyle.secondaryLabelColor
         nextKeyboardKey.tintColor = KeyboardStyle.labelColor
         copyButton.tintColor = KeyboardStyle.microphoneForegroundColor

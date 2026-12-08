@@ -137,6 +137,11 @@ extension KeyboardViewController {
         } else if handsFreeView?.isHidden == false {
             handsFreeView?.isHidden = true
         }
+        // The panel is clear over the keyboard's background, so the keys go out of sight under it.
+        // Alpha rather than hiding keeps the microphone's touch, which may still be down after a
+        // lock, reaching it.
+        rootContainerView?.alpha = showsPanel ? 0 : 1
+        rootContainerView?.accessibilityElementsHidden = showsPanel
         if micRecording.showsHoldStrip || showsPanel {
             refreshLiveWords(force: true)
         } else {
