@@ -3,11 +3,14 @@ import KeyVoxPredictiveKeyboard
 import UIKit
 
 /// The emoji search, as on the system emoji keyboard, recorded by watching it
-/// (Tools/AppleKeyboardBaseline, `EmojiFrequentlyUsedProbeTests`): the field on the emoji page
-/// starts it over the letter keys, with a row of results that makes the keyboard taller; the keys
-/// type into the search instead of the text, and until something is typed the results are the
-/// Frequently Used emoji. A result tapped types into the text and the search stays; done ends the
-/// search on the letter keys, as does the keyboard going away.
+/// (Tools/AppleKeyboardBaseline, `EmojiFrequentlyUsedProbeTests`, `EmojiLanguageProbeTests`): the
+/// field on the emoji page starts it over the letter keys, with a row of results that makes the
+/// keyboard taller; the keys type into the search instead of the text, and until something is typed
+/// the results are the Frequently Used emoji. A result tapped types into the text and the search
+/// stays. The emoji key goes back to the emoji page, keeping the search in the field to go on with
+/// when the field is tapped again; done ends the search on the letter keys, as does the keyboard
+/// going away. The search is in the language the keyboard types in and follows it when the space
+/// bar's slide switches it while searching.
 extension KeyboardViewController {
     func configureEmojiSearch(in rootView: KeyboardRootView) {
         let fieldView = rootView.emojiSearchFieldView
@@ -54,9 +57,23 @@ extension KeyboardViewController {
         updateAccentKey()
     }
 
+    /// Goes back from the search to the emoji page, as the system search's emoji key does: the
+    /// page shows with its Frequently Used emoji worked out again, and the field keeps the search,
+    /// which tapping it goes on with. The letter case follows the text again.
+    func returnFromEmojiSearchToEmojiPage() {
+        guard emojiPanel == .searching else { return }
+        updatingUIOnce {
+            rootContainerView?.emojiSearchResultsView.closeSkinTonePicker()
+            symbolPage = .letters
+            openEmojiPage()
+            updateAccentKey()
+        }
+        handleTypingContextChange()
+    }
+
     /// Takes a key while searching: characters and space go into the search, delete takes from
-    /// it, and done ends it. Returns nil for the keys that work as on the letter keys: shift and
-    /// the page keys.
+    /// it, the emoji key goes back to the emoji page, and done ends the search. Returns nil for the
+    /// keys that work as on the letter keys: shift and the page keys.
     func handleEmojiSearchActivation(_ activation: KeyboardKeyActivation) -> Bool? {
         switch activation.kind {
         case let .character(value):
@@ -82,6 +99,10 @@ extension KeyboardViewController {
             }
             guard emojiSearchText.isEmpty == false else { return false }
             setEmojiSearchText(String(emojiSearchText.dropLast()))
+            return true
+        case .emoji:
+            // `openEmojiPage` plays the key's haptic.
+            returnFromEmojiSearchToEmojiPage()
             return true
         case .emojiSearchDone:
             keypressHaptics.emitKeypressIfEnabled()
@@ -116,7 +137,7 @@ extension KeyboardViewController {
         emojiDeleteRepeatController.cancel()
         // The Frequently Used emoji as the page showed them.
         emojiSearchFrequentlyUsed = rootView.emojiPageView.sections.first { $0.category == .frequentlyUsed }?.emoji ?? []
-        setEmojiSearchText("")
+        // The search goes on from what the field shows: empty, or the search the emoji key left.
         symbolPage = .letters
         // The system keyboard's search starts in lowercase.
         letterCaseController.reset()
@@ -132,6 +153,17 @@ extension KeyboardViewController {
     private func endEmojiSearch() {
         leaveEmojiSearch()
         handleTypingContextChange()
+    }
+
+    /// Searches in the language the keyboard types in now, after a change of language while
+    /// searching, as the space bar's slide makes: the search keeps its text, finds nothing until the
+    /// new language's data is read, never the language before's, and then finds by its words.
+    func followTypingLanguageInEmojiSearch() {
+        guard emojiPanel == .searching else { return }
+        KeyboardEmojiSearchIndex.shared.load(language: KeyboardTypingLanguage.current.identifier) { [weak self] in
+            self?.showEmojiSearchResults()
+        }
+        showEmojiSearchResults()
     }
 
     /// Shows `text` as the search, its results, and what the accent key types after it.

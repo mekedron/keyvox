@@ -167,5 +167,13 @@ xcodebuild test -project AppleKeyboardBaseline.xcodeproj -scheme BaselineUITests
 ```
 
 with `/tmp/steps.json` holding, for example, `["pick:Deutsch (Deutschland)", "emoji", "search:Hund"]`.
+
+On the iOS 26.5 simulator (iPhone 17 Pro, English and Finnish keyboards), the steps
+`["emoji", "search:dog", "tap:Emoji", "tapat:200,516", "tap:done"]` showed how the emoji search is
+left: its bottom row is 123, Emoji, space with the language's code, and done (49, 49, 197, and 99
+points wide), the globe below the keys; the search field holds the magnifying glass, the search, and
+"Clear text", and nothing else. Emoji goes back to the emoji page, the field keeping "dog" without
+its clear button; tapping the field goes on with "dog"; done ends on the letter keys. The KeyVox
+emoji search follows this (`iOS/Docs/ENGINEERING.md`, "Emoji Keyboard Rules").
 `SettingsScriptProbeTests` reads its steps from `TEST_RUNNER_SETTINGS_SCRIPT` and saves into
 `TEST_RUNNER_SETTINGS_SCRIPT_OUTPUT_DIR`.

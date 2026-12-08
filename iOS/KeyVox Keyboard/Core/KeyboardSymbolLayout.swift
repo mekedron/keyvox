@@ -259,7 +259,9 @@ enum KeyboardSymbolLayout {
     }
 
     /// The rows of `page`; while the emoji search shows, the bottom row is the system emoji
-    /// keyboard's search row: the page key, space, and done. Otherwise the bottom row has the keys
+    /// keyboard's search row: the page key, the emoji key, which goes back to the emoji page, space,
+    /// and done, measured on the iOS 26.5 simulator (Tools/AppleKeyboardBaseline,
+    /// `EmojiLanguageProbeTests`). Otherwise the bottom row has the keys
     /// the focused field asks for (`KeyboardFieldKeys`) and its return key looks as the field asks.
     /// Without `showsEmojiKey`, the bottom row has no emoji key; with `showsNextKeyboardKey`, it has
     /// the globe after its page key. The number pad lays out its own rows
@@ -319,7 +321,8 @@ enum KeyboardSymbolLayout {
         }
         if isEmojiSearch, keysMode == .full {
             rows[rows.count - 1] = [
-                key(page == .letters ? .numberSymbols : .abc, width: 2.5),
+                key(page == .letters ? .numberSymbols : .abc, width: 1.25),
+                key(.emoji, width: 1.25),
                 key(.space, width: 5.0),
                 key(.emojiSearchDone, width: 2.5),
             ]

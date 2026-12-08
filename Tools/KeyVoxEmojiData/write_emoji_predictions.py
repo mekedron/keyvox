@@ -9,7 +9,10 @@ A word gets, at most three:
    the emoji search finds them; none for a function word (a determiner, preposition, conjunction,
    pronoun, or particle, as the language's word kinds class it: the word's own kind, or, for a word
    the kinds spell only with accents, the kind of the most common vocabulary word spelled so), which
-   the search data has only from the middle of emoji names;
+   the search data has only from the middle of emoji names; with `--function-words`, a function
+   word is one that file lists instead, for a language whose word kinds class many of its words
+   wrongly (Russian's, tagged afresh, call "кот" a conjunction and "котенок" a determiner;
+   ru_function_words.txt beside this script);
 2. otherwise, for a plural in the vocabulary, what the longest singular it can stand for gets, by
    the language's plural endings (`--plural-endings`, each an ending and what replaces it in the
    singular, such as English's "ies:y", for which "puppies" gets what "puppy" gets), when it has
@@ -27,7 +30,9 @@ Output, one line each, the words sorted:
 
 Usage: python3 -I write_emoji_predictions.py <emoji_search.txt> <emoji_catalog.txt> <word_kinds.tsv> <vocabulary.txt> <output>
            [--additions <additions.txt>] [--leave-out <offensive_words.txt>] [--plural-endings <ending:singular>...]
-<word_kinds.tsv> and <vocabulary.txt> are the language's, as Tools/KeyVoxLanguageModel writes them.
+           [--function-words <function_words.txt>]
+<word_kinds.tsv> and <vocabulary.txt> are the language's, as Tools/KeyVoxLanguageModel writes them;
+<function_words.txt> holds a word a line, with "#" starting a comment line.
 """
 
 import argparse
@@ -66,6 +71,12 @@ def word_kinds(word_kinds_path, vocabulary):
     return by_spelling
 
 
+def listed_function_words(path):
+    """The words a function word list names, read as the search data has them."""
+    return {" ".join(words(line)) for line in open(path, encoding="utf-8")
+            if line.strip() and not line.startswith("#")}
+
+
 def singulars(word, endings):
     """The singulars a plural may stand for by `endings`, each an ending and its replacement."""
     for ending, replacement in endings:
@@ -81,6 +92,7 @@ def main():
     parser.add_argument("--leave-out", help="the patterns of the words the typing data leaves out")
     parser.add_argument("--plural-endings", nargs="*", default=[], metavar="ENDING:SINGULAR",
                         help="the language's plural endings, each with what replaces it in the singular")
+    parser.add_argument("--function-words", help="the language's function words, in place of its word kinds' classes")
     arguments = parser.parse_args()
 
     found = {}
@@ -89,8 +101,13 @@ def main():
         for word in search_words.split(" "):
             found.setdefault(word, []).append(emoji)
     ordered_vocabulary = [line.strip() for line in open(arguments.vocabulary, encoding="utf-8")]
-    kinds = word_kinds(arguments.word_kinds, ordered_vocabulary)
-    emoji_by_word = {word: emoji[:LIMIT] for word, emoji in found.items() if kinds.get(word) not in FUNCTION_KINDS}
+    if arguments.function_words:
+        function_words = listed_function_words(arguments.function_words)
+        is_function_word = function_words.__contains__
+    else:
+        kinds = word_kinds(arguments.word_kinds, ordered_vocabulary)
+        is_function_word = lambda word: kinds.get(word) in FUNCTION_KINDS  # noqa: E731
+    emoji_by_word = {word: emoji[:LIMIT] for word, emoji in found.items() if not is_function_word(word)}
     emoji_by_word.update(checked_additions(arguments.additions, {text for text, _ in catalog_emoji(arguments.catalog)}))
     vocabulary = {word for word in ordered_vocabulary if word.isalpha() and word.islower()}
     endings = [tuple(rule.split(":", 1)) for rule in arguments.plural_endings]

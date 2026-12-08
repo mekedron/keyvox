@@ -1,0 +1,12 @@
+# Russian's own bar emoji, as emoji_prediction_additions.txt is English's: <word><tab><emoji>, in
+# place of what Unicode's data gives. Each word here is a noun's form that is mostly another word,
+# so it finds and offers no emoji: "потом" ("later", sweat's "пот" with), "порой" ("sometimes"), "пор"
+# ("до сих пор"), "тест" ("test", dough's "тесто" of many), "жил" ("lived"), "дорогой" ("dear"), and
+# "души" (a soul's, not the shower's "душ").
+потом	
+порой	
+пор	
+тест	
+жил	
+дорогой	
+души	

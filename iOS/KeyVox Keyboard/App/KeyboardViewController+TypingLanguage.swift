@@ -55,6 +55,8 @@ extension KeyboardViewController {
         predictionCoordinator.setLanguage(KeyboardTypingLanguage.current, memory: memory.memory)
         applyLearnedVocabulary()
         rootContainerView?.keyGridView.showCurrentLetterLayout(flipDirection: keyFlipDirection)
+        // The emoji search, whose keys just turned over, searches in the new language's words.
+        followTypingLanguageInEmojiSearch()
         // Until the host hands over the field, it is read only once it does.
         guard awaitsFieldState == false else { return }
         restartTypingInCurrentLanguage()

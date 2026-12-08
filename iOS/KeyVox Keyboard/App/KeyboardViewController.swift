@@ -236,6 +236,10 @@ final class KeyboardViewController: UIInputViewController {
     var emojiPanel: KeyboardEmojiPanel = .closed {
         didSet {
             guard emojiPanel != oldValue else { return }
+            // A search the emoji key kept on the emoji page goes once the page closes.
+            if emojiPanel == .closed, emojiSearchText.isEmpty == false {
+                setEmojiSearchText("")
+            }
             // The emoji page shows at the full keyboard's size, even from Compact Keys.
             updatePrimaryViewHeight()
             updateUI()

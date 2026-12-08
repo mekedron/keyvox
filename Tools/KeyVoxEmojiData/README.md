@@ -11,6 +11,10 @@ and the emoji the suggestion bar offers for a word.
 | `<language>/emoji_search.txt` | Each emoji's words in the language, in the search's order | `write_emoji_search.py`, with `write_word_forms.py`'s noun forms |
 | `<language>/emoji_predictions.txt` | Each word's suggestion-bar emoji, at most three | `write_emoji_predictions.py` |
 
+Beside the scripts, `emoji_prediction_additions.txt` holds English's own bar emoji, and
+`emoji_prediction_additions_ru.txt` and `ru_function_words.txt` Russian's own bar emoji and its
+function words (see "Russian").
+
 The package reads a typing language's folder by the keyboard's identifier for the language; a
 regional variant without a folder of its own reads its language's, so French (Canada), `fr-CA`,
 reads `fr`. Each script's docstring states its rules.
@@ -22,7 +26,7 @@ reads `fr`. Each script's docstring states its rules.
 | [Unicode emoji-test.txt](https://unicode.org/Public/emoji/latest/emoji-test.txt) | The catalog's emoji, names, and skin-tone variants | Emoji 18.0 | Unicode License v3 |
 | [CLDR JSON](https://github.com/unicode-org/cldr-json) | Each language's emoji names and keywords, `cldr-annotations-full` and `cldr-annotations-derived-full`, and `cldr-core`'s `parentLocales.json` | Release 48.2.3, `cldr-48.2.3-json-full.zip`, SHA-256 `d580253a99baea84f7fc361b91a73023f2268331a1671244cf8180b4e008e0e4` | Unicode License v3 |
 | [Unicode emoji frequency](https://www.unicode.org/emoji/frequency.html) | The search's order | The page as fetched on November 28, 2026, SHA-256 `84d1c48a5d2eca87d7b41ce47b90d9158f86ce5b05d5ea6bc6943edf3876129b` | Unicode License v3 |
-| [Wikidata Lexemes](https://dumps.wikimedia.org/wikidatawiki/entities/20261118/wikidata-20261118-lexemes.json.gz) | The forms of German, Spanish, and French nouns | The dump of November 18, 2026, SHA-256 `90403d7d71f950d954b5639eb796b67fef8bc4f31bd68feba1edbbb1a3eee822` | CC0 1.0 |
+| [Wikidata Lexemes](https://dumps.wikimedia.org/wikidatawiki/entities/20261118/wikidata-20261118-lexemes.json.gz) | The forms of German, Spanish, French, and Russian nouns | The dump of November 18, 2026, SHA-256 `90403d7d71f950d954b5639eb796b67fef8bc4f31bd68feba1edbbb1a3eee822` | CC0 1.0 |
 
 The suggestion bar's data also reads each language's word kinds and vocabulary, as
 `Tools/KeyVoxLanguageModel` builds them (`word_kinds.tsv`, `vocabulary.txt` in its data
@@ -60,6 +64,22 @@ English's search data rebuilds byte for byte with these commands. Its bar data w
 before English's word kinds were kept as a snapshot (`Tools/KeyVoxLanguageModel`, "Word kinds"),
 which it needs to rebuild.
 
+Russian takes more options (see "Russian"):
+
+```bash
+# Russian: every form of a noun among an emoji's words brings in the noun's forms, its own bar
+# emoji leave out homographs, and its function words come from its list. Its typing data leaves no
+# word out (Tools/KeyVoxTypingModels, "Russian"), so its offensive_words.txt is empty.
+python3 -I write_word_forms.py wikidata-20261118-lexemes.json.gz Q7737 ru ru_noun_forms.tsv
+python3 -I write_emoji_search.py <data>/emoji_catalog.txt <cldr> ru frequency.html <data>/ru/emoji_search.txt \
+  --forms ru_noun_forms.tsv --any-form --additions emoji_prediction_additions_ru.txt \
+  --leave-out <typing-data>/work/offensive_words.txt
+python3 -I write_emoji_predictions.py <data>/ru/emoji_search.txt <data>/emoji_catalog.txt \
+  <language-build>/word_kinds.tsv <language-build>/vocabulary.txt <data>/ru/emoji_predictions.txt \
+  --additions emoji_prediction_additions_ru.txt --leave-out <typing-data>/work/offensive_words.txt \
+  --function-words ru_function_words.txt
+```
+
 ## Measured on the system keyboard
 
 `Tools/AppleKeyboardBaseline`'s `EmojiLanguageProbeTests` watched the iOS 27.2 simulator's emoji
@@ -77,3 +97,43 @@ annotations (66 against 54 with Spanish's), and Spanish (Mexico)'s are the same 
 America's, so `es-419` has its own folder. The French (Canada) keyboard's follow French's (59 against
 50 with CLDR's `fr-CA`), so `fr-CA` reads `fr`. The system's suggestion bar offered no emoji on the
 simulator in any language, English included, so the bar keeps English's rule in every language.
+
+## Russian
+
+Russian's data (`ru`) is this fork's addition, written on December 8, 2026 with the commands above
+from the same pinned CLDR release, frequency page, and lexemes dump as the other languages (each
+download checked against its SHA-256; Spanish's and Latin American Spanish's search data rebuild
+from them byte for byte), and from the Russian language build of December 7, 2026
+(`Tools/KeyVoxLanguageModel`, "Russian"): its `word_kinds.tsv` and `vocabulary.txt`. 1,873 emoji
+have Russian words; the search data holds 26,145 words, the bar data 26,086. Nothing here was
+measured against Apple's Russian keyboard.
+
+Russian differs from the other languages in four ways:
+
+- CLDR's Russian keywords write nouns in the forms their phrases need: 😂 is "смеется до слез", 🤣
+  "катается со смеху". Finding a noun by its other forms from its lemma alone, as German's are
+  found, leaves "слеза" and "смехом" finding neither, so Russian's search data is written with
+  `--any-form`: a word that is the form of one noun alone, and no noun's lemma, brings in the
+  noun's forms too. A homograph, the form of several nouns or a lemma itself, brings in none, so
+  "кружки" brings in neither "кружка"'s forms nor "кружок"'s.
+- Wikidata has the forms of 97,398 Russian nouns (823,730 forms), but not of every common one:
+  "глаз", "лицо", "рука", "дверь", and "кровь" have none, so "лица" finds only 💆, whose keywords
+  write "массаж лица". A search still finds a word it starts, so "глаз" finds what "глаза" does.
+  Wikidata's Russian verbs and adjectives have too few forms to use (532 and 8,152), so they are
+  found in the forms CLDR writes alone: "смеется" finds 😂, "смеяться" 😄.
+- Apple's tagger, which classes Russian's words afresh (no snapshot is recorded), calls 472 of the
+  search data's words function words, 56 of which are: "кот" a conjunction, "котенок" and "кактус"
+  determiners. Its bar data takes its function words from `ru_function_words.txt` instead: its grammar words (`PredictiveData/ru/grammar_words.txt`, the tagger's function words
+  among its 2,000 most common) less the 47 that are none, taken out by hand, with the pronouns and
+  determiners the tagger calls adjectives ("какой", "мой") added by hand.
+- A noun's form that is mostly another word would offer the noun's emoji after a common word:
+  "потом" ("later") is also sweat's "пот" with, and "тест" ("test") dough's "тесто" of many.
+  `emoji_prediction_additions_ru.txt` gives the seven found among the most common words no emoji,
+  in the search and on the bar. Rarer ones stay, as English's "can" offers 🥫.
+
+Multilingual HateCheck has no Russian dataset, so no word is left out. Russian is written in
+Cyrillic, and all but 20 of its words ("wifi", "dvd", "sos") are: `KeyVoxEmoji` goes on to
+English's search after Russian's own (`EmojiSearch.fallbackLanguage(for:)`), so a word in Latin
+letters, such as one typed on the English keys before the space bar switched to the Russian ones
+while searching, still finds emoji. Every other language finds by its own words alone, as measured
+above.

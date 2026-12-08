@@ -176,6 +176,24 @@ extension KeyboardKeyGridView {
         }
     }
 
+    /// The places a finger that slid across the space bar from `start` to `end` switches the typing
+    /// language by (`KeyboardSpaceLanguageSlide`), or nil when it types a space: never while the
+    /// keyboard has one language, and in the emoji search as on the letter keys.
+    func spaceLanguageSlideOffset(
+        from start: CGPoint,
+        to end: CGPoint,
+        spaceBarWidth: CGFloat,
+        trackpadWasActive: Bool
+    ) -> Int? {
+        guard allowsSpaceLanguageSlide else { return nil }
+        return KeyboardSpaceLanguageSlide.offset(
+            from: start,
+            to: end,
+            spaceBarWidth: spaceBarWidth,
+            trackpadWasActive: trackpadWasActive
+        )
+    }
+
     private func handleTouchesEnded(_ touches: Set<UITouch>, event: UIEvent) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             endSplitGestureWatch(for: touch)
@@ -209,13 +227,12 @@ extension KeyboardKeyGridView {
                 if wasTrackpadActive {
                     updateAllKeyStates()
                     onSpaceTrackpadEvent?(.ended)
-                } else if allowsSpaceLanguageSlide, isEmojiSearch == false,
-                          let offset = KeyboardSpaceLanguageSlide.offset(
-                              from: session.activationLocation,
-                              to: touch.location(in: self),
-                              spaceBarWidth: session.keyView?.bounds.width ?? 0,
-                              trackpadWasActive: wasTrackpadActive
-                          ) {
+                } else if let offset = spaceLanguageSlideOffset(
+                    from: session.activationLocation,
+                    to: touch.location(in: self),
+                    spaceBarWidth: session.keyView?.bounds.width ?? 0,
+                    trackpadWasActive: wasTrackpadActive
+                ) {
                     onSpaceLanguageSlide?(offset)
                 } else {
                     deliver(.space, from: session)
