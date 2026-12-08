@@ -158,6 +158,24 @@ struct AppSettingsStoreTests {
         #expect(AppSettingsStore(defaults: defaults).deleteSwipeEnabled == false)
     }
 
+    @Test func deleteSwipeDistancesStartStandardAndPersistForTheKeyboard() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let store = AppSettingsStore(defaults: defaults)
+
+        #expect(store.deleteSwipeStartDistance == KeyboardDeleteSwipeDistances.standard.start)
+        #expect(store.deleteSwipeWordDistance == KeyboardDeleteSwipeDistances.standard.word)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).deleteSwipeDistances == .standard)
+
+        store.deleteSwipeStartDistance = 65
+        store.deleteSwipeWordDistance = 30
+
+        #expect(KeyboardAppSettingsStore(defaults: defaults).deleteSwipeDistances == KeyboardDeleteSwipeDistances(start: 65, word: 30))
+        let reopened = AppSettingsStore(defaults: defaults)
+        #expect(reopened.deleteSwipeStartDistance == 65)
+        #expect(reopened.deleteSwipeWordDistance == 30)
+    }
+
     @Test func keyboardThemeDefaultsToKeyVoxAndPersistsForTheKeyboard() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)

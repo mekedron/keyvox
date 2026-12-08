@@ -325,6 +325,21 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// How far, in points, a finger slides left from delete before it deletes its first word
+    /// (`KeyboardDeleteSwipeDistances`).
+    @Published var deleteSwipeStartDistance: Double {
+        didSet {
+            defaults.set(deleteSwipeStartDistance, forKey: UserDefaultsKeys.deleteSwipeStartDistance)
+        }
+    }
+
+    /// How much farther, in points, each further word of a delete swipe takes.
+    @Published var deleteSwipeWordDistance: Double {
+        didSet {
+            defaults.set(deleteSwipeWordDistance, forKey: UserDefaultsKeys.deleteSwipeWordDistance)
+        }
+    }
+
     @Published var emojiKeyboardEnabled: Bool {
         didSet {
             defaults.set(emojiKeyboardEnabled, forKey: UserDefaultsKeys.emojiKeyboardEnabled)
@@ -442,6 +457,9 @@ final class AppSettingsStore: ObservableObject {
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
         swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
         deleteSwipeEnabled = defaults.object(forKey: UserDefaultsKeys.deleteSwipeEnabled) as? Bool ?? true
+        let deleteSwipeDistances = KeyboardDeleteSwipeDistances(defaults: defaults)
+        deleteSwipeStartDistance = deleteSwipeDistances.start
+        deleteSwipeWordDistance = deleteSwipeDistances.word
         emojiKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
         periodShortcutEnabled = defaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
         opensOnNumberPage = defaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false

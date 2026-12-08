@@ -65,6 +65,8 @@ extension KeyboardViewController {
         }
         guard let session = KeyboardDeleteSwipeSession(text: text) else { return false }
         deleteSwipe = (session, editsField)
+        // Read as each finger lands, so distances changed in the KeyVox app apply to the next one.
+        rootContainerView?.keyGridView.deleteSwipeDistances = appSettingsStore.deleteSwipeDistances
         return true
     }
 

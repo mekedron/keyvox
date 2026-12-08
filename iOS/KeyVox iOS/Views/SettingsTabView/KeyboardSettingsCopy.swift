@@ -11,6 +11,18 @@ enum KeyboardSettingsCopy {
     static let swipeTypingTitle = String(localized: "Swipe Typing", comment: "Keyboard settings toggle that lets the user type a word by sliding a finger across its letters.")
     static let deleteSwipeTitle = String(localized: "Swipe to Delete Words", comment: "Keyboard settings toggle that lets the user delete whole words by sliding a finger left from the keyboard's delete key.")
     static let deleteSwipeDescription = String(localized: "Slide left from the delete key to delete whole words, one more as you go. Slide back to bring them back.", comment: "Description under the Swipe to Delete Words toggle: sliding a finger left from the keyboard's delete key deletes the words before the cursor, one more word the farther the finger goes, and sliding back to the right restores them.")
+    static let deleteSwipeStartTitle = String(localized: "Start After", comment: "Title of the Swipe to Delete Words slider that sets how far a finger slides left from the delete key before the first word is deleted.")
+    static let deleteSwipeStartDescription = String(localized: "How far to slide before the first word goes. Longer keeps a press on delete from swiping by accident.", comment: "Description under the Start After slider of Swipe to Delete Words: the distance a finger slides left from the delete key before the first word is deleted; a longer distance keeps an ordinary press on delete from turning into a swipe by accident.")
+    static let deleteSwipeWordTitle = String(localized: "Each Next Word", comment: "Title of the Swipe to Delete Words slider that sets how much farther a finger slides left for each further word deleted.")
+    static let deleteSwipeWordDescription = String(localized: "How much farther to slide for each next word.", comment: "Description under the Each Next Word slider of Swipe to Delete Words: how much farther the finger slides left to delete one more word.")
+    static let deleteSwipeResetTitle = String(localized: "Reset Distances", comment: "Button under the Swipe to Delete Words sliders that puts both distances back to the standard ones.")
+    static let deleteSwipeSamplePlaceholder = String(localized: "Try it here", comment: "Placeholder of the field under the Swipe to Delete Words sliders where the user tries swiping from the keyboard's delete key.")
+    static let deleteSwipeSample = String(localized: "Try swiping left from delete to remove these words one by one", comment: "Sample text in the field under the Swipe to Delete Words sliders, for the user to delete by sliding a finger left from the keyboard's delete key.")
+
+    /// A swipe distance in points, as the sliders show it, such as “40 pt”.
+    static func deleteSwipeDistanceValue(_ points: Double) -> String {
+        String(localized: "\(Int(points.rounded())) pt", comment: "A distance in points on the Swipe to Delete Words sliders, such as “40 pt”. pt is the abbreviation for points.")
+    }
     static let splitKeyboardTitle = String(localized: "Split Keyboard", comment: "Keyboard settings toggle, shown on foldable iPhones, that lets the keyboard split in two on the open inner display. Use the term the system keyboard settings use in this language.")
     static let splitKeyboardDescription = String(localized: "With your iPhone unfolded and sideways, spread two fingers on the keys to split them. Pinch to join them again.", comment: "Description under the Split Keyboard toggle: on an unfolded foldable iPhone held in landscape, spreading two fingers apart on the keys splits the keyboard in two, and pinching them together joins it again.")
     static let emojiKeyboardTitle = String(localized: "Emoji Keyboard", comment: "Keyboard settings toggle that shows or hides the emoji keyboard.")

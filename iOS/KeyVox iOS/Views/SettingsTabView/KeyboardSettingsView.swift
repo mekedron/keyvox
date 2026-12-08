@@ -156,15 +156,21 @@ struct KeyboardSettingsView: View {
     }
 
     /// The swipe from the delete key that deletes whole words, with how it works, since the
-    /// keyboard itself never shows it.
+    /// keyboard itself never shows it, and, while it is on, how far it slides.
     private var deleteSwipeSection: some View {
         AppCard {
-            SettingsRow(
-                icon: "delete.left",
-                title: KeyboardSettingsCopy.deleteSwipeTitle,
-                description: KeyboardSettingsCopy.deleteSwipeDescription,
-                isOn: $settingsStore.deleteSwipeEnabled
-            )
+            VStack(alignment: .leading, spacing: 16) {
+                SettingsRow(
+                    icon: "delete.left",
+                    title: KeyboardSettingsCopy.deleteSwipeTitle,
+                    description: KeyboardSettingsCopy.deleteSwipeDescription,
+                    isOn: $settingsStore.deleteSwipeEnabled
+                )
+                if settingsStore.deleteSwipeEnabled {
+                    divider
+                    KeyboardDeleteSwipeDistancesView()
+                }
+            }
         }
     }
 
