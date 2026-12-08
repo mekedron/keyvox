@@ -29,9 +29,15 @@ enum KeyboardTypingLanguage {
         state.selection
     }
 
-    /// Rereads the user's languages and layouts and the language last used, as each time the
-    /// keyboard shows, and types in the language they give. Returns whether the language or its
-    /// layout changed.
+    /// How the user switches among the selected languages: the language key beside the space bar,
+    /// and what a slide along the space bar does, read with the languages.
+    static var switching: KeyboardLanguageSwitching {
+        state.switching
+    }
+
+    /// Rereads the user's languages and layouts, how they switch among them, and the language last
+    /// used, as each time the keyboard shows, and types in the language they give. Returns whether
+    /// the language or its layout changed.
     @discardableResult
     static func adoptSettings(_ settings: KeyboardAppSettingsStore) -> Bool {
         let previous = state.language
@@ -57,16 +63,25 @@ enum KeyboardTypingLanguage {
     private static func resolved(
         settings: KeyboardAppSettingsStore,
         reusing loaded: TypingLanguage? = nil
-    ) -> (selection: KeyboardTypingLanguageSelection, language: TypingLanguage) {
+    ) -> (selection: KeyboardTypingLanguageSelection, switching: KeyboardLanguageSwitching, language: TypingLanguage) {
         let selection = settings.typingLanguageSelection(catalog: catalog)
         guard let active = selection.activeLanguage(lastUsed: settings.lastTypingLanguage) else {
             preconditionFailure("the keyboard bundles no typing language")
         }
+        let switching = KeyboardLanguageSwitching(
+            languageCount: selection.languages.count,
+            isLanguageKeyEnabled: settings.isLanguageKeyEnabled,
+            spaceBarSlide: settings.spaceBarSlide
+        )
         if let loaded, loaded.identifier == active.identifier, loaded.letterLayout.identifier == active.letterLayout {
-            return (selection, loaded)
+            return (selection, switching, loaded)
         }
         do {
-            return (selection, try TypingLanguage.bundled(identifier: active.identifier, letterLayout: active.letterLayout))
+            return (
+                selection,
+                switching,
+                try TypingLanguage.bundled(identifier: active.identifier, letterLayout: active.letterLayout)
+            )
         } catch {
             preconditionFailure("the bundled typing language \(active.identifier) did not load: \(error)")
         }

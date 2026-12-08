@@ -173,15 +173,21 @@ enum KeyboardLayoutGeometry {
             // On an iPhone with a Home button the globe follows the page key, as wide as it, and the
             // emoji key takes the dictation key's place, a top-row key wide, as on Apple's keyboard
             // there (`KeyboardSymbolLayout.HomeButtonRowMeasured`), the emoji search's row as well.
+            // The language key comes last, before the space bar: in the second key's place when it is
+            // the only key after the page key, else a top-row key wide, the space bar giving up the
+            // room of each key after the first two.
             let leadingWidths: [CGFloat]
-            switch keyCount - trailingKeyCount(of: bottomRow) {
+            let leadingKeyCount = keyCount - trailingKeyCount(of: bottomRow)
+            switch leadingKeyCount {
             case 1:
                 leadingWidths = [sideKeyWidth]
             case 2:
                 leadingWidths = [pairedKeyWidth, pairedKeyWidth]
-            case 3:
-                leadingWidths = [pairedKeyWidth, pairedKeyWidth, topRowKeyWidth]
-                spaceSlotWidth -= topRowKeyWidth + spacing
+            case 3...maximumLeadingKeyCount:
+                let narrowKeyCount = leadingKeyCount - 2
+                leadingWidths = [pairedKeyWidth, pairedKeyWidth]
+                    + Array(repeating: topRowKeyWidth, count: narrowKeyCount)
+                spaceSlotWidth -= (topRowKeyWidth + spacing) * CGFloat(narrowKeyCount)
             default:
                 return nil
             }
@@ -214,6 +220,10 @@ enum KeyboardLayoutGeometry {
             let widths = leadingWidths + trailingWidths
             return widths.allSatisfy { $0 > 0 } ? widths : nil
         }
+
+        /// The most keys before the space bar's place: the page key, the globe, the emoji key, and
+        /// the language key.
+        static let maximumLeadingKeyCount = 4
 
         /// How many keys `bottomRow` puts in the space bar's and the return key's places.
         static func trailingKeyCount(of bottomRow: KeyboardFieldKeys.BottomRow) -> Int {

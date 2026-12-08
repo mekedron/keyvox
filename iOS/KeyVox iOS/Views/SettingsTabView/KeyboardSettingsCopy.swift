@@ -43,6 +43,5 @@ enum KeyboardSettingsCopy {
     static let resetLearnedWordsAllLanguagesTitle = String(localized: "All Languages", comment: "Choice in the Reset Learned Words menu of keyboard settings that clears what the keyboard learned in every language.")
     static let resetLearnedWordsHint = String(localized: "To forget a single word, press and hold it in the suggestion bar.", comment: "Hint under the Reset Learned Words button.")
     static let languagesScreenTitle = String(localized: "Keyboard Languages", comment: "Title of the screen that chooses the languages the KeyVox keyboard types in.")
-    static let languagesScreenAdvice = String(localized: "Slide across the space bar to switch languages. Drag a selected language to change the order.", comment: "Advice on the keyboard languages screen: sliding a finger sideways on the space bar switches to the next language, and the handle on a selected language reorders it.")
     static let languagesDoneTitle = String(localized: "Done", comment: "Button on the keyboard languages screen that saves the chosen languages.")
 }

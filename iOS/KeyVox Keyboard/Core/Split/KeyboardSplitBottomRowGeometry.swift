@@ -10,7 +10,8 @@ import CoreGraphics
 /// two in the right. The system's row also has a dictation key in the right half, which the
 /// keyboard has not, and always the globe, which the keyboard shows only where the system shows
 /// none under it: the place of a key the row lacks goes to the space bar of its half, or to the
-/// web address key there.
+/// web address key there. The keyboard's language key, which the system's row lacks, takes a small
+/// key's place from the left half's space bar, or from the web address key there.
 enum KeyboardSplitBottomRowGeometry {
     /// The system's split bottom row, in its points, each key with the gap after it.
     enum Measured {
@@ -30,7 +31,9 @@ enum KeyboardSplitBottomRowGeometry {
         bottomRow: KeyboardFieldKeys.BottomRow,
         gridWidth: CGFloat
     ) -> KeyboardKeyRowSpans? {
-        guard (1...Measured.leadingKeyCount).contains(leadingKeyCount) else { return nil }
+        guard (1...KeyboardLayoutGeometry.BottomRowLayout.maximumLeadingKeyCount).contains(leadingKeyCount) else {
+            return nil
+        }
         let small = Measured.smallKeyPitch
         let missingLeadingKeys = CGFloat(Measured.leadingKeyCount - leadingKeyCount) * small
         let leadingKeys = Array(repeating: small, count: leadingKeyCount)

@@ -32,7 +32,8 @@ public struct HeldKeyCharacters: Sendable {
         /// except in a centered popup.
         public let ownIndex: Int
 
-        init(characters: [String], direction: Direction, ownIndex: Int = 0) {
+        /// An offer of `characters`, such as a host's own list of choices for a key of its own.
+        public init(characters: [String], direction: Direction, ownIndex: Int = 0) {
             self.characters = characters
             self.direction = direction
             self.ownIndex = ownIndex

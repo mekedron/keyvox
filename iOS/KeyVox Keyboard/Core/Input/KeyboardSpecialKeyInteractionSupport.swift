@@ -17,6 +17,10 @@ nonisolated struct KeyboardSpaceTrackpadConfiguration {
     var minimumCursorAccelerationVelocity: CGFloat
     var maximumCursorAccelerationVelocity: CGFloat
     var cursorVelocitySamplingFloor: TimeInterval
+    /// How far sideways a finger must slide along the space bar, more sideways than up or down, to
+    /// start the trackpad at once where a slide moves the cursor (`KeyboardSpaceBarSlide`): past
+    /// the drift of a tap or a small roll, which still types a space.
+    var cursorSlideDistance: CGFloat
 
     init(
         activationHoldDuration: TimeInterval = 0.35,
@@ -26,7 +30,8 @@ nonisolated struct KeyboardSpaceTrackpadConfiguration {
         maximumCursorVelocityMultiplier: CGFloat = 5,
         minimumCursorAccelerationVelocity: CGFloat = 70,
         maximumCursorAccelerationVelocity: CGFloat = 520,
-        cursorVelocitySamplingFloor: TimeInterval = 1.0 / 240.0
+        cursorVelocitySamplingFloor: TimeInterval = 1.0 / 240.0,
+        cursorSlideDistance: CGFloat = 10
     ) {
         self.activationHoldDuration = activationHoldDuration
         self.horizontalStepDistance = horizontalStepDistance
@@ -36,6 +41,14 @@ nonisolated struct KeyboardSpaceTrackpadConfiguration {
         self.minimumCursorAccelerationVelocity = minimumCursorAccelerationVelocity
         self.maximumCursorAccelerationVelocity = maximumCursorAccelerationVelocity
         self.cursorVelocitySamplingFloor = cursorVelocitySamplingFloor
+        self.cursorSlideDistance = cursorSlideDistance
+    }
+
+    /// Whether a finger `delta` away from where it landed on the space bar has slid along it far
+    /// enough to start the trackpad: `cursorSlideDistance` sideways, and more sideways than up or
+    /// down.
+    func isCursorSlide(_ delta: CGPoint) -> Bool {
+        abs(delta.x) >= cursorSlideDistance && abs(delta.x) > abs(delta.y)
     }
 
     func cursorVelocityMultiplier(forHorizontalVelocity horizontalVelocity: CGFloat) -> CGFloat {
@@ -67,11 +80,18 @@ nonisolated struct KeyboardSpaceTrackpadUpdate {
     let movementDelta: CGPoint?
 }
 
+/// One finger on the space bar and the cursor trackpad it may start: held still for
+/// `activationHoldDuration`, or, where a slide moves the cursor, slid sideways along the bar for
+/// `cursorSlideDistance`, when the cursor follows it from where it landed. Any other move past
+/// `activationMovementTolerance` before then keeps the trackpad from starting, so the finger types a
+/// space, or a swipe across the bar switches the language.
 nonisolated struct KeyboardSpaceTrackpadSession {
     private(set) var phase: KeyboardSpaceTrackpadPhase = .inactive
 
     private let configuration: KeyboardSpaceTrackpadConfiguration
     private var startedOnSpace = false
+    /// Whether a slide along the space bar starts the trackpad, as well as a hold.
+    private var startsOnSlide = false
     private var startLocation: CGPoint = .zero
     private var lastTrackedLocation: CGPoint = .zero
 
@@ -83,27 +103,44 @@ nonisolated struct KeyboardSpaceTrackpadSession {
         phase == .active
     }
 
-    mutating func begin(onSpaceKey: Bool, location: CGPoint) {
+    /// Arms the trackpad for a finger that landed at `location`, on the space bar or not; with
+    /// `startsOnSlide`, a slide along the bar starts it too.
+    mutating func begin(onSpaceKey: Bool, location: CGPoint, startsOnSlide: Bool = false) {
         startedOnSpace = onSpaceKey
+        self.startsOnSlide = onSpaceKey && startsOnSlide
         startLocation = location
         lastTrackedLocation = location
         phase = onSpaceKey ? .armed : .inactive
     }
 
+    /// Follows the finger to `location`. A slide that starts the trackpad reports it activated,
+    /// with the whole way the finger went since it landed as the first movement, so the cursor
+    /// moves at once.
     mutating func update(location: CGPoint, isStillOnSpaceKey: Bool) -> KeyboardSpaceTrackpadUpdate {
         switch phase {
         case .inactive:
             return KeyboardSpaceTrackpadUpdate(activated: false, movementDelta: nil)
         case .armed:
+            let preActivationDelta = CGPoint(
+                x: location.x - startLocation.x,
+                y: location.y - startLocation.y
+            )
+            if startsOnSlide, abs(preActivationDelta.x) > abs(preActivationDelta.y) {
+                guard configuration.isCursorSlide(preActivationDelta) else {
+                    // Sliding sideways, short of the slide's distance yet, even past the space bar's
+                    // end, as near its ends a slide soon crosses onto the next key.
+                    lastTrackedLocation = location
+                    return KeyboardSpaceTrackpadUpdate(activated: false, movementDelta: nil)
+                }
+                phase = .active
+                lastTrackedLocation = location
+                return KeyboardSpaceTrackpadUpdate(activated: true, movementDelta: preActivationDelta)
+            }
             guard startedOnSpace, isStillOnSpaceKey else {
                 reset()
                 return KeyboardSpaceTrackpadUpdate(activated: false, movementDelta: nil)
             }
 
-            let preActivationDelta = CGPoint(
-                x: location.x - startLocation.x,
-                y: location.y - startLocation.y
-            )
             let preActivationDistance = hypot(preActivationDelta.x, preActivationDelta.y)
             guard preActivationDistance <= configuration.activationMovementTolerance else {
                 reset()
@@ -138,6 +175,7 @@ nonisolated struct KeyboardSpaceTrackpadSession {
     private mutating func reset() {
         phase = .inactive
         startedOnSpace = false
+        startsOnSlide = false
         startLocation = .zero
         lastTrackedLocation = .zero
     }
@@ -159,11 +197,18 @@ final class KeyboardSpaceTrackpadController {
         session.isActive
     }
 
-    func begin(onSpaceKey: Bool, location: CGPoint, onActivate: @escaping () -> Void) {
+    /// Arms the trackpad for a finger that landed at `location`; `onActivate` runs when the finger
+    /// has been held still long enough or, with `startsOnSlide`, has slid along the space bar.
+    func begin(
+        onSpaceKey: Bool,
+        location: CGPoint,
+        startsOnSlide: Bool = false,
+        onActivate: @escaping () -> Void
+    ) {
         cancelTimer()
         currentLocation = location
         activationHandler = onSpaceKey ? onActivate : nil
-        session.begin(onSpaceKey: onSpaceKey, location: location)
+        session.begin(onSpaceKey: onSpaceKey, location: location, startsOnSlide: startsOnSlide)
 
         guard onSpaceKey else { return }
         let timer = Timer(timeInterval: activationHoldDuration, repeats: false) { [weak self] _ in
@@ -175,7 +220,13 @@ final class KeyboardSpaceTrackpadController {
 
     func update(location: CGPoint, isStillOnSpaceKey: Bool) -> KeyboardSpaceTrackpadUpdate {
         currentLocation = location
-        return session.update(location: location, isStillOnSpaceKey: isStillOnSpaceKey)
+        let update = session.update(location: location, isStillOnSpaceKey: isStillOnSpaceKey)
+        if update.activated {
+            // A slide started the trackpad before the hold could.
+            cancelTimer()
+            activationHandler?()
+        }
+        return update
     }
 
     func end() -> Bool {

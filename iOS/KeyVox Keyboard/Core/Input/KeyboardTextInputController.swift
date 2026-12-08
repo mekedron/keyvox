@@ -364,7 +364,7 @@ final class KeyboardTextInputController {
             emitKeypress()
             symbolPage = .primary
             return true
-        case .restoreFullKeyboard, .shift, .emoji, .emojiSearchDone, .nextKeyboard:
+        case .restoreFullKeyboard, .shift, .emoji, .emojiSearchDone, .nextKeyboard, .typingLanguage:
             return false
         }
     }

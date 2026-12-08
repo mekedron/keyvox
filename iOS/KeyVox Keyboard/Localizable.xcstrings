@@ -1296,6 +1296,41 @@
         }
       }
     },
+    "Next language" : {
+      "comment" : "VoiceOver label for the key beside the space bar that switches the KeyVox keyboard to the next of the user's typing languages, such as from English to Russian. Holding it lists the languages to pick from.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nächste Sprache"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idioma siguiente"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idioma siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langue suivante"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langue suivante"
+          }
+        }
+      }
+    },
     "Number Symbols" : {
       "comment" : "VoiceOver label for the keyboard key that shows numbers and symbols.",
       "localizations" : {

@@ -52,6 +52,9 @@ final class KeyboardKeyGridView: UIView {
     /// Called with one place forward or back when a finger slid sideways across the space bar
     /// (`KeyboardSpaceLanguageSlide`), in place of typing a space.
     var onSpaceLanguageSlide: ((Int) -> Void)?
+    /// Called with how many places forward or back the language a finger picked from the language
+    /// key's list is (`KeyboardKeyGridView+LanguageKey`); a tap on the key is a key press instead.
+    var onTypingLanguagePicked: ((Int) -> Void)?
     /// Letter key frames and the space bars' frames whenever the letter page lays out differently.
     var onCharacterGeometryChange: (([KeyboardCharacterKeyGeometry], [CGRect], CGSize) -> Void)?
     /// Called with a swipe's path, in this view's coordinates, the moment its finger lifts or
@@ -129,9 +132,18 @@ final class KeyboardKeyGridView: UIView {
         }
     }
     /// Whether sliding across the space bar switches the typing language, as while the keyboard has
-    /// more than one, on the letter keys and in the emoji search alike, whose search follows the
-    /// language.
+    /// more than one and the user switches with the slide (`KeyboardLanguageSwitching`), on the
+    /// letter keys and in the emoji search alike, whose search follows the language.
     var allowsSpaceLanguageSlide = false
+    /// Whether a short slide along the space bar starts the cursor trackpad at once, as well as a
+    /// hold, as the user chose (`KeyboardLanguageSwitching`), where the trackpad is allowed.
+    var allowsSpaceCursorSlide = false
+    /// Whether the bottom row shows the language key beside the space bar
+    /// (`KeyboardLanguageSwitching`), from the user's settings as the keyboard first reads them, so
+    /// the first page built already has it; a change shows at the next page shown (`showPage`).
+    var showsLanguageKey = KeyboardTypingLanguage.switching.showsLanguageKey
+    /// The language list open over the language key, while one is (`KeyboardKeyGridView+LanguageKey`).
+    var languageKeyPopup: LanguageKeyPopup?
     private(set) var letterCase: KeyboardLetterCase = .lowercase
     private(set) var accentKeyLabel: KeyboardAccentKeyLabel?
     private(set) var isKeyboardEnabled = true
@@ -521,6 +533,8 @@ final class KeyboardKeyGridView: UIView {
             keysMode: keysMode,
             isEmojiSearch: isEmojiSearch,
             showsEmojiKey: showsEmojiKey,
+            // The number pad has no space bar to put the language key beside.
+            showsLanguageKey: showsLanguageKey && symbolPage != .numberPad,
             showsNextKeyboardKey: showsNextKeyboardKey,
             fieldKeys: fieldKeys,
             letterLayout: symbolPage == .letters ? KeyboardLetterRows.current.layoutIdentifier : nil,

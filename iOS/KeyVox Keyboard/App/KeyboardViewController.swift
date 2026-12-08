@@ -873,6 +873,10 @@ final class KeyboardViewController: UIInputViewController {
             openEmojiPage()
             return true
         }
+        if kind == .typingLanguage {
+            switchTypingLanguage(by: 1)
+            return true
+        }
         if kind == .restoreFullKeyboard {
             guard keysMode == .compact else { return false }
             appSettingsStore.setCompactKeysActive(false)

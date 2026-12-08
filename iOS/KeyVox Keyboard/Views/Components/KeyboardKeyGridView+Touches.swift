@@ -9,12 +9,14 @@ import UIKit
 /// the finger slides off it, or, slid left first, deletes whole words
 /// (`KeyboardKeyGridView+DeleteSwipe`); a finger sliding right from Shift puts back what delete
 /// just deleted (`KeyboardKeyGridView+RestoreSwipe`); a held space bar becomes a cursor
-/// trackpad, a swipe across it, from one end toward the other, switches the typing language,
-/// holding the alternate-symbols key opens Compact Keys, holding a key that offers more
-/// characters, such as accented letters, opens their popup, where the finger picks one, and the
-/// globe's finger is the system's, which moves on to the next keyboard or, held, lists them.
-/// Where the keyboard may split, two fingers spreading apart or pinching together split or join it
-/// and type nothing (`KeyboardKeyGridView+Split`).
+/// trackpad, and so does a short slide along it where the user chose that
+/// (`KeyboardSpaceBarSlide`), or else a swipe across it, from one end toward the other, switches
+/// the typing language; the language key beside it switches the language too, or, held, lists the
+/// languages to pick from (`KeyboardKeyGridView+LanguageKey`); holding the alternate-symbols key
+/// opens Compact Keys, holding a key that offers more characters, such as accented letters, opens
+/// their popup, where the finger picks one, and the globe's finger is the system's, which moves on
+/// to the next keyboard or, held, lists them. Where the keyboard may split, two fingers spreading
+/// apart or pinching together split or join it and type nothing (`KeyboardKeyGridView+Split`).
 extension KeyboardKeyGridView {
     func configureTouchRouter() {
         touchRouter.onTouchesBegan = { [weak self] touches, event in
@@ -96,7 +98,11 @@ extension KeyboardKeyGridView {
             case .space:
                 trackpadOriginKeyView = hitKey
                 trackpadActivationFeedback.prepare()
-                spaceTrackpadController.begin(onSpaceKey: allowsSpaceTrackpad, location: location) { [weak self] in
+                spaceTrackpadController.begin(
+                    onSpaceKey: allowsSpaceTrackpad,
+                    location: location,
+                    startsOnSlide: allowsSpaceCursorSlide
+                ) { [weak self] in
                     self?.activateSpaceTrackpad()
                 }
             case .alternateSymbols:
@@ -108,6 +114,8 @@ extension KeyboardKeyGridView {
                 }
             case .nextKeyboard:
                 onNextKeyboardTouch?(touch.view ?? self, event)
+            case .typingLanguage:
+                beginLanguageKeyHold(for: session)
             default:
                 break
             }
@@ -187,7 +195,8 @@ extension KeyboardKeyGridView {
 
     /// The places a finger that slid across the space bar from `start` to `end` switches the typing
     /// language by (`KeyboardSpaceLanguageSlide`), or nil when it types a space: never while the
-    /// keyboard has one language, and in the emoji search as on the letter keys.
+    /// keyboard has one language or the slide moves the cursor instead, and in the emoji search as
+    /// on the letter keys.
     func spaceLanguageSlideOffset(
         from start: CGPoint,
         to end: CGPoint,
@@ -214,6 +223,10 @@ extension KeyboardKeyGridView {
             }
             dismissPopup(ownedBy: session.keyView)
             if followSwipeLift(session, for: touch) {
+                continue
+            }
+            if session.kind == .typingLanguage {
+                endLanguageKey(session)
                 continue
             }
             if session === heldKeyTouchSession {
@@ -388,7 +401,7 @@ extension KeyboardKeyGridView {
     }
 
     /// Shows the popup in place of the key's bubble and returns its layout.
-    private func openHeldKeyPopup(_ offer: HeldKeyCharacters.Offer, from keyView: KeyboardKeyView) -> HeldKeyPopupLayout {
+    func openHeldKeyPopup(_ offer: HeldKeyCharacters.Offer, from keyView: KeyboardKeyView) -> HeldKeyPopupLayout {
         let container = popupContainerView ?? self
         let isLandscape = KeyboardScreenShape.isWide(self)
         // The web endings are wider than a character, so their cells are wider than the key.

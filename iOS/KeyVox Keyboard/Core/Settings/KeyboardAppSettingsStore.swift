@@ -254,6 +254,19 @@ final class KeyboardAppSettingsStore {
         )
     }
 
+    /// Whether the user keeps the language key beside the space bar on; read with the typing
+    /// languages, each time the keyboard shows.
+    var isLanguageKeyEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.keyboardLanguageKeyEnabled) as? Bool ?? true
+    }
+
+    /// What the user chose for a slide along the space bar; read with the typing languages, each
+    /// time the keyboard shows.
+    var spaceBarSlide: KeyboardSpaceBarSlide {
+        defaults?.string(forKey: UserDefaultsKeys.keyboardSpaceBarSlide)
+            .flatMap(KeyboardSpaceBarSlide.init(rawValue:)) ?? .default
+    }
+
     /// The typing language the keyboard last typed in.
     var lastTypingLanguage: String? {
         get { defaults?.string(forKey: UserDefaultsKeys.keyboardActiveTypingLanguage) }

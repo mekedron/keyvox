@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The keyboard's typing languages, opened full screen from the Languages card of the keyboard's
 /// Languages settings: the shared language list with any number of languages checked, the checked ones in
-/// the order the space bar switches through them. Done saves the choice.
+/// the order the keyboard switches through them, under advice on how to switch them and reorder
+/// them. Done saves the choice.
 struct KeyboardLanguagesScreen: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @FocusState private var isSearchFocused: Bool
@@ -26,7 +27,7 @@ struct KeyboardLanguagesScreen: View {
                     .font(.appFont(30))
                     .foregroundStyle(.white)
 
-                Text(KeyboardSettingsCopy.languagesScreenAdvice)
+                Text(advice)
                     .font(.appFont(17, variant: .light))
                     .foregroundStyle(.yellow.opacity(0.78))
             }
@@ -37,6 +38,13 @@ struct KeyboardLanguagesScreen: View {
         .onChange(of: selected) { _, languages in
             onSelectionChange(languages)
         }
+    }
+
+    /// How the keyboard switches languages with the settings saved, as once there are several, and
+    /// how to reorder them.
+    private var advice: String {
+        let switching = settingsStore.keyboardLanguageSwitching(languageCount: max(selected.count, 2))
+        return KeyboardLanguagesSettingsCopy.switchHint(for: switching) + " " + KeyboardLanguagesSettingsCopy.reorderAdvice
     }
 
     /// Every language the keyboard bundles, alphabetical by the name shown.
