@@ -18,6 +18,8 @@ enum KeyboardSettingsCopy {
     static let deleteSwipeResetTitle = String(localized: "Reset Distances", comment: "Button under the Swipe to Delete Words sliders that puts both distances back to the standard ones.")
     static let deleteSwipeSamplePlaceholder = String(localized: "Try it here", comment: "Placeholder of the field under the Swipe to Delete Words sliders where the user tries swiping from the keyboard's delete key.")
     static let deleteSwipeSample = String(localized: "Try swiping left from delete to remove these words one by one", comment: "Sample text in the field under the Swipe to Delete Words sliders, for the user to delete by sliding a finger left from the keyboard's delete key.")
+    static let restoreSwipeTitle = String(localized: "Swipe to Restore Words", comment: "Keyboard settings toggle that lets the user bring back words they just deleted by sliding a finger right from the keyboard's Shift key.")
+    static let restoreSwipeDescription = String(localized: "Deleted something by mistake? Slide right from Shift to bring the words back, one more as you go. Works until you type or move the cursor.", comment: "Description under the Swipe to Restore Words toggle: right after deleting text with the keyboard's delete key, sliding a finger right from the Shift key puts the deleted words back, one more word the farther the finger goes. It stops working once the user types something else or moves the cursor.")
 
     /// A swipe distance in points, as the sliders show it, such as “40 pt”.
     static func deleteSwipeDistanceValue(_ points: Double) -> String {

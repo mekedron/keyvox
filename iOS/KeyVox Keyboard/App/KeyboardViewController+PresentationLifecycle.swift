@@ -112,6 +112,9 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onDeleteSwipe = { [weak self] event in
             self?.handleDeleteSwipe(event) ?? false
         }
+        rootContainerView.keyGridView.onRestoreSwipe = { [weak self] event in
+            self?.handleRestoreSwipe(event) ?? false
+        }
         rootContainerView.keyGridView.onKeyTouchDown = { [weak self] activation in
             self?.deferDictationPreparation()
             self?.prepareContestedTap(activation)
@@ -179,6 +182,9 @@ extension KeyboardViewController {
         guard isPresentationBound else { return }
         // The field is left as the swipe left it; the next field starts fresh.
         endDeleteSwipe(updatesTyping: false)
+        endRestoreSwipe(updatesTyping: false)
+        // Nothing deleted here is put back once the keyboard has gone.
+        textInputController.forgetDeletedText()
         stopOfferingRescuedDictation()
         resetDictationPreparation()
 
@@ -222,6 +228,7 @@ extension KeyboardViewController {
             rootContainerView.keyGridView.onHeldKeyPopupOpened = nil
             rootContainerView.keyGridView.onDeleteKeyUp = nil
             rootContainerView.keyGridView.onDeleteSwipe = nil
+            rootContainerView.keyGridView.onRestoreSwipe = nil
             rootContainerView.keyGridView.onKeyTouchDown = nil
             rootContainerView.keyGridView.onNextKeyboardTouch = nil
             rootContainerView.keyGridView.onCharacterGeometryChange = nil

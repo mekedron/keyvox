@@ -82,7 +82,9 @@ final class KeyboardTextDocumentProxyAdapter: KeyboardTextDocumentProxying {
 }
 
 /// Every edit the keyboard makes to the field goes through here. Each one calls `willEdit` before
-/// it reads or changes the text and `didEdit` once the text is as it leaves it.
+/// it reads or changes the text and `didEdit` once the text is as it leaves it. It remembers what
+/// delete took (`deletedText`), from the text it already reads before deleting, until any other
+/// edit, so a swipe right from Shift can put it back.
 final class KeyboardTextInputController {
     private struct PendingSelectionDeletion {
         let documentContextBeforeInput: String
@@ -94,10 +96,17 @@ final class KeyboardTextInputController {
     private let isPeriodShortcutEnabled: () -> Bool
     private let willEdit: () -> Void
     private let didEdit: () -> Void
+    /// The host's identifier for the field's document as the keyboard last read it, which tells one
+    /// field from another whose text reads the same.
+    private let documentIdentifier: () -> UUID?
 
     private var emptyContextDeleteAttempts = 0
     private var lastDeleteTimestamp: TimeInterval = 0
     private var pendingSelectionDeletion: PendingSelectionDeletion?
+    /// The text the keyboard deleted last, for a swipe right from Shift to put back: what delete's
+    /// presses, its hold, and the delete swipe took from text the keyboard could read before the
+    /// cursor. Typing, any other edit, a selection deleted, or the cursor moved forgets it.
+    private(set) var deletedText: KeyboardDeletedText?
 
     init(
         documentProxy: any KeyboardTextDocumentProxying,
@@ -105,7 +114,8 @@ final class KeyboardTextInputController {
         shouldPreserveLeadingCapitalization: @escaping (String) -> Bool = { _ in false },
         isPeriodShortcutEnabled: @escaping () -> Bool = { true },
         willEdit: @escaping () -> Void = {},
-        didEdit: @escaping () -> Void = {}
+        didEdit: @escaping () -> Void = {},
+        documentIdentifier: @escaping () -> UUID? = { nil }
     ) {
         self.documentProxy = documentProxy
         self.emitKeypress = emitKeypress
@@ -113,6 +123,7 @@ final class KeyboardTextInputController {
         self.isPeriodShortcutEnabled = isPeriodShortcutEnabled
         self.willEdit = willEdit
         self.didEdit = didEdit
+        self.documentIdentifier = documentIdentifier
     }
 
     /// Deletes `words` whole words before the cursor, each with the spaces after it, for a held
@@ -140,6 +151,7 @@ final class KeyboardTextInputController {
     }
 
     /// Deletes `count` characters before the cursor, the end of a word a delete swipe read there.
+    /// The swipe remembers what it took itself (`rememberDeletion`), read back from the text.
     func deleteCharactersBackward(_ count: Int) {
         willEdit()
         defer { didEdit() }
@@ -150,12 +162,52 @@ final class KeyboardTextInputController {
     }
 
     /// Types `text` at the cursor exactly as given, with no smart quotes or spacing, as a delete
-    /// swipe puts back what it deleted.
+    /// swipe puts back what it deleted and a swipe from Shift puts back what the keyboard deleted
+    /// before. What is put back is no longer remembered as deleted; text that is not how the
+    /// remembered text starts forgets it all.
     func insertExactly(_ text: String) {
         willEdit()
         defer { didEdit() }
         pendingSelectionDeletion = nil
+        deletedText = deletedText?.puttingBack(text)
         documentProxy.insertText(text)
+    }
+
+    func rememberDeletion(_ deleted: String, from before: String, leaving after: String) {
+        remember(deleted, from: before, leaving: Substring(after))
+    }
+
+    /// Adds `deleted`, the end of `before`, the text before the cursor, deleted to leave `after`, to
+    /// what is remembered, or starts remembering anew when it does not follow on from it.
+    private func remember(_ deleted: String, from before: some StringProtocol, leaving after: Substring) {
+        deletedText = KeyboardDeletedText.recording(
+            deleted,
+            from: before,
+            leaving: after,
+            in: documentIdentifier(),
+            onto: deletedText
+        )
+    }
+
+    /// The text the keyboard deleted last, for a swipe from Shift to put back, while the same field
+    /// has the keyboard, nothing is selected, and the text before the cursor still reads as that
+    /// deletion left it. Otherwise another field took the keyboard, or the host changed the text or
+    /// the cursor moved since, so it is forgotten and nothing is put back. Reads the field only
+    /// while something is remembered.
+    func restorableDeletedText() -> KeyboardDeletedText? {
+        guard let deletedText else { return nil }
+        guard deletedText.document == documentIdentifier(),
+              documentProxy.selectedText?.isEmpty ?? true,
+              deletedText.matches(textBeforeCursor: documentProxy.documentContextBeforeInput ?? "") else {
+            self.deletedText = nil
+            return nil
+        }
+        return deletedText
+    }
+
+    /// Forgets the text deleted last, as when another field takes the keyboard or it goes away.
+    func forgetDeletedText() {
+        deletedText = nil
     }
 
     /// Some hosts, web views among them, show the keyboard only the text since the start of a
@@ -167,6 +219,11 @@ final class KeyboardTextInputController {
         for _ in 0..<span.characterCount {
             documentProxy.deleteBackward()
         }
+        remember(
+            String(context.suffix(span.characterCount)),
+            from: context,
+            leaving: context.dropLast(span.characterCount)
+        )
         let remainingWords = words - span.wordCount
         guard remainingWords > 0,
               documentProxy.documentContextBeforeInput?.isEmpty ?? true,
@@ -213,6 +270,7 @@ final class KeyboardTextInputController {
         switch kind {
         case let .character(value):
             pendingSelectionDeletion = nil
+            deletedText = nil
             documentProxy.insertText(
                 typesExactly ? value : KeyboardTypingLanguage.current.quotes.text(for: value, after: documentProxy.documentContextBeforeInput)
             )
@@ -226,9 +284,10 @@ final class KeyboardTextInputController {
                 emptyContextDeleteAttempts = 0
             }
             lastDeleteTimestamp = now
-            
-            let proxySeemsEmpty = (documentProxy.documentContextBeforeInput?.isEmpty ?? true) &&
-                                  (documentProxy.selectedText?.isEmpty ?? true) &&
+
+            // Read just above; nothing changed the field since.
+            let proxySeemsEmpty = (contextBeforeDeletion?.isEmpty ?? true) &&
+                                  (selectedTextBeforeDeletion?.isEmpty ?? true) &&
                                   !documentProxy.hasText
 
             if !proxySeemsEmpty {
@@ -240,10 +299,24 @@ final class KeyboardTextInputController {
                 if emitsKeypress {
                     emitKeypress()
                 }
-                if selectedTextBeforeDeletion?.isEmpty == false, documentProxy.deletesSelectionSmartly {
-                    pendingSelectionDeletion = nil
-                    deleteSelectionSmartly()
-                    return true
+                if selectedTextBeforeDeletion?.isEmpty == false {
+                    // A selection deleted is not put back by the swipe from Shift.
+                    deletedText = nil
+                    if documentProxy.deletesSelectionSmartly {
+                        pendingSelectionDeletion = nil
+                        deleteSelectionSmartly()
+                        return true
+                    }
+                } else if let contextBeforeDeletion, let deletedCharacter = contextBeforeDeletion.last {
+                    // The press deletes the last character shown before the cursor. With nothing
+                    // shown, it deletes nothing the keyboard can see and what is remembered stays:
+                    // anything it did delete leaves the text reading differently, which forgets
+                    // what is remembered once that is read.
+                    remember(
+                        String(deletedCharacter),
+                        from: contextBeforeDeletion,
+                        leaving: contextBeforeDeletion.dropLast()
+                    )
                 }
                 documentProxy.deleteBackward()
                 return true
@@ -265,6 +338,7 @@ final class KeyboardTextInputController {
                 documentProxy.documentContextBeforeInput
             )
             pendingSelectionDeletion = nil
+            deletedText = nil
             emitKeypress()
             if handleDoubleSpacePeriodInsertionIfNeeded(contextBeforeInput: contextBeforeInput) {
                 return true
@@ -273,6 +347,7 @@ final class KeyboardTextInputController {
             return true
         case .returnKey:
             pendingSelectionDeletion = nil
+            deletedText = nil
             emitKeypress()
             documentProxy.insertText("\n")
             return true
@@ -317,7 +392,10 @@ final class KeyboardTextInputController {
     }
 
     /// Applies a typing-session edit at the cursor: deletes around it, then inserts.
-    func apply(_ edit: TextEdit) {
+    /// - Parameter remembersDeletion: Whether an edit that only deletes text before the cursor, as
+    ///   delete pressed right after a swipe deletes the swiped word, is remembered for a swipe from
+    ///   Shift to put back. Every other edit forgets what is remembered.
+    func apply(_ edit: TextEdit, remembersDeletion: Bool = false) {
         willEdit()
         defer { didEdit() }
         pendingSelectionDeletion = nil
@@ -328,10 +406,17 @@ final class KeyboardTextInputController {
         // Only the end of the replaced text that the edit changes is deleted and typed again, so an
         // edit that keeps the start of a field never empties it: Gmail's message body dropped the
         // space after "I'm" when the edit deleted "Im" whole first.
-        let replaced = (documentProxy.documentContextBeforeInput ?? "").suffix(edit.deleteCount)
+        let context = documentProxy.documentContextBeforeInput ?? ""
+        let replaced = context.suffix(edit.deleteCount)
         let keptCount = edit.deleteAfterCount == 0 && replaced.count == edit.deleteCount
             ? zip(replaced, edit.insertText).prefix { $0 == $1 }.count
             : 0
+        if remembersDeletion, edit.insertText.isEmpty, edit.deleteAfterCount == 0,
+           replaced.count == edit.deleteCount {
+            remember(String(replaced), from: context, leaving: context.dropLast(edit.deleteCount))
+        } else {
+            deletedText = nil
+        }
         for _ in 0..<(edit.deleteCount - keptCount + edit.deleteAfterCount) {
             documentProxy.deleteBackward()
         }
@@ -368,6 +453,7 @@ final class KeyboardTextInputController {
             $0.isWhitespace == false
         })
         pendingSelectionDeletion = nil
+        deletedText = nil
         let preparedText = preparedTranscriptionText(
             cleanedText,
             documentContextBeforeInput: compositionContextBeforeInput
@@ -480,6 +566,7 @@ final class KeyboardTextInputController {
         }
 
         pendingSelectionDeletion = nil
+        deletedText = nil
         documentProxy.insertText(text)
         return true
     }
@@ -499,6 +586,7 @@ final class KeyboardTextInputController {
         }
 
         pendingSelectionDeletion = nil
+        deletedText = nil
         for _ in currentText {
             documentProxy.deleteBackward()
         }
@@ -512,6 +600,7 @@ final class KeyboardTextInputController {
         defer { didEdit() }
 
         pendingSelectionDeletion = nil
+        deletedText = nil
         let step = offset > 0 ? 1 : -1
         for _ in 0..<abs(offset) {
             documentProxy.adjustTextPosition(byCharacterOffset: step)

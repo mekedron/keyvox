@@ -64,11 +64,12 @@ extension KeyboardViewController {
     }
 
     /// Deletes the word just swiped in whole for a press of delete that comes right after the
-    /// swipe, keeping the space put before the word, as on the system keyboard. Returns nil
-    /// otherwise, for delete to delete as usual.
+    /// swipe, keeping the space put before the word, as on the system keyboard; the word is
+    /// remembered as deleted, for a swipe from Shift to put back. Returns nil otherwise, for delete
+    /// to delete as usual.
     func deleteSwipedWord() -> Bool? {
         guard let edit = predictionCoordinator.swipedWordDeleteEdit() else { return nil }
-        textInputController.apply(edit)
+        textInputController.apply(edit, remembersDeletion: true)
         handleTypingContextChange()
         return true
     }
