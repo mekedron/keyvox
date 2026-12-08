@@ -28,6 +28,13 @@ final class KeyboardKeyGridView: UIView {
     /// Tells the keyboard about a finger sliding left from delete to delete whole words, and asks
     /// whether it may (`KeyboardKeyGridView+DeleteSwipe`); while nil, delete only deletes and repeats.
     var onDeleteSwipe: ((KeyboardDeleteSwipeEvent) -> Bool)?
+    /// How far a finger on delete slides before it deletes words, as the keyboard last read the
+    /// user's settings when it allowed a delete swipe.
+    var deleteSwipeDistances = KeyboardDeleteSwipeDistances.standard
+    /// A finger on delete whose press waits a moment before deleting its first character, in case
+    /// it slides left to swipe, with how far left it was at the last look
+    /// (`KeyboardKeyGridView+DeleteSwipe`).
+    var pendingDeletePress: (session: KeyboardKeyTouchSession, timer: Timer, leftward: CGFloat?)?
     /// Called the moment a finger lands on any key, with the press it would make now.
     var onKeyTouchDown: ((KeyboardKeyActivation) -> Void)?
     /// Called with the view the globe's finger landed in and the event of each of its touches, as it

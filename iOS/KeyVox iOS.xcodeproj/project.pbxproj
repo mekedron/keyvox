@@ -194,6 +194,7 @@
 		8E7DB73E2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox iOSTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				App/iCloud/KeyboardDeleteSwipeDistances.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
@@ -220,6 +221,7 @@
 		8E7DB73F2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox Keyboard" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				App/iCloud/KeyboardDeleteSwipeDistances.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
@@ -303,6 +305,7 @@
 				App/iCloud/AppSettingsStore.swift,
 				App/iCloud/KeyVoxiCloudPayloads.swift,
 				App/iCloud/KeyVoxPlaybackVoice.swift,
+				App/iCloud/KeyboardDeleteSwipeDistances.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
 				App/Integration/KeyVoxTTSRequest.swift,

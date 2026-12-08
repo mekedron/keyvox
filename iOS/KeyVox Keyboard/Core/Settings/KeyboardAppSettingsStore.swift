@@ -218,6 +218,12 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.deleteSwipeEnabled) as? Bool ?? true
     }
 
+    /// How far a finger slides left from delete before it deletes words; read as each finger lands
+    /// on delete, as `isDeleteSwipeEnabled` is.
+    var deleteSwipeDistances: KeyboardDeleteSwipeDistances {
+        KeyboardDeleteSwipeDistances(defaults: defaults)
+    }
+
     var isEmojiKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
     }

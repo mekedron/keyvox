@@ -27,6 +27,10 @@ nonisolated enum UserDefaultsKeys {
     static let swipeTypingEnabled = "KeyVox.SwipeTypingEnabled"
     /// Whether a finger sliding left from the keyboard's delete key deletes whole words.
     static let deleteSwipeEnabled = "KeyVox.DeleteSwipeEnabled"
+    /// How far, in points, a finger slides left from delete before it deletes its first word.
+    static let deleteSwipeStartDistance = "KeyVox.DeleteSwipeStartDistance"
+    /// How much farther, in points, each further word of a delete swipe takes.
+    static let deleteSwipeWordDistance = "KeyVox.DeleteSwipeWordDistance"
     static let emojiKeyboardEnabled = "KeyVox.EmojiKeyboardEnabled"
     static let periodShortcutEnabled = "KeyVox.PeriodShortcutEnabled"
     static let opensOnNumberPage = "KeyVox.OpensOnNumberPage"

@@ -428,6 +428,41 @@
         }
       }
     },
+    "%lld pt" : {
+      "comment" : "A distance in points on the Swipe to Delete Words sliders, such as “40 pt”. pt is the abbreviation for points.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld pt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld pt"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld pt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld pt"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld pt"
+          }
+        }
+      }
+    },
     "AZERTY" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -953,6 +988,41 @@
         }
       }
     },
+    "Each Next Word" : {
+      "comment" : "Title of the Swipe to Delete Words slider that sets how much farther a finger slides left for each further word deleted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jedes weitere Wort"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cada palabra más"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cada palabra más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chaque mot suivant"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chaque mot suivant"
+          }
+        }
+      }
+    },
     "Empty space, %lld of %lld" : {
       "comment" : "VoiceOver label of an empty space on the picture of the keyboard toolbar. The placeholders are the space's number counted from the left and how many spaces there are.",
       "localizations" : {
@@ -1019,6 +1089,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Corrige les mots mal orthographiés pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        }
+      }
+    },
+    "How far to slide before the first word goes. Longer keeps a press on delete from swiping by accident." : {
+      "comment" : "Description under the Start After slider of Swipe to Delete Words: the distance a finger slides left from the delete key before the first word is deleted; a longer distance keeps an ordinary press on delete from turning into a swipe by accident.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wie weit du wischst, bis das erste Wort verschwindet. Länger verhindert, dass ein Tippen auf Löschen versehentlich wischt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuánto deslizar antes de que se borre la primera palabra. Más largo evita que una pulsación en borrar deslice por error."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuánto deslizar antes de que se borre la primera palabra. Más largo evita que una pulsación en borrar deslice por error."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La distance à glisser avant que le premier mot disparaisse. Plus long évite qu’un appui sur effacer ne glisse par erreur."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La distance à glisser avant que le premier mot disparaisse. Plus long évite qu’un appui sur effacer ne glisse par erreur."
+          }
+        }
+      }
+    },
+    "How much farther to slide for each next word." : {
+      "comment" : "Description under the Each Next Word slider of Swipe to Delete Words: how much farther the finger slides left to delete one more word.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wie viel weiter du für jedes weitere Wort wischst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuánto más deslizar por cada palabra más."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuánto más deslizar por cada palabra más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La distance supplémentaire à glisser pour chaque mot suivant."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La distance supplémentaire à glisser pour chaque mot suivant."
           }
         }
       }
@@ -2073,6 +2213,41 @@
         }
       }
     },
+    "Reset Distances" : {
+      "comment" : "Button under the Swipe to Delete Words sliders that puts both distances back to the standard ones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abstände zurücksetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restablecer distancias"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restablecer distancias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser les distances"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser les distances"
+          }
+        }
+      }
+    },
     "Reset Learned Words in %@?" : {
       "comment" : "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in one language. The placeholder is the language's name, such as English.",
       "localizations" : {
@@ -2493,6 +2668,41 @@
         }
       }
     },
+    "Start After" : {
+      "comment" : "Title of the Swipe to Delete Words slider that sets how far a finger slides left from the delete key before the first word is deleted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beginnt nach"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empieza tras"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empieza tras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Commence après"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Commence après"
+          }
+        }
+      }
+    },
     "Starts and stops dictation. While Speak reads aloud, pauses and resumes it." : {
       "comment" : "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English.",
       "localizations" : {
@@ -2804,6 +3014,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Barre d’outils réinitialisée."
+          }
+        }
+      }
+    },
+    "Try it here" : {
+      "comment" : "Placeholder of the field under the Swipe to Delete Words sliders where the user tries swiping from the keyboard's delete key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hier ausprobieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pruébalo aquí"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pruébalo aquí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Essayez ici"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Essayez ici"
+          }
+        }
+      }
+    },
+    "Try swiping left from delete to remove these words one by one" : {
+      "comment" : "Sample text in the field under the Swipe to Delete Words sliders, for the user to delete by sliding a finger left from the keyboard's delete key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische von Löschen nach links, um diese Wörter eins nach dem anderen zu entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza a la izquierda desde borrar para quitar estas palabras una a una"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza a la izquierda desde borrar para quitar estas palabras una a una"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glissez vers la gauche depuis effacer pour supprimer ces mots un par un"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glissez vers la gauche depuis effacer pour supprimer ces mots un par un"
           }
         }
       }

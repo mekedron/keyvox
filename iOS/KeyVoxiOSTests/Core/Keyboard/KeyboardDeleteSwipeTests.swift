@@ -11,7 +11,7 @@ struct KeyboardDeleteSwipeTrackerTests {
         let finger = TrackedDeleteFinger()
 
         #expect(finger.move(left: 6) == nil)
-        #expect(finger.move(left: KeyboardDeleteSwipeTracker.startDistance - 0.5) == nil)
+        #expect(finger.move(left: finger.tracker.startDistance - 0.5) == nil)
         #expect(finger.tracker.phase == .watching)
         #expect(finger.tracker.hasSwiped == false)
     }
@@ -19,7 +19,7 @@ struct KeyboardDeleteSwipeTrackerTests {
     @Test func slidingLeftPastTheStartDistanceDeletesTheFirstWord() {
         let finger = TrackedDeleteFinger()
 
-        #expect(finger.move(left: KeyboardDeleteSwipeTracker.startDistance) == .began(words: 1))
+        #expect(finger.move(left: finger.tracker.startDistance) == .began(words: 1))
         #expect(finger.tracker.phase == .swiping)
         #expect(finger.tracker.hasSwiped)
     }
@@ -57,7 +57,7 @@ struct KeyboardDeleteSwipeTrackerTests {
 
     @Test func eachFurtherStepDeletesOneMoreWord() {
         let finger = TrackedDeleteFinger()
-        let step = KeyboardDeleteSwipeTracker.wordDistance
+        let step = finger.tracker.wordDistance
 
         #expect(finger.move(left: 16) == .began(words: 1))
         #expect(finger.move(left: 16 + step - 1) == nil)
@@ -106,6 +106,93 @@ struct KeyboardDeleteSwipeTrackerTests {
         #expect(swiping.move(left: 90) == nil)
     }
 
+    @Test func theStandardDistancesNeedAboutAKeyBeforeTheFirstWord() {
+        let finger = TrackedDeleteFinger(distances: .standard)
+
+        #expect(finger.tracker.startDistance == 40)
+        #expect(finger.tracker.wordDistance == 50)
+        // A slide that started the swipe at the old 16 points now stays a press.
+        #expect(finger.move(left: 30) == nil)
+        #expect(finger.move(left: 40) == .began(words: 1))
+        #expect(finger.move(left: 89) == nil)
+        #expect(finger.move(left: 90) == .words(2))
+    }
+
+    @Test func theUsersDistancesSetWhereEachWordGoes() {
+        let finger = TrackedDeleteFinger(distances: KeyboardDeleteSwipeDistances(start: 60, word: 80))
+
+        #expect(finger.move(left: 59) == nil)
+        #expect(finger.move(left: 60) == .began(words: 1))
+        #expect(finger.move(left: 139) == nil)
+        #expect(finger.move(left: 140) == .words(2))
+        // Coming back keeps the same slack before a word is given back.
+        #expect(finger.move(left: 140 - KeyboardDeleteSwipeTracker.returnSlack) == nil)
+        #expect(finger.move(left: 140 - KeyboardDeleteSwipeTracker.returnSlack - 0.5) == .words(1))
+    }
+
+    @Test func slidingHalfwayToTheSwipeStopsTheHold() {
+        let finger = TrackedDeleteFinger(distances: .standard)
+
+        #expect(finger.tracker.holdStopDistance == 20)
+        #expect(finger.stopsHold(left: 19) == false)
+        #expect(finger.stopsHold(left: 20))
+        // A finger moving more up than left keeps holding.
+        #expect(finger.stopsHold(left: 25, down: -30) == false)
+        // Even once the hold repeated and the finger can no longer swipe, sliding left stops it.
+        #expect(finger.stop())
+        #expect(finger.stopsHold(left: 40))
+    }
+
+    @Test func theHoldStopsAtLeastTenPointsLeftAndNeverPastTheSwipe() {
+        #expect(TrackedDeleteFinger(distances: KeyboardDeleteSwipeDistances(start: 10, word: 20)).tracker.holdStopDistance == 10)
+        #expect(TrackedDeleteFinger(distances: KeyboardDeleteSwipeDistances(start: 15, word: 20)).tracker.holdStopDistance == 10)
+        #expect(TrackedDeleteFinger(distances: KeyboardDeleteSwipeDistances(start: 100, word: 20)).tracker.holdStopDistance == 50)
+    }
+
+    @Test func aFingerHeldStillPressesDeleteAtTheFirstLook() {
+        let finger = TrackedDeleteFinger(distances: .standard)
+
+        #expect(finger.pressDeletes(left: 0, previousLeftward: nil))
+        #expect(finger.pressDeletes(left: 5, down: 2, previousLeftward: nil))
+    }
+
+    @Test func aFingerSlidingLeftKeepsThePressWaitingUntilItStops() {
+        let finger = TrackedDeleteFinger(distances: .standard)
+
+        // Already sliding at the first look: it waits.
+        #expect(finger.pressDeletes(left: 8, previousLeftward: nil) == false)
+        // Still going left: it waits on.
+        #expect(finger.pressDeletes(left: 12, previousLeftward: 8) == false)
+        // Stopped where it rolled to: the press deletes after all.
+        #expect(finger.pressDeletes(left: 13, previousLeftward: 12))
+    }
+
+    @Test func aFingerMovingUpOrDownOrNoLongerWatchingPressesDelete() {
+        let upward = TrackedDeleteFinger(distances: .standard)
+        #expect(upward.pressDeletes(left: 8, down: -12, previousLeftward: nil))
+
+        let stopped = TrackedDeleteFinger(distances: .standard)
+        #expect(stopped.stop())
+        #expect(stopped.pressDeletes(left: 15, previousLeftward: nil))
+    }
+
+    @Test func distancesStayWithinWhatTheSettingsOffer() {
+        let tooShort = KeyboardDeleteSwipeDistances(start: 1, word: 2)
+        #expect(tooShort.start == KeyboardDeleteSwipeDistances.startRange.lowerBound)
+        #expect(tooShort.word == KeyboardDeleteSwipeDistances.wordRange.lowerBound)
+
+        let tooLong = KeyboardDeleteSwipeDistances(start: 500, word: 500)
+        #expect(tooLong.start == KeyboardDeleteSwipeDistances.startRange.upperBound)
+        #expect(tooLong.word == KeyboardDeleteSwipeDistances.wordRange.upperBound)
+
+        let notANumber = KeyboardDeleteSwipeDistances(start: .nan, word: .nan)
+        #expect(notANumber.start == KeyboardDeleteSwipeDistances.startRange.lowerBound)
+        #expect(notANumber.word == KeyboardDeleteSwipeDistances.wordRange.lowerBound)
+
+        #expect(KeyboardDeleteSwipeDistances.startRange.contains(KeyboardDeleteSwipeDistances.standard.start))
+        #expect(KeyboardDeleteSwipeDistances.wordRange.contains(KeyboardDeleteSwipeDistances.standard.word))
+    }
+
     @Test func swipeDeletesOnlyWhileTheKeyboardAllowsIt() {
         #expect(KeyboardDeleteSwipe.isAllowed(isEnabled: true, canReadField: true, isApplyingDictationChange: false, isRecordingWithMicrophone: false))
         // The setting off leaves delete as it was.
@@ -116,14 +203,15 @@ struct KeyboardDeleteSwipeTrackerTests {
     }
 }
 
-/// A finger that landed on delete, followed by its tracker.
+/// A finger that landed on delete, followed by its tracker; by default with the short distances
+/// the swipe first shipped with, which the step-by-step tests count in.
 @MainActor
 private final class TrackedDeleteFinger {
     private let origin = CGPoint(x: 360, y: 150)
     private(set) var tracker: KeyboardDeleteSwipeTracker
 
-    init() {
-        tracker = KeyboardDeleteSwipeTracker(origin: origin)
+    init(distances: KeyboardDeleteSwipeDistances = KeyboardDeleteSwipeDistances(start: 16, word: 32)) {
+        tracker = KeyboardDeleteSwipeTracker(origin: origin, distances: distances)
     }
 
     func move(left: CGFloat, down: CGFloat = 0) -> KeyboardDeleteSwipeTracker.Change? {
@@ -132,6 +220,14 @@ private final class TrackedDeleteFinger {
 
     func stop() -> Bool {
         tracker.stop()
+    }
+
+    func pressDeletes(left: CGFloat, down: CGFloat = 0, previousLeftward: CGFloat?) -> Bool {
+        tracker.pressDeletes(at: CGPoint(x: origin.x - left, y: origin.y + down), previousLeftward: previousLeftward)
+    }
+
+    func stopsHold(left: CGFloat, down: CGFloat = 0) -> Bool {
+        tracker.stopsHold(at: CGPoint(x: origin.x - left, y: origin.y + down))
     }
 }
 
