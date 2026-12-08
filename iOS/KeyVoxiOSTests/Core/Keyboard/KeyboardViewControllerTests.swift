@@ -74,6 +74,83 @@ struct KeyboardViewControllerTests {
         #expect(controller.debugHasHostLifecycleObservers)
     }
 
+    @Test func dictationIsPreparedOnceTheKeysAreIdleAfterAppearing() throws {
+        let controller = KeyboardViewController(nibName: nil, bundle: nil)
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+
+        let firstPreparation = try #require(controller.dictationPreparation)
+        #expect(controller.isDictationPrepared == false)
+
+        // A key pressed puts it off again.
+        controller.deferDictationPreparation()
+        let deferredPreparation = try #require(controller.dictationPreparation)
+        #expect(deferredPreparation !== firstPreparation)
+        #expect(firstPreparation.isCancelled)
+
+        // The keys stay idle until it runs.
+        deferredPreparation.perform()
+        #expect(controller.isDictationPrepared)
+        #expect(controller.dictationPreparation == nil)
+
+        // Prepared once per presentation; a key pressed after that waits for nothing.
+        controller.deferDictationPreparation()
+        #expect(controller.dictationPreparation == nil)
+    }
+
+    @Test func pressingTheMicrophonePreparesDictationRightAway() throws {
+        let controller = KeyboardViewController(nibName: nil, bundle: nil)
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+        let preparation = try #require(controller.dictationPreparation)
+
+        controller.prepareDictationNow()
+
+        #expect(controller.isDictationPrepared)
+        #expect(controller.dictationPreparation == nil)
+        #expect(preparation.isCancelled)
+    }
+
+    @Test func dismissingTheKeyboardCancelsDictationPreparation() throws {
+        let controller = KeyboardViewController(nibName: nil, bundle: nil)
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+        controller.prepareDictationNow()
+
+        controller.viewWillDisappear(false)
+        controller.viewDidDisappear(false)
+
+        #expect(controller.dictationPreparation == nil)
+        #expect(controller.isDictationPrepared == false)
+
+        // The next presentation prepares again.
+        controller.viewWillAppear(false)
+        #expect(controller.dictationPreparation != nil)
+    }
+
+    @Test func changesMadeTogetherUpdateTheKeyboardOnceAtTheEnd() throws {
+        let controller = KeyboardViewController(nibName: nil, bundle: nil)
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+        let root = try #require(controller.rootContainerView)
+        let wasLocked = root.capsLockButton.isLocked
+
+        controller.updatingUIOnce {
+            controller.isCapsLockEnabled = !wasLocked
+            #expect(root.capsLockButton.isLocked == wasLocked)
+            controller.updatingUIOnce {
+                controller.updateUI()
+            }
+            // An inner batch leaves the update to the outermost one.
+            #expect(root.capsLockButton.isLocked == wasLocked)
+        }
+
+        #expect(root.capsLockButton.isLocked == !wasLocked)
+        #expect(controller.needsDeferredUIUpdate == false)
+        controller.isCapsLockEnabled = wasLocked
+        #expect(root.capsLockButton.isLocked == wasLocked)
+    }
+
     @Test func deallocationLeavesRemovalToTheHostViewOwner() throws {
         weak var releasedController: KeyboardViewController?
         let (hostView, root) = try autoreleasepool {

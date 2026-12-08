@@ -1063,7 +1063,7 @@ Warm path:
 
 Cold path in the keyboard, taken when the app is not warm and the keyboard has Full Access:
 
-1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is instantiated, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
+1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` instantiate the Transcription AU extension, off the main thread; the capture's web view is built and its page loaded once the keys have been idle for 0.4 seconds after the keyboard appeared, each key pressed before then putting it off again, or as the microphone is pressed, whichever comes first (`KeyboardViewController+DictationPreparation`), so the first tap waits only for the microphone; building the web view takes the main thread about 80 ms in the simulator for a process's first, which held up the keyboard's first frame when it was built as the keyboard appeared; the page asks for the microphone only when a capture starts
 2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, instantiated out of process if preparing has not already done so, is sent `begin`
 3. while `startingDictation` shows, the mic button shows a spinner in place of the microphone and is disabled, further mic taps are ignored, Speak is disabled, and no cancel button shows
 4. once both are ready the spinner fades into the recording indicator; on an iPhone 13 Pro that is about 0.3 seconds after the tap, nearly all of it the page's request for the microphone
@@ -1254,7 +1254,7 @@ Interrupted captures follow the same post-stop processing rules before they are 
 A keyboard extension cannot open the microphone itself, but a web view in its view tree can. `KeyboardMicrophoneCapture` owns that web view and `MicrophoneCapture.html`, the page that records.
 
 - the page is served from the keyboard's bundle through `KeyboardMicrophoneCaptureSchemeHandler`'s custom scheme
-- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
+- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded once the keyboard is idle after appearing with Full Access, or as the microphone is pressed (see the cold path above), and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
 - capture needs Full Access, the keyboard's `NSMicrophoneUsageDescription`, and the containing app's microphone permission; the web view's permission request is granted for the microphone only
 - the page sends mono Float32 audio at the microphone's sample rate, and the Transcription AU extension converts it to the recorder's output format with the same accumulator the recorder uses
 - the page asks for the microphone the containing app's Prefer Built-In Microphone setting picks: with it on, `KeyboardMicrophoneSelection` passes the built-in microphone's WebKit ID, and the page requires that device; with it off, or before the keyboard has that ID, WebKit picks the microphone
@@ -2243,6 +2243,8 @@ Rules:
 - each appearance must resolve the opening page and Compact Keys mode from App Group defaults through `KeyboardOpeningLayout` before presentation setup; the persisted compact mode applies whenever the number page shows, so the extension returns to the user's persisted mode after a keyboard switch
 - the controller must not read the focused field's document state until the host hands it over with the first `textDidChange(_:)` after appearing; reading earlier, even on a later main-thread turn, can reach freed host state
 - each appearance and each extension-host activation adopts any typing-memory reset and rechecks installed models through `KeyboardInstalledModels`
+- each appearance, each extension-host activation, and each field's preparation make their changes inside `updatingUIOnce`, so the toolbar and keys update once, after the last change, instead of once per property set on the way; `updateUI()` called inside waits for the end
+- the keyboard's launch is marked with signposts in the `KeyboardLaunch` category of the `com.mekedron.keyvox.keyboard` subsystem (`KeyboardLaunchSignposts`): `ControllerInit`, `viewDidLoad`, `viewWillAppear`, `PresentationViews`, `InstalledModels`, `TypingMemoryLoad`, and `PrepareField` intervals, and `FirstLayout` and `FirstFrame` events; `KeyboardLaunchPerformanceTests` times the same path in the simulator when `KEYVOX_MEASURE_KEYBOARD_LAUNCH` is set
 - `AudioIndicatorDriver` attaches its update link to the logo bar view, or to the hands-free panel while it shows, when presentation bindings activate and detaches it when they deactivate; frames come from the screen the keyboard is on and only while it shows, so host activity and keyboard appearance do not start or stop the indicator
 - each UI update applies the saved keyboard theme as a `KeyboardThemeTrait` override on the controller, so a rebuilt presentation resolves the same theme
 
@@ -2252,6 +2254,7 @@ Implementation split:
 - `KeyboardViewController+PresentationLifecycle.swift` owns presentation-tree creation, binding, teardown, and host-lifecycle observation
 - `KeyboardViewController+Debug.swift` owns debug-only lifecycle counters and testing hooks
 - `KeyboardViewController+RescuedDictation.swift` owns offering a rescued dictation in the suggestion bar
+- `KeyboardViewController+DictationPreparation.swift` owns building keyboard dictation's microphone capture once the keys are idle after the keyboard appears, or as the microphone is pressed
 - `KeyboardViewController+Split.swift` owns the split state the keyboard lays out in, and saving a split or join made with two fingers and playing its haptic
 - `KeyboardViewController+Typing.swift` owns letter-page typing: field preparation, shift handling, word boundaries, picked-word spacing, suggestion taps, contested taps, held-delete word deletion, and the return to letters after symbols
 - `KeyboardViewController+Emoji.swift` and `KeyboardViewController+EmojiSearch.swift` own emoji page and emoji search coordination

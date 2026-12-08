@@ -140,6 +140,15 @@ final class KeyboardDictationController {
         configureStandaloneDictation()
         ipcManager.registerObservers()
         if let standaloneDictation, standaloneDictation.isAvailable {
+            standaloneDictation.prepareTranscription()
+        }
+    }
+
+    /// Gets keyboard dictation ready ahead of a tap, microphone capture included, where it is
+    /// available; the keyboard calls this once it is idle after appearing, or as the microphone
+    /// is pressed. A dictation started before then gets ready as it starts.
+    func prepareStandaloneDictation() {
+        if let standaloneDictation, standaloneDictation.isAvailable {
             standaloneDictation.prepare()
         }
     }

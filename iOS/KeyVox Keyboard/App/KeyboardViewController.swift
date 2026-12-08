@@ -120,8 +120,9 @@ final class KeyboardViewController: UIInputViewController {
     /// Whether the keyboard opened on the number page and the user has yet to tap ABC, which
     /// keeps symbols from returning to the letters.
     var holdsOpeningNumberPage = false
-    /// Checked when the keyboard comes on screen; see `KeyboardInstalledModels`.
-    var installedModels = KeyboardInstalledModels.check()
+    /// Checked when the keyboard comes on screen, which sets it before anything reads it; see
+    /// `KeyboardInstalledModels`.
+    lazy var installedModels = KeyboardInstalledModels.check()
     lazy var predictionCoordinator = KeyboardPredictionCoordinator(
         memory: KeyboardTypingMemory.current.memory,
         textBeforeCursor: { [weak self] in self?.textDocumentProxy.documentContextBeforeInput },
@@ -277,10 +278,21 @@ final class KeyboardViewController: UIInputViewController {
     var hasShownRescuedDictation = false
     var rescuedDictationObserver: NSObjectProtocol?
     var transcriptionLandingStartedAt: Date?
+    /// The microphone capture's preparation waiting for the keys to be idle
+    /// (`KeyboardViewController+DictationPreparation`).
+    var dictationPreparation: DispatchWorkItem?
+    /// Whether this presentation has prepared keyboard dictation's microphone capture.
+    var isDictationPrepared = false
+    /// While above zero, `updateUI` waits for `updatingUIOnce` to run it once at the end.
+    var uiUpdateDeferral = 0
+    /// Whether `updateUI` was asked for while it waited.
+    var needsDeferredUIUpdate = false
 
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        let signpost = KeyboardLaunchSignposts.begin("ControllerInit")
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
         configureDictationBehavior()
+        KeyboardLaunchSignposts.end("ControllerInit", signpost)
     }
 
     required init?(coder: NSCoder) {
@@ -295,6 +307,10 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        KeyboardLaunchSignposts.interval("viewDidLoad", loadKeyboard)
+    }
+
+    private func loadKeyboard() {
         view.backgroundColor = .clear
         view.clipsToBounds = true
         configureTraitChangeObservation()
@@ -321,6 +337,14 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        KeyboardLaunchSignposts.interval("viewWillAppear") {
+            // Each step below can update the keyboard; it is updated once, after the last.
+            updatingUIOnce(prepareToAppear)
+        }
+        KeyboardLaunchSignposts.awaitFirstLayout(of: self)
+    }
+
+    private func prepareToAppear() {
         extensionHostIsActive = true
         KeyboardTypingMemory.current.adoptResetIfNeeded()
         // Opens as the user's settings say until the field is read, which can still ask for 123.
@@ -334,7 +358,9 @@ final class KeyboardViewController: UIInputViewController {
         predictionCoordinator.leaveField()
         preparePresentationIfNeeded()
         adoptTypingLanguageSettings()
-        installedModels = KeyboardInstalledModels.check()
+        installedModels = KeyboardLaunchSignposts.interval("InstalledModels") {
+            KeyboardInstalledModels.check()
+        }
         KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: hasFullAccess)
         configureDictationBehavior()
         rootContainerView?.keyGridView.resetInteractionState()
@@ -344,6 +370,11 @@ final class KeyboardViewController: UIInputViewController {
         dictationController.syncStateFromSharedState()
         ttsController.syncStateFromSharedState()
         updateUI()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        KeyboardLaunchSignposts.noteLayout(of: self)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -463,7 +494,22 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// Runs `changes`, which may each update the keyboard, and updates it once at the end, as the
+    /// last of those updates would have left it.
+    func updatingUIOnce(_ changes: () -> Void) {
+        uiUpdateDeferral += 1
+        changes()
+        uiUpdateDeferral -= 1
+        guard uiUpdateDeferral == 0, needsDeferredUIUpdate else { return }
+        needsDeferredUIUpdate = false
+        updateUI()
+    }
+
     func updateUI() {
+        guard uiUpdateDeferral == 0 else {
+            needsDeferredUIUpdate = true
+            return
+        }
         applyKeyboardTheme()
         if appSettingsStore.isCompactKeysEnabled == false {
             if appSettingsStore.isCompactKeysActive {
@@ -485,6 +531,8 @@ final class KeyboardViewController: UIInputViewController {
         }
         guard isPresentationBound else { return }
         let toolbarMode = currentToolbarMode()
+        // Worked out once: each read checks the Vibes model's files and the user's Vibes access.
+        let displayedVibeStyle = dictationChangeController.displayedVibeStyle
         prepareMicRecordingUI()
         rootContainerView?.emojiPageView.returnKey = emojiPageReturnKey
         updateSwipeTyping()
@@ -503,8 +551,8 @@ final class KeyboardViewController: UIInputViewController {
             isCapsLockEnabled: isCapsLockEnabled,
             isDictationCapsApplied: dictationChangeController.displayedCapsTransformApplied,
             isDictationCapsUppercase: dictationChangeController.displayedCapsTextIsUppercase,
-            displayedVibeTitle: dictationChangeController.displayedVibeTitle,
-            displayedVibeStyle: dictationChangeController.displayedVibeStyle,
+            displayedVibeTitle: displayedVibeStyle.displayName,
+            displayedVibeStyle: displayedVibeStyle,
             isDisplayedVibeApplied: dictationChangeController.isDisplayedVibeAppliedToCurrentInsertion,
             isVibesAvailable: appSettingsStore.isVibesAvailable,
             isAutoParagraphsEnabled: dictationChangeController.displayedAutoParagraphsEnabled,
@@ -910,13 +958,15 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     func updateActiveInsertionVisualState() {
-        rootContainerView?.vibesButton.title = dictationChangeController.displayedVibeTitle
-        rootContainerView?.vibesButton.displayedVibeStyle = dictationChangeController.displayedVibeStyle
-        rootContainerView?.vibesButton.isDisplayedVibeApplied = dictationChangeController.isDisplayedVibeAppliedToCurrentInsertion
-        rootContainerView?.capsLockButton.isDictationCapsApplied = dictationChangeController.displayedCapsTransformApplied
-        rootContainerView?.capsLockButton.isDictationCapsUppercase = dictationChangeController.displayedCapsTextIsUppercase
-        rootContainerView?.paragraphButton.isOn = dictationChangeController.displayedAutoParagraphsEnabled
-        rootContainerView?.listsButton.isOn = dictationChangeController.displayedListFormattingEnabled
+        guard let rootContainerView else { return }
+        let displayedVibeStyle = dictationChangeController.displayedVibeStyle
+        rootContainerView.vibesButton.title = displayedVibeStyle.displayName
+        rootContainerView.vibesButton.displayedVibeStyle = displayedVibeStyle
+        rootContainerView.vibesButton.isDisplayedVibeApplied = dictationChangeController.isDisplayedVibeAppliedToCurrentInsertion
+        rootContainerView.capsLockButton.isDictationCapsApplied = dictationChangeController.displayedCapsTransformApplied
+        rootContainerView.capsLockButton.isDictationCapsUppercase = dictationChangeController.displayedCapsTextIsUppercase
+        rootContainerView.paragraphButton.isOn = dictationChangeController.displayedAutoParagraphsEnabled
+        rootContainerView.listsButton.isOn = dictationChangeController.displayedListFormattingEnabled
     }
 
     private func handleDictationChangeProcessingStart() {

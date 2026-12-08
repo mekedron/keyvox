@@ -37,9 +37,21 @@ final class KeyboardAppSettingsStore {
         true
     }
 
+    /// Whether Vibes' model is installed. Checking reads the disk, and a key press or an update
+    /// asks several times, so the answer is kept until the main thread's current turn ends.
     var isVibesAIInstalled: Bool {
-        isVibesAIInstalledProvider()
+        if let isInstalled = vibesAIInstalledThisTurn {
+            return isInstalled
+        }
+        let isInstalled = isVibesAIInstalledProvider()
+        vibesAIInstalledThisTurn = isInstalled
+        DispatchQueue.main.async { [weak self] in
+            self?.vibesAIInstalledThisTurn = nil
+        }
+        return isInstalled
     }
+
+    private var vibesAIInstalledThisTurn: Bool?
 
     var canUseVibes: Bool {
         guard isVibesAvailable else { return false }
@@ -138,8 +150,18 @@ final class KeyboardAppSettingsStore {
 
     /// Which buttons the user's toolbar shows and where, as saved in the KeyVox app.
     var toolbarLayout: KeyboardToolbarLayout {
-        KeyboardToolbarLayoutStorage.layout(in: defaults, isLeftHanded: isLeftHandedKeyboardLayoutEnabled)
+        let rawValue = defaults?.string(forKey: UserDefaultsKeys.keyboardToolbarLayout)
+        let isLeftHanded = isLeftHandedKeyboardLayoutEnabled
+        // The keyboard reads the layout on every update; it is decoded again only once it changed.
+        if let decoded = decodedToolbarLayout, decoded.rawValue == rawValue, decoded.isLeftHanded == isLeftHanded {
+            return decoded.layout
+        }
+        let layout = KeyboardToolbarLayoutStorage.layout(fromRawValue: rawValue, isLeftHanded: isLeftHanded)
+        decodedToolbarLayout = (rawValue, isLeftHanded, layout)
+        return layout
     }
+
+    private var decodedToolbarLayout: (rawValue: String?, isLeftHanded: Bool, layout: KeyboardToolbarLayout)?
 
     var keyboardTheme: KeyboardThemeID {
         KeyboardThemeID.resolved(rawValue: defaults?.string(forKey: UserDefaultsKeys.keyboardTheme))

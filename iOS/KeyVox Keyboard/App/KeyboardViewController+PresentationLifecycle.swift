@@ -11,7 +11,12 @@ extension KeyboardViewController {
 
     func ensurePresentationViews() {
         guard rootContainerView == nil else { return }
+        KeyboardLaunchSignposts.interval("PresentationViews") {
+            buildPresentationViews()
+        }
+    }
 
+    private func buildPresentationViews() {
         let rootView = KeyboardRootView()
         rootView.translatesAutoresizingMaskIntoConstraints = false
 
@@ -105,6 +110,7 @@ extension KeyboardViewController {
             self?.keypressHaptics.emitKeypressIfEnabled()
         }
         rootContainerView.keyGridView.onKeyTouchDown = { [weak self] activation in
+            self?.deferDictationPreparation()
             self?.prepareContestedTap(activation)
         }
         rootContainerView.keyGridView.onNextKeyboardTouch = { [weak self] touchView, event in
@@ -161,6 +167,7 @@ extension KeyboardViewController {
 
         dictationController.registerObservers()
         isPresentationBound = true
+        scheduleDictationPreparation()
         startOfferingRescuedDictation()
         setFullAccessInstructionsPresented(false)
     }
@@ -168,6 +175,7 @@ extension KeyboardViewController {
     func deactivatePresentationBindings() {
         guard isPresentationBound else { return }
         stopOfferingRescuedDictation()
+        resetDictationPreparation()
 
         stopPresentationUpdates()
         indicatorDriver.sampleProvider = nil
@@ -246,6 +254,7 @@ extension KeyboardViewController {
             queue: .main
         ) { [weak self] _ in
             self?.extensionHostIsActive = false
+            self?.cancelDictationPreparation()
             self?.rootContainerView?.keyGridView.resetInteractionState()
             self?.dictationController.endStandaloneRecordingForHostLeaving()
         }
@@ -257,18 +266,22 @@ extension KeyboardViewController {
         ) { [weak self] _ in
             self?.extensionHostIsActive = true
             guard let self else { return }
-            KeyboardTypingMemory.current.adoptResetIfNeeded()
-            self.preparePresentationIfNeeded()
-            self.adoptTypingLanguageSettings()
-            self.installedModels = KeyboardInstalledModels.check()
-            self.configurePrimaryViewHeight()
-            self.syncCapsLockState()
-            // The keys were reset as the host left; a finger already back on them is a real press.
-            self.dictationController.syncStateFromSharedState()
-            self.ttsController.syncStateFromSharedState()
-            KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: self.hasFullAccess)
-            KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()
-            self.updateUI()
+            // Each step below can update the keyboard; it is updated once, after the last.
+            self.updatingUIOnce {
+                KeyboardTypingMemory.current.adoptResetIfNeeded()
+                self.preparePresentationIfNeeded()
+                self.scheduleDictationPreparation()
+                self.adoptTypingLanguageSettings()
+                self.installedModels = KeyboardInstalledModels.check()
+                self.configurePrimaryViewHeight()
+                self.syncCapsLockState()
+                // The keys were reset as the host left; a finger already back on them is a real press.
+                self.dictationController.syncStateFromSharedState()
+                self.ttsController.syncStateFromSharedState()
+                KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: self.hasFullAccess)
+                KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()
+                self.updateUI()
+            }
         }
     }
 
