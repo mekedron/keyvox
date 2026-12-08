@@ -41,6 +41,21 @@ final class EmojiSearchTests: XCTestCase {
         XCTAssertEqual(search.results(for: "alpha", first: []), ["first", "second"])
     }
 
+    func testAFallbackFindsAfterTheSearchOnlyWhatItLacks() throws {
+        let search = try Self.search([
+            ("own", "alpha"),
+            ("shared", "alpha"),
+        ])
+        let fallback = try Self.search([
+            ("shared", "alpha"),
+            ("other", "alpha"),
+            ("unrelated", "beta"),
+        ])
+        XCTAssertEqual(search.results(for: "alpha", first: ["given"], fallback: fallback), ["given", "own", "shared", "other"])
+        XCTAssertEqual(search.results(for: "beta", first: [], fallback: fallback), ["unrelated"])
+        XCTAssertEqual(search.results(for: "alpha", first: [], fallback: nil), ["own", "shared"])
+    }
+
     func testCaseAndAccentsDoNotMatter() throws {
         let search = try Self.search([("found", "cafe")])
         XCTAssertEqual(search.results(for: "CAFÉ"), ["found"])

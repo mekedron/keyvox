@@ -115,7 +115,8 @@ final class KeyboardKeyGridView: UIView {
         }
     }
     /// Whether sliding across the space bar switches the typing language, as while the keyboard has
-    /// more than one; never in the emoji search, whose space bar types into the search.
+    /// more than one, on the letter keys and in the emoji search alike, whose search follows the
+    /// language.
     var allowsSpaceLanguageSlide = false
     private(set) var letterCase: KeyboardLetterCase = .lowercase
     private(set) var accentKeyLabel: KeyboardAccentKeyLabel?

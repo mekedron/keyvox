@@ -18,13 +18,13 @@ public struct EmojiPredictions: Sendable {
     /// Reads data of one line per word: the word and its emoji separated by spaces, split by a tab.
     public init(contentsOf url: URL) throws {
         var emojiByWord: [String: [String]] = [:]
-        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false)
+        let lines = try EmojiDataText.lines(of: url)
         for (index, line) in lines.enumerated() where line.isEmpty == false {
-            let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
+            let fields = EmojiDataText.fields(of: line)
             guard fields.count == 2, fields[0].isEmpty == false, fields[1].isEmpty == false else {
                 throw EmojiDataError.invalidPredictions(line: index + 1)
             }
-            emojiByWord[String(fields[0])] = fields[1].split(separator: " ").map(String.init)
+            emojiByWord[EmojiDataText.string(fields[0])] = EmojiDataText.words(of: fields[1]).map(EmojiDataText.string)
         }
         guard emojiByWord.isEmpty == false else {
             throw EmojiDataError.invalidPredictions(line: lines.count)

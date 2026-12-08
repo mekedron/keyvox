@@ -2,9 +2,9 @@ import Foundation
 import UIKit
 
 /// The emoji search field in the toolbar's place, as the system emoji keyboard draws it: a rounded
-/// field with a magnifying glass, the search or the placeholder, while searching a blinking caret
-/// after the search, and once there is a search a button that clears it. Tapping the field on the
-/// emoji page starts searching.
+/// field with a magnifying glass, the search or the placeholder, and while searching a blinking
+/// caret after the search and, once there is a search, a button that clears it. Tapping the field
+/// on the emoji page starts searching, again from the search the emoji key left there.
 final class KeyboardEmojiSearchFieldView: UIView {
     private typealias Geometry = KeyboardEmojiSearchGeometry.Measured
 
@@ -163,7 +163,8 @@ final class KeyboardEmojiSearchFieldView: UIView {
 
     private func update() {
         placeholderLabel.isHidden = text.isEmpty == false
-        clearButton.isHidden = text.isEmpty
+        // A search kept on the emoji page shows without its clear button, as the system's does.
+        clearButton.isHidden = text.isEmpty || isSearching == false
         caretView.isHidden = isSearching == false
         restartCaretBlink()
         setNeedsLayout()

@@ -6,7 +6,12 @@ given, with the emoji in Unicode's ranking of how often emoji are used
 
 With `--forms` (write_word_forms.py), an emoji is also found by every form of a noun among its
 words, so "Katzen" finds what "Katze" finds, as the system keyboard's search finds them in every
-language it was watched in (Tools/AppleKeyboardBaseline, EmojiLanguageProbeTests).
+language it was watched in (Tools/AppleKeyboardBaseline, EmojiLanguageProbeTests). A noun is among
+an emoji's words by its lemma; with `--any-form` also by another of its forms, when that word is no
+noun's lemma and the form of one noun alone, for a language whose CLDR keywords write nouns in the
+forms their phrases need, as Russian's do ("до слез", "со смеху"), so "слеза" finds what "слезы"
+finds. A word that is the form of several nouns, or a noun's lemma as well, takes no other noun's
+forms, so a homograph does not bring in an unrelated noun's.
 
 A locale's annotations are its own over those of the locales it inherits from, as CLDR inherits
 them: each emoji's name and keywords come from the first locale that has them, the locale, then
@@ -28,7 +33,7 @@ Output, one line each, the emoji in that order:
     <emoji>\t<words>      an emoji as the catalog has it and its words, separated by spaces
 
 Usage: python3 -I write_emoji_search.py <emoji_catalog.txt> <cldr-json> <locale> <frequency.html> <output>
-           [--names] [--forms <forms.tsv>] [--additions <additions.txt>] [--leave-out <offensive_words.txt>]
+           [--names] [--forms <forms.tsv> [--any-form]] [--additions <additions.txt>] [--leave-out <offensive_words.txt>]
 <cldr-json> is the folder of CLDR's JSON packages, holding cldr-annotations-full,
 cldr-annotations-derived-full, and cldr-core.
 """
@@ -73,15 +78,25 @@ def additions(path):
     return added
 
 
-def noun_forms(path):
+def noun_forms(path, any_form=False):
     """Each noun's other forms, by its lemma, read as words, from write_word_forms.py's output; none
-    without a file."""
+    without a file. With `any_form`, also by each of its forms that is no noun's lemma and the form
+    of that noun alone."""
     forms = {}
+    lemmas_of = {}
     for line in open(path, encoding="utf-8") if path else []:
         form, lemma = (words(field) for field in line.rstrip("\n").split("\t"))
         if len(form) == 1 and len(lemma) == 1 and form != lemma:
             forms.setdefault(lemma[0], set()).add(form[0])
-    return forms
+            lemmas_of.setdefault(form[0], set()).add(lemma[0])
+    if not any_form:
+        return forms
+    by_form = {}
+    for form, lemmas in lemmas_of.items():
+        if len(lemmas) == 1 and form not in forms:
+            (lemma,) = lemmas
+            by_form[form] = (forms[lemma] | {lemma}) - {form}
+    return forms | by_form
 
 
 def left_out_test(path):
@@ -162,6 +177,8 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--names", action="store_true", help="also find each emoji by its Unicode name")
     parser.add_argument("--forms", help="the forms of the language's nouns, from write_word_forms.py")
+    parser.add_argument("--any-form", action="store_true",
+                        help="also find a noun's forms by another of its forms among an emoji's words")
     parser.add_argument("--additions", help="the language's own bar emoji")
     parser.add_argument("--leave-out", help="the patterns of the words the typing data leaves out")
     arguments = parser.parse_args()
@@ -172,7 +189,9 @@ def main():
     unranked = len(ranks)
     without_emoji = {word for word, added in additions(arguments.additions).items() if not added}
     is_left_out = left_out_test(arguments.leave_out)
-    forms = noun_forms(arguments.forms)
+    if arguments.any_form and not arguments.forms:
+        parser.error("--any-form needs --forms")
+    forms = noun_forms(arguments.forms, arguments.any_form)
     ordered = sorted(enumerate(emoji), key=lambda item: (ranks.get(key(item[1][0]), unranked), item[0]))
     lines = []
     for _, (text, name) in ordered:

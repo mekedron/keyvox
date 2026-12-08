@@ -28,17 +28,17 @@ public struct EmojiSearch: Sendable {
     public init(contentsOf url: URL) throws {
         var emoji: [String] = []
         var emojiByWord: [String: [UInt16]] = [:]
-        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false)
+        let lines = try EmojiDataText.lines(of: url)
         for (index, line) in lines.enumerated() where line.isEmpty == false {
-            let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
+            let fields = EmojiDataText.fields(of: line)
             guard fields.count == 2, fields[0].isEmpty == false, fields[1].isEmpty == false,
                   emoji.count <= Int(UInt16.max) else {
                 throw EmojiDataError.invalidSearch(line: index + 1)
             }
             let place = UInt16(emoji.count)
-            emoji.append(String(fields[0]))
-            for word in fields[1].split(separator: " ") {
-                emojiByWord[String(word), default: []].append(place)
+            emoji.append(EmojiDataText.string(fields[0]))
+            for word in EmojiDataText.words(of: fields[1]) {
+                emojiByWord[EmojiDataText.string(word), default: []].append(place)
             }
         }
         guard emoji.isEmpty == false else {
@@ -58,10 +58,35 @@ public struct EmojiSearch: Sendable {
         self.wordEmojiStarts = wordEmojiStarts
     }
 
+    /// The typing language a search in `language` goes on to after its own words, or nil for none:
+    /// English for a language written in another script than English's, Russian, whose own words
+    /// never hold a word in Latin letters, such as one typed on the English keys before switching to
+    /// the Russian ones while searching; none for English and the languages written in Latin letters,
+    /// whose search finds by their own words alone, as the system keyboard's search does
+    /// (Tools/KeyVoxEmojiData, "Measured on the system keyboard"). A regional variant goes on as its
+    /// language does.
+    public static func fallbackLanguage(for language: String) -> String? {
+        let base = language.split(separator: "-", maxSplits: 1).first.map(String.init) ?? language
+        return languagesFallingBackToEnglish.contains(base) ? "en" : nil
+    }
+
+    /// The languages written in another script than English's, by their identifier.
+    private static let languagesFallingBackToEnglish: Set<String> = ["ru"]
+
     /// The emoji `search` finds, in order, with `first` ahead of them: the suggestion bar's emoji
     /// for a search of one word (`EmojiPredictions`), so a search finds first what the bar offers.
     public func results(for search: String, first: [String]) -> [String] {
         first + results(for: search).filter { first.contains($0) == false }
+    }
+
+    /// The emoji `search` finds, as `results(for:first:)` orders them, then those `fallback`, the
+    /// search of the language this one goes on to (`fallbackLanguage(for:)`), finds besides, in its
+    /// order.
+    public func results(for search: String, first: [String], fallback: EmojiSearch?) -> [String] {
+        let own = results(for: search, first: first)
+        guard let fallback else { return own }
+        let found = Set(own)
+        return own + fallback.results(for: search).filter { found.contains($0) == false }
     }
 
     /// The emoji `search` finds, in order; none for a search without words.

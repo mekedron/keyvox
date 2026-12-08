@@ -164,16 +164,15 @@ enum KeyboardLayoutGeometry {
                 ? (topRowKeyWidth * 2) + spacing
                 : (topRowKeyWidth * 2.5) + (spacing * 1.5)
             // The page key and the emoji key share a side key's width, as on Apple's keyboard
-            // (measured with Tools/AppleKeyboardBaseline, `EmojiKeyboardProbeTests`); in the emoji
-            // search's row, without the emoji key, the page key takes the side key's width
-            // (`EmojiFrequentlyUsedProbeTests`).
+            // (measured with Tools/AppleKeyboardBaseline, `EmojiKeyboardProbeTests`), in the emoji
+            // search's row too (`EmojiLanguageProbeTests`); a row without the emoji key gives the
+            // page key the side key's width.
             let pairedKeyWidth = (sideKeyWidth - spacing) / 2
             var spaceSlotWidth = rowWidth - (sideKeyWidth * 2) - (spacing * 2)
 
             // On an iPhone with a Home button the globe follows the page key, as wide as it, and the
             // emoji key takes the dictation key's place, a top-row key wide, as on Apple's keyboard
-            // there (`KeyboardSymbolLayout.HomeButtonRowMeasured`); the emoji search's row, with the
-            // globe and without the emoji key, has the usual row's widths.
+            // there (`KeyboardSymbolLayout.HomeButtonRowMeasured`), the emoji search's row as well.
             let leadingWidths: [CGFloat]
             switch keyCount - trailingKeyCount(of: bottomRow) {
             case 1:
