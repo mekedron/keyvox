@@ -67,6 +67,9 @@ nonisolated struct KeyboardDeleteSwipeTracker: Equatable {
     private(set) var phase = Phase.watching
     /// How many words the swipe deletes now.
     private(set) var words = 0
+    /// Whether the finger moved clearly up or down before it could swipe, so it stays a hold for
+    /// good, even once the watch ends.
+    private(set) var movedUpOrDownFirst = false
 
     init(origin: CGPoint, distances: KeyboardDeleteSwipeDistances = .standard) {
         self.origin = origin
@@ -82,8 +85,10 @@ nonisolated struct KeyboardDeleteSwipeTracker: Equatable {
     }
 
     /// Whether the finger at `location` slid far enough left, more sideways than up or down, that a
-    /// held delete stops deleting, whether or not it has begun to repeat or can still swipe.
+    /// held delete stops deleting, whether or not it has begun to repeat or can still swipe. A
+    /// finger that moved clearly up or down first stays a hold wherever it goes.
     func stopsHold(at location: CGPoint) -> Bool {
+        guard movedUpOrDownFirst == false else { return false }
         let leftward = origin.x - location.x
         return leftward >= holdStopDistance && leftward > abs(location.y - origin.y)
     }
@@ -124,6 +129,7 @@ nonisolated struct KeyboardDeleteSwipeTracker: Equatable {
             }
             if vertical >= startDistance, vertical >= leftward {
                 phase = .pressing
+                movedUpOrDownFirst = true
             }
             return nil
         case .swiping:

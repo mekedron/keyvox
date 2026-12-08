@@ -91,8 +91,11 @@ extension KeyboardKeyGridView {
         switch change {
         case let .began(words):
             guard onDeleteSwipe?(.began(words: words)) == true else {
-                // The keyboard cannot take the swipe now: the finger stays a press.
+                // The keyboard cannot take the swipe now: the finger becomes a press after all,
+                // deleting now and repeating while it holds.
                 session.deleteSwipe = nil
+                cancelPendingDeletePress(of: session)
+                beginDeleteRepeat(session)
                 return
             }
             deleteRepeatController.cancel()
