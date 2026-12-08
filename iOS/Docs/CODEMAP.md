@@ -123,7 +123,9 @@ iOS/
 │   │   │   ├── AppSettingsStore+KeyboardTypingLanguages.swift
 │   │   │   ├── KeyboardBundledLetterLayouts.swift
 │   │   │   ├── KeyboardBundledTypingLanguages.swift
+│   │   │   ├── KeyboardLanguageSwitching.swift
 │   │   │   ├── KeyboardLetterLayoutName.swift
+│   │   │   ├── KeyboardSpaceBarSlide.swift
 │   │   │   ├── KeyboardTypingLanguageName.swift
 │   │   │   └── KeyboardTypingLanguageSelection.swift
 │   │   ├── KeyboardToolbar/
@@ -401,6 +403,7 @@ iOS/
 │   │   │   ├── DictationSettingsView+General.swift
 │   │   │   ├── DictationSettingsView+Model.swift
 │   │   │   ├── DictationSettingsView.swift
+│   │   │   ├── KeyboardLanguageSwitchingCard.swift
 │   │   │   ├── KeyboardLanguageSwitchVideo.swift
 │   │   │   ├── KeyboardLanguagesCard.swift
 │   │   │   ├── KeyboardLanguagesScreen.swift
@@ -724,6 +727,7 @@ iOS/
 │   │   │   ├── KeyboardDocumentIdentifier.swift
 │   │   │   ├── KeyboardHeldKeyController.swift
 │   │   │   ├── KeyboardKeyActivation.swift
+│   │   │   ├── KeyboardLanguageKeyMenu.swift
 │   │   │   ├── KeyboardLetterCaseController.swift
 │   │   │   ├── KeyboardRestoreSwipeSession.swift
 │   │   │   ├── KeyboardRestoreSwipeTracker.swift
@@ -813,6 +817,7 @@ iOS/
 │       │   ├── KeyboardKeyFlipTransition.swift
 │       │   ├── KeyboardKeyGridPage.swift
 │       │   ├── KeyboardKeyGridView+DeleteSwipe.swift
+│       │   ├── KeyboardKeyGridView+LanguageKey.swift
 │       │   ├── KeyboardKeyGridView+RestoreSwipe.swift
 │       │   ├── KeyboardKeyGridView+Split.swift
 │       │   ├── KeyboardKeyGridView+SplitFlip.swift
@@ -889,6 +894,7 @@ iOS/
 │   │   ├── Integration/
 │   │   │   └── SpeakAUFrameCodingTests.swift
 │   │   ├── KeyboardLanguages/
+│   │   │   ├── KeyboardLanguageSwitchingTests.swift
 │   │   │   ├── KeyboardLetterLayoutNameTests.swift
 │   │   │   └── KeyboardTypingLanguageSelectionTests.swift
 │   │   ├── KeyboardToolbar/
@@ -946,12 +952,14 @@ iOS/
 │   │   │   ├── KeyboardFieldKeysTests.swift
 │   │   │   ├── KeyboardInteractionHapticsTests.swift
 │   │   │   ├── KeyboardKeyFlipWaveTests.swift
+│   │   │   ├── KeyboardLanguageKeyTests.swift
 │   │   │   ├── KeyboardLetterCaseControllerTests.swift
 │   │   │   ├── KeyboardLetterRowsTests.swift
 │   │   │   ├── KeyboardMicrophoneSelectionTests.swift
 │   │   │   ├── KeyboardPredictionCoordinatorTests.swift
 │   │   │   ├── KeyboardRescuedDictationStoreTests.swift
 │   │   │   ├── KeyboardRestoreSwipeTests.swift
+│   │   │   ├── KeyboardSpaceCursorSlideTests.swift
 │   │   │   ├── KeyboardSpaceLanguageSlideTests.swift
 │   │   │   ├── KeyboardSplitGeometryTests.swift
 │   │   │   ├── KeyboardSplitGestureDetectorTests.swift
@@ -1663,6 +1671,7 @@ Packages/
   - Owns the keyboard theme choice, written to its shared App Group key and resolved through `KeyboardThemeID` so a missing or unknown saved value falls back to the KeyVox theme.
   - Owns the keyboard toolbar's layout (`keyboardToolbarLayout`), written to its shared App Group key as `KeyboardToolbarLayoutStorage` saves it and synced through iCloud.
   - Owns the saved keyboard typing languages, in space-bar order, and the letter layout chosen for each, written to their shared App Group keys as saved; `KeyboardTypingLanguageSelection` resolves what the keyboard uses from them.
+  - Owns the Language Key switch (`keyboardLanguageKeyEnabled`, on by default) and what a slide along the space bar does (`keyboardSpaceBarSlide`, `KeyboardSpaceBarSlide`, Move Cursor by default, an unknown saved value falling back to it), each written to its shared App Group key for the keyboard to read.
   - Owns the dictation timeout, defined by `SessionDisableTiming` with a single shared default of 15 minutes that also supplies `SessionPolicy`'s idle timeout.
 - `KeyVox iOS/App/iCloud/SpeakReaderLookStore.swift`
   - Owns the Speak reader's look: text size, theme, font, and line spacing, and whether its dock shows. Each is published, saved to its `KeyVox.App.SpeakReader…` App Group key as it changes, and restored at launch, with a missing or unknown saved value falling back to the default. Only the containing app compiles it, which is why it is not part of `AppSettingsStore`.
@@ -1683,9 +1692,13 @@ Packages/
 - `KeyVox iOS/App/Integration/KeyboardTypingMemoryLocation.swift`
   - Single source of truth for where each typing language's memory lives in the App Group: English, the language the keyboard typed in before it had languages, keeps the original `Keyboard/typing-memory.json`, and every other language has `Keyboard/typing-memory-<language>.json` beside it. Compiled into the containing app, keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift`
-  - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language iOS shows the bundle in, matched from the user's preferred languages, else the language it was written in (`systemFallbackLanguage`), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`); a swipe across the space bar switches languages only with more than one selected (`switchesLanguages`), which the keyboard and the Languages settings' switch note both follow. Compiled into the containing app, the keyboard extension, and tests.
+  - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language iOS shows the bundle in, matched from the user's preferred languages, else the language it was written in (`systemFallbackLanguage`), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`); the keyboard switches languages only with more than one selected (`switchesLanguages`), which the language key, the space bar's swipe, and the Languages settings' switch note all follow. Compiled into the containing app, the keyboard extension, and tests.
+- `KeyVox iOS/App/KeyboardLanguages/KeyboardSpaceBarSlide.swift`
+  - What a slide sideways along the keyboard's space bar does: moves the cursor, the default, or switches the typing language. Compiled into the containing app, the keyboard extension, tests, and the Transcription AU, which builds the app's settings store.
+- `KeyVox iOS/App/KeyboardLanguages/KeyboardLanguageSwitching.swift`
+  - How the keyboard switches languages from the user's settings, so there is always a way with more than one language: the language key shows while it is on with more than one language; the space bar's swipe switches languages when the user chose it or whenever the key is off with more than one language (`isSlideChoiceOverridden`), and otherwise a slide moves the cursor if the user chose that; with one language nothing switches. The keyboard and the Languages settings both follow it. Compiled into the containing app, the keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/AppSettingsStore+KeyboardTypingLanguages.swift`
-  - The containing app's resolved typing languages and layouts (`keyboardTypingLanguageSelection`): the saved languages and layouts resolved against the bundled catalog, for every settings view that shows them.
+  - The containing app's resolved typing languages and layouts (`keyboardTypingLanguageSelection`): the saved languages and layouts resolved against the bundled catalog, for every settings view that shows them; and how the keyboard switches among a given number of languages with the saved language key and space bar settings (`keyboardLanguageSwitching(languageCount:)`).
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledTypingLanguages.swift`
   - The containing app's copy of the keyboard's typing-language catalog, read from the typing package's resource bundle inside the keyboard extension, since the app does not bundle the typing data.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardTypingLanguageName.swift`
@@ -2244,15 +2257,17 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLayoutsCard.swift`
   - The Layout card of the keyboard's Languages settings, with one Change menu: one language shows its layout and the menu lists the layouts it offers in Apple's order, default first, with no menu when it offers one layout; several languages show a description in place of the layouts, and the menu lists every language in space-bar order with its layout under its name, each opening its layouts unless it offers only one. Layouts show by the name the system's settings show for them (`KeyboardLetterLayoutName`).
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsView.swift`
-  - The keyboard's Languages settings screen, opened from the Languages row of Keyboard settings: `KeyboardLanguagesSettingsContent` on a scrolling page with the inline Languages title.
+  - The keyboard's Languages settings screen, opened from the Languages row of Keyboard settings: `KeyboardLanguagesSettingsContent` on a scrolling page with the inline Languages title, with the card that sets how the keyboard switches languages.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsContent.swift`
-  - The keyboard's language settings, shared by the Languages settings screen and the onboarding keyboard language step: the Languages card, then the Layout card; while more than one language is selected, the language switch video sits above them and the centered yellow warning line saying how to switch (`InlineWarningRow`) below them, following the languages checked in the open language list so they are in place before it closes. Owns the full-screen keyboard language list presentation.
+  - The keyboard's language settings, shared by the Languages settings screen and the onboarding keyboard language step: the Languages card, then the Layout card, then, on the settings screen only, `KeyboardLanguageSwitchingCard`; while more than one language is selected, the centered yellow warning line saying how to switch as the settings say (`InlineWarningRow`, `KeyboardLanguagesSettingsCopy.switchHint(for:)`) sits below them, and the language switch video above them while a swipe across the space bar switches languages, both following the languages checked in the open language list so they are in place before it closes. Owns the full-screen keyboard language list presentation.
+- `KeyVox iOS/Views/SettingsTabView/KeyboardLanguageSwitchingCard.swift`
+  - The card that sets how the keyboard switches languages: the Language Key switch, then Slide on Space Bar, a segmented choice of Move Cursor or Switch Language with what the choice does under it; while the key is off with more than one language, the choice shows Switch Language greyed out with a line saying why (`KeyboardLanguageSwitching`).
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguageSwitchVideo.swift`
-  - The looping `LanguageSwitchHint.mov` above the cards of the keyboard's Languages settings while more than one language is selected, with no card of its own: a swipe across the space bar flipping the keys to the next language, sized so the keyboard's panel takes the cards' width and its clear margin reaches past them, except that in a scroll view wider than it is tall (such as the unfolded iPhone Duo) the panel is kept no taller than 40% of the scroll view's height and centered, with a VoiceOver description and no caption.
+  - The looping `LanguageSwitchHint.mov` above the cards of the keyboard's Languages settings while more than one language is selected and a swipe across the space bar switches them, with no card of its own: a swipe across the space bar flipping the keys to the next language, sized so the keyboard's panel takes the cards' width and its clear margin reaches past them, except that in a scroll view wider than it is tall (such as the unfolded iPhone Duo) the panel is kept no taller than 40% of the scroll view's height and centered, with a VoiceOver description and no caption.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsCopy.swift`
   - Copy owner for the keyboard's Languages settings screen and the Keyboard settings row that opens it.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesScreen.swift`
-  - The shared language list with multiple selection over the bundled typing languages, alphabetical by name; Done saves the checked languages in their order.
+  - The shared language list with multiple selection over the bundled typing languages, alphabetical by name, under advice saying how the keyboard switches languages, as the settings say once there are several, and how to reorder them; Done saves the checked languages in their order.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsCopy.swift`
   - Copy owner for the Keyboard settings screen and the Settings row that opens it.
 - `KeyVox iOS/Views/SettingsTabView/SettingsValueRow.swift`
@@ -2334,7 +2349,7 @@ Packages/
 - `KeyVox Keyboard/App/KeyboardViewController+Microphone.swift`
   - The toolbar microphone's gestures: routes the logo bar's touches to `KeyboardMicRecording`, plays its haptics, builds and binds `KeyboardHandsFreeView`, tells the toolbar to show the hold strip, attaches the indicator's update link to the panel or the logo bar, reads the words so far from `KeyboardStandaloneDictation` or the App Group at most four times a second, and inserts a transcript at the cursor or copies it.
 - `KeyVox Keyboard/App/KeyboardViewController+TypingLanguage.swift`
-  - Adopts the user's typing languages each time the keyboard appears and its host becomes active, letting a swipe across the space bar switch them while there are more than one and writing the code of the language it types in on the space bar while there are more than one, or none with one; `switchTypingLanguage(by:)` switches on a swipe with a light haptic, the keys turning over in a wave that goes the way the finger swiped, and writes the new language's code on the space bar; and `applyTypingLanguage()`, the one place a change of language reaches the keyboard: it drops a swipe being decoded, hands the prediction coordinator the new language with that language's typing memory and learned words, shows the letter page in its layout with the key flip, has an open emoji search search in the new language, and, once the field may be read, starts its typing over.
+  - Adopts the user's typing languages and how they switch among them (`KeyboardTypingLanguage.switching`) each time the keyboard appears and its host becomes active: shows the language key or not, showing the page again only when the key comes or goes without a change of language, lets a swipe across the space bar switch languages or a short slide along it start the cursor trackpad as the settings say, and writes the code of the language it types in on the space bar while there are more than one, or none with one; `switchTypingLanguage(by:)` switches on a swipe, a tap on the language key, or a language picked from its list, with a light haptic, the keys turning over in a wave that goes the way the finger swiped, or forward for the key, and writes the new language's code on the space bar; and `applyTypingLanguage()`, the one place a change of language reaches the keyboard: it drops a swipe being decoded, hands the prediction coordinator the new language with that language's typing memory and learned words, shows the letter page in its layout with the key flip, has an open emoji search search in the new language, and, once the field may be read, starts its typing over.
 - `KeyVox Keyboard/App/KeyboardViewController+Emoji.swift`
   - Emoji page binding, opening and closing, typing an emoji with the character-key haptic, recording Frequently Used and skin-tone choices, the page's delete repeat, and the suggestion-bar emoji for a word, offered once the saved Frequently Used ranking holds a typed emoji.
 - `KeyVox Keyboard/App/KeyboardViewController+EmojiSearch.swift`
@@ -2436,6 +2451,7 @@ Packages/
 - `KeyVox Keyboard/Core/Settings/KeyboardAppSettingsStore.swift`
   - Keyboard-local App Group settings bridge for controls that mirror containing-app settings.
   - Reads the toolbar layout the containing app saved (`toolbarLayout`) through `KeyboardToolbarLayoutStorage`.
+  - Reads the Language Key switch (`isLanguageKeyEnabled`, on when unset) and what a slide along the space bar does (`spaceBarSlide`, Move Cursor when unset or unknown), read with the typing languages each time the keyboard shows.
   - Reads and writes the shared selected Vibe, paragraph, and list-formatting defaults, derives Vibe display text from `StyleRewriteStyle`, evaluates trial access using the shared Vibes trial duration policy, forces the resolved Vibe to `None` when access or Vibes AI install readiness is missing, and posts shared Darwin notifications so the containing app can refresh visible settings.
   - Reads and writes the device-local `KeyVox.AutoCapitalizationEnabled` and `KeyVox.AutoCorrectionEnabled` defaults for their optional toolbar toggle buttons and posts their shared Darwin notifications so the containing app refreshes its Keyboard settings UI.
   - Reads Compact Keys availability and persists the active full/compact mode independently; availability defaults on while active mode defaults full.
@@ -2459,7 +2475,7 @@ Packages/
 - `KeyVox Keyboard/Core/Input/KeyboardSymbolPageReturnTracker.swift`
   - Returns to the letter page right after a character that belongs inside words (as the typing language's `TypingTextRules.isWordCharacter` defines it) is typed on a symbol page, or on the space that follows any other symbol-page character.
 - `KeyVox Keyboard/Core/Input/KeyboardHeldKeyController.swift`
-  - Times a finger on a key that offers held-key characters, opens the popup through the typing language's `HeldKeyCharacters`, read again when the language changes, follows the finger across its cells, and reports whether the touch chose a character, closed the popup, or never opened it; in the web endings popup the selection follows the finger's movement from where it was when the popup opened.
+  - Times a finger on a key that offers held-key characters, opens the popup through the typing language's `HeldKeyCharacters`, read again when the language changes, follows the finger across its cells, and reports whether the touch chose a character, closed the popup, or never opened it, and which cell it is on (`selectedCell`), so a list with repeated labels can tell its cells apart; in the web endings popup and the language key's list the selection follows the finger's movement from where it was when the popup opened.
 - `KeyVox Keyboard/Core/Input/KeyboardDeleteRepeatSchedule.swift`
   - Single source of truth for the held delete key's repeat timing and its switch from single characters to whole words; `KeyboardDeleteRepeatController` in `KeyboardSpecialKeyInteractionSupport.swift` runs it.
 - `KeyVox Keyboard/Core/Input/KeyboardDeleteSwipeTracker.swift`
@@ -2486,6 +2502,10 @@ Packages/
   - Velocity-sensitive cursor-trackpad delta handling used by the space-bar trackpad interaction.
 - `KeyVox Keyboard/Core/Input/KeyboardSpaceLanguageSlide.swift`
   - Decides whether a finger lifting off the space bar swiped across it to switch the typing language: sideways at least half the space bar's own width, more sideways than up or down, and never once the cursor trackpad took it; right is the next language, left the previous.
+- `KeyVox Keyboard/Core/Input/KeyboardSpecialKeyInteractionSupport.swift`
+  - The space bar's cursor trackpad (`KeyboardSpaceTrackpadSession`, `KeyboardSpaceTrackpadController`): started by a finger held still for 0.35 seconds or, where a slide moves the cursor, at once by a slide 10 points sideways and more sideways than up or down (`cursorSlideDistance`, `isCursorSlide`), even once it crosses onto the next key, the cursor then following the whole way from where the finger landed; any other move past 8 points first types a space; and the held delete key's repeat (`KeyboardDeleteRepeatController`).
+- `KeyVox Keyboard/Core/Input/KeyboardLanguageKeyMenu.swift`
+  - The languages the language key lists while held: the short codes the space bar shows, in switching order, with the language in use over the key as a centered `HeldKeyCharacters.Offer`, and how many places from it each one is.
 - `KeyVox Keyboard/Core/Input/KeyboardSplitGesture.swift`
   - Two fingers splitting (spreading) or joining (pinching) the keyboard, with where each half's finger began and how far it was dragged, so the keys can follow it.
 - `KeyVox Keyboard/Core/Input/KeyboardSplitGestureDetector.swift`
@@ -2508,7 +2528,7 @@ Packages/
   - For the keyboard splitting or joining: its slower pace, a wave that spreads from where a finger began along the way it was dragged and turns the keys the way it moved, leaning no more than 35° (`Sweep`), and, with Reduce Motion, the fade out, empty keyboard, and fade in measured from the system's split keyboard (`splitFadeThrough`).
 - `KeyVox Keyboard/Core/KeyboardLayoutGeometry.swift`
   - Row-geometry helper for keyboard-specific sizing rules that should not live in `KeyboardRootView` or `KeyboardKeyGridView`.
-  - Owns the letter page's letter rows that are not equal keys across (`LetterRowLayout`: each key, inset, and extra gap as many letter keys wide as `KeyboardLetterRows` says, a letter key being the grid's width split among the layout's width in letter keys), the symbol pages' third row, and the bottom row's live widths, including the landscape side-key span, the paired page and emoji keys, in the emoji search's row too, the globe row, and each field bottom row's split of the space bar's and return key's places, all driven from the measured key grid, plus the number pad's bottom row in its three columns across the pad's width from `KeyboardNumberPadGeometry`, with key widths one priority below required so a resize never forces Auto Layout to break key constraints.
+  - Owns the letter page's letter rows that are not equal keys across (`LetterRowLayout`: each key, inset, and extra gap as many letter keys wide as `KeyboardLetterRows` says, a letter key being the grid's width split among the layout's width in letter keys), the symbol pages' third row, and the bottom row's live widths, including the landscape side-key span, the paired page and emoji keys, in the emoji search's row too, the globe row, the language key a top-row key wide before the space bar, or in the emoji key's place without one, and each field bottom row's split of the space bar's and return key's places, all driven from the measured key grid, plus the number pad's bottom row in its three columns across the pad's width from `KeyboardNumberPadGeometry`, with key widths one priority below required so a resize never forces Auto Layout to break key constraints.
   - Exposes the letter rows' sizes, the third row's widths, and the bottom row's trailing key count for the split keyboard's row plans; `SplitRowLayout` lives in `Split/KeyboardSplitRowLayout.swift`.
 - `KeyVox Keyboard/Core/KeyboardLetterRows.swift`
   - The letter page's letter rows drawn from the typing language's letter layout, rebuilt when the layout changes (`current`): the layout's keys at Apple's widths in letter keys and its padding left as an inset at a row's edge or a gap between keys, except that in a layout whose shift and delete fill the padding beside them (`shiftAndDeleteFillPadding`) they take it in and reach the row's letters, and whether a row is equal keys across; each row also keeps the layout's own keys and padding for the split keyboard (`splitItems`).
@@ -2517,7 +2537,7 @@ Packages/
 - `KeyVox Keyboard/Core/Split/KeyboardSplitGeometry.swift`
   - The split rule and the system's measured split: the halves keep the outer edges, a row's units narrow so both halves fit beside the empty middle, each key goes to the half its center lies in, and a key centered on the middle shows in both; also the number and symbol pages' third row in units, the toolbar's middle gap, and the split number pad's width, all scaled to the key grid.
 - `KeyVox Keyboard/Core/Split/KeyboardSplitBottomRowGeometry.swift`
-  - The split bottom row for every kind of field, from the system's measured row: the page key, globe, and emoji key before a space bar in the left half, and a second space bar, the field's keys, and return in the right; the place of a key the row lacks, the system's dictation key among them, goes to the space bar of its half, or to the dot in a web address field.
+  - The split bottom row for every kind of field, from the system's measured row: the page key, globe, and emoji key before a space bar in the left half, and a second space bar, the field's keys, and return in the right; the place of a key the row lacks, the system's dictation key among them, goes to the space bar of its half, or to the dot in a web address field, and the language key, which the system's row lacks, takes a small key's place from the left half's space bar, or from the dot there.
 - `KeyVox Keyboard/Core/Split/KeyboardSplitRowPlan.swift`
   - One row of a page that may split, as letters, equal keys, the number and symbol pages' third row, or the bottom row, and where its keys lie joined, as on a page that never splits, and split, with which keys show in both halves.
 - `KeyVox Keyboard/Core/Split/KeyboardSplitRowLayout.swift`
@@ -2540,7 +2560,7 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardSuggestionTitlePlacement.swift`
   - Where a suggestion word too long for its slot sits, as on Apple's keyboard: its end against the slot's trailing inset and its beginning past the slot's leading edge, and where its fade out toward that edge starts and ends; a word that fits gets no placement.
 - `KeyVox Keyboard/Core/KeyboardSymbolLayout.swift`
-  - Defines the letter page (its letter rows from `KeyboardLetterRows`), the number and alternate symbol pages, and the number pad page, whether a page shows the toolbar (`showsToolbar`, every page but the number pad) and keeps the toolbar's row (`keepsToolbarRow`, also while the emoji page or search is open), the key kinds, whether a key edits the text, and their titles, symbols, and accessibility labels, the Compact Keys rows, the emoji search's bottom row, the field's bottom row and return key look, and the bottom-row variants without the emoji key or with the globe key.
+  - Defines the letter page (its letter rows from `KeyboardLetterRows`), the number and alternate symbol pages, and the number pad page, whether a page shows the toolbar (`showsToolbar`, every page but the number pad) and keeps the toolbar's row (`keepsToolbarRow`, also while the emoji page or search is open), the key kinds, whether a key edits the text, and their titles, symbols, and accessibility labels, the Compact Keys rows, the emoji search's bottom row, the field's bottom row and return key look, and the bottom-row variants without the emoji key, with the language key just before the space bar, or before the keys a field shows in its place, on every page but the number pad, or with the globe key, beside which the language key shows `character.bubble` instead of a globe.
 - `KeyVox Keyboard/Core/KeyboardToolbarSlotPlan.swift`
   - Which of the ten top-row slots each toolbar button takes for the user's toolbar layout: each one-space accessory button's slot, the two slots Vibes spans, the microphone's style and leading and trailing slots (equal for one-space styles), and the slot Settings and Cancel share; a button off the toolbar has none.
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
@@ -2585,12 +2605,14 @@ Packages/
 - `KeyVox Keyboard/Core/Transport/KeyboardTransportDisplayState.swift`
   - Non-visual keyboard logo transport state, accessibility labels, and playback/dictation presentation inputs kept separate from the proprietary logo-bar rendering file.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView.swift`
-  - Shows the page for the current layout through cached `KeyboardKeyGridPage` instances, the letter pages kept only for the letter layout the keyboard types in, those of the layout before let go once its keys have turned over, and every other page shared by all layouts, shows the letter page in the layout the keyboard types in now, the keys on screen turning over into it through `KeyboardKeyFlipTransition`, and reports its key frames again (`showCurrentLetterLayout(flipDirection:)`), applies the letter case, the current row spacing, the Display Zoom's size scale, and the language code on the space bar (`languageCode`) to the page showing and every page shown after it, reports letter-key frames for predictions, resolves a touch to the containing key or the nearest key within its hit slop, greys out a return key the field has not turned on yet, and exposes the key, held-key, delete, delete swipe, restore swipe, globe, touch-down, swipe, and split gesture callbacks; holds the swipe gate, the letter key pitch it measures in, and the swipe trail above the keys.
+  - Shows the page for the current layout through cached `KeyboardKeyGridPage` instances, the letter pages kept only for the letter layout the keyboard types in, those of the layout before let go once its keys have turned over, and every other page shared by all layouts, shows the letter page in the layout the keyboard types in now, the keys on screen turning over into it through `KeyboardKeyFlipTransition`, and reports its key frames again (`showCurrentLetterLayout(flipDirection:)`), applies the letter case, the current row spacing, the Display Zoom's size scale, and the language code on the space bar (`languageCode`) to the page showing and every page shown after it, reports letter-key frames for predictions, resolves a touch to the containing key or the nearest key within its hit slop, greys out a return key the field has not turned on yet, shows the language key while the settings say (`showsLanguageKey`, read from `KeyboardTypingLanguage.switching` when the grid is made so the first page built has it), and exposes the key, held-key, delete, delete swipe, restore swipe, globe, language pick, touch-down, swipe, and split gesture callbacks; holds the swipe gate, the letter key pitch it measures in, and the swipe trail above the keys.
   - Holds the split state, the split gesture detector, and the characters held back while two fingers may be making it; builds pages to split where the keyboard may, places the split number pad by the left-handed number pad setting, shows the language code on the right space bar while split, skips hidden second copies when resolving a touch, and reports each letter's frame once, beside the frame of every space bar showing, the split's second one included.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+Touches.swift`
-  - Multi-finger key handling: each finger is followed separately, characters type on lift or as soon as another finger lands, delete repeats while held or, slid left first, deletes whole words (`KeyboardKeyGridView+DeleteSwipe`), a finger sliding right from Shift puts back what delete just deleted (`KeyboardKeyGridView+RestoreSwipe`), a held space bar becomes the cursor trackpad, a finger sliding sideways across the space bar switches the typing language in place of typing a space while the keyboard has more than one, in the emoji search too (`spaceLanguageSlideOffset`), holding `#+=` requests Compact Keys, holding a key with held-key characters opens its popup, and the globe's touches go to the system input-mode list; where the keyboard may split, two fingers spreading apart or pinching together split or join it and type nothing.
+  - Multi-finger key handling: each finger is followed separately, characters type on lift or as soon as another finger lands, delete repeats while held or, slid left first, deletes whole words (`KeyboardKeyGridView+DeleteSwipe`), a finger sliding right from Shift puts back what delete just deleted (`KeyboardKeyGridView+RestoreSwipe`), a held space bar becomes the cursor trackpad, and so does a short slide along it where the slide moves the cursor (`allowsSpaceCursorSlide`), or else a finger sliding sideways across the space bar switches the typing language in place of typing a space while the keyboard has more than one, in the emoji search too (`spaceLanguageSlideOffset`), the language key switches the language or, held, lists the languages (`KeyboardKeyGridView+LanguageKey`), holding `#+=` requests Compact Keys, holding a key with held-key characters opens its popup, and the globe's touches go to the system input-mode list; where the keyboard may split, two fingers spreading apart or pinching together split or join it and type nothing.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+DeleteSwipe.swift`
   - The delete key on the key grid: deletes as the finger lands and repeats while held, and, while the keyboard allows it, follows the finger through `KeyboardDeleteSwipeTracker`, cancelling the hold once it swipes and stopping the watch once the hold repeats; ends the swipe, keeping what it deleted, on lift, a cancelled touch, another finger landing, or every key letting go, and plays the press haptic on lift only for a press.
+- `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+LanguageKey.swift`
+  - The language key on the key grid: a tap is a key press the keyboard handles, so a tap meant for a letter above it can still type the letter, switching to the next language; held, it opens the languages' list in the held-key popup (`KeyboardLanguageKeyMenu`), the one in use selected over the key, and lifting on another switches to it; lifting on the one in use, after closing the list, or after another finger closed it switches nothing.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+RestoreSwipe.swift`
   - Shift on the key grid: while the keyboard has something deleted to put back, follows a finger on Shift through `KeyboardRestoreSwipeTracker`, keeping it on Shift while watched; a finger that swiped presses nothing as it lifts, and one that moved clearly up or down first, or that the keyboard could not take, is a press of Shift as always; ends the swipe, keeping what it put back, on lift, a cancelled touch, another finger landing, or every key letting go.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+Split.swift`
@@ -2605,7 +2627,7 @@ Packages/
   - Plays the key flip between two sets of keys on the timing and turn its caller gives from `KeyboardKeyFlipWave`: leaving keys turn over edge-on, arriving keys turn in from edge-on, a key in both sets turns over in place, and with Reduce Motion the sets crossfade; animates only the keys' layers, so the arriving keys take touches from the start, and ends at once when asked.
   - A key laid out elsewhere or at another size than before the flip travels there as it turns and takes its new size while edge-on, or, with Reduce Motion, fades out and in through an empty keyboard; a flip started while one plays carries on from how the keys show.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridPage.swift`
-  - One built-and-kept page of key rows per symbol page, keys mode, emoji-search row, emoji key, globe, field keys, and, for the letter page, letter layout combination, and whether it is shown where the keyboard may split, with its row-geometry helpers, so switching pages never rebuilds a page already shown.
+  - One built-and-kept page of key rows per symbol page, keys mode, emoji-search row, emoji key, language key, globe, field keys, and, for the letter page, letter layout combination, and whether it is shown where the keyboard may split, with its row-geometry helpers, so switching pages never rebuilds a page already shown.
   - A page that may split lays its rows out by `KeyboardSplitRowPlan`, joined or split, holds the hidden second copy of each key shown in both halves, and while split puts the number pad at the grid's right edge, or its left with the left-handed number pad on.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyTouchSession.swift`
   - One finger's key, typed location, current location, timestamp, rollover state, whether its key looks pressed, on delete its delete swipe, on Shift its restore swipe, and, while it may become or is a swipe, its path, its trail, and, once it lifts undecided, where its word would have gone.
@@ -2614,7 +2636,7 @@ Packages/
 - `KeyVox Keyboard/Views/Components/KeyboardLanguageCodeLabel.swift`
   - The short code of the language the keyboard types in, shown faintly in a compressed font for as long as the keyboard has more than one language, as on Apple's keyboard.
 - `KeyVox Keyboard/Views/Components/KeyboardHeldKeyPopupView.swift`
-  - Renders a held key's popup cells from the package's `HeldKeyPopupLayout`, highlighting the cell under the finger.
+  - Renders a held key's popup cells from the package's `HeldKeyPopupLayout`, highlighting the cell under the finger; text wider than its cell, such as a language code with its region, shrinks to fit.
 - `KeyVox Keyboard/Views/Components/KeyboardSuggestionBarView.swift`
   - Leading, primary, and trailing suggestion slots, each a `KeyboardSuggestionWordButton`, the autocorrection in a heavier weight, up to three emoji splitting the trailing slot, each emoji drawn through `KeyboardEmojiGlyphView`, a soft glow in the keys' label color baked into the picture of an emoji that would blend into its key, taps that select an item, and long presses that report it instead; a rescued dictation as one suggestion across the whole bar, truncated at the end, in place of the slots; and blank suggestions, as on the keys, while the space bar is a trackpad.
 - `KeyVox Keyboard/Views/Components/KeyboardSuggestionWordButton.swift`
@@ -2651,7 +2673,7 @@ Packages/
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/TypingMemory.swift`, `TypingMemoryFile.swift`, `CorrectionRejections.swift`, `LearnedWords.swift`, `LearnedCapitals.swift`, and `LearnedVocabulary.swift`
   - What the keyboard learns from typing: turned-down corrections, learned words, and learned capitals, shared by every session while the keyboard runs, saved to a host-chosen JSON file under a reset generation, and forgettable per word.
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/HeldKeyCharacters.swift` and `HeldKeyPopupLayout.swift`
-  - Bundled held-key characters per key with the side each popup opens toward, and the popup cell layout that reaches the keyboard's edge and spills to the other side, or takes a second row, when an offer does not fit; a centered offer, such as the web endings, keeps its listed order and slides along to stay on the keyboard.
+  - Bundled held-key characters per key with the side each popup opens toward, and the popup cell layout that reaches the keyboard's edge and spills to the other side, or takes a second row, when an offer does not fit; a centered offer, such as the web endings, keeps its listed order and slides along to stay on the keyboard; a host can make its own offer, as the keyboard does for its language key's list.
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/SmartQuotes.swift`, `CharacterList.swift`, `TypingTextContext.swift`, and `TypingTextRules.swift`
   - The typing language's opening and closing quote marks, its bundled character lists that end words, shape picked-word spacing, or suppress next-word suggestions, and the word and sentence context read around the cursor by the language's text rules (German's apostrophe "‘" inside words, its ordinal numbers' periods, which end no sentence).
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/WebEndings.swift`
@@ -2670,7 +2692,7 @@ Packages/
 - `KeyVox Keyboard/Core/Prediction/KeyboardSwipePlace.swift`
   - Where a swiped word goes: the field, counted on the main thread and named by its document identifier, which is new each time a field takes focus, and the text around the cursor when its swipe ended, so a word whose cursor or field moved goes nowhere.
 - `KeyVox Keyboard/Core/Prediction/KeyboardTypingLanguage.swift`
-  - The typing language the keyboard types in, shared by its engines, typing session, letter rows, held keys, word-ending characters, and quote keys: one of the user's selected languages (`KeyboardTypingLanguageSelection`, read through `KeyboardAppSettingsStore`) in the layout chosen for it, the one last typed in or the first selected when that one was removed, reread by `adoptSettings(_:)`; holds the bundled `TypingLanguageCatalog` and loads only the active language.
+  - The typing language the keyboard types in, shared by its engines, typing session, letter rows, held keys, word-ending characters, and quote keys: one of the user's selected languages (`KeyboardTypingLanguageSelection`, read through `KeyboardAppSettingsStore`) in the layout chosen for it, the one last typed in or the first selected when that one was removed, with how the user switches among them (`switching`), reread by `adoptSettings(_:)`; holds the bundled `TypingLanguageCatalog` and loads only the active language.
 - `KeyVox Keyboard/Core/Prediction/KeyboardTypingTraits.swift`
   - Resolves what the letter keyboard may do in the focused field from its keyboard type, content type, secure entry, autocorrection, and autocapitalization traits, narrowed by the shared keyboard typing settings; a feature the field turns off stays off. Swiping also stays off in a typing language without a swipe model (`TypingLanguage.offersSwipeTyping`). Carries the field's `KeyboardFieldKeys`.
 - `KeyVox Keyboard/Core/Prediction/KeyboardEverydayKnownNames.swift`

@@ -918,6 +918,41 @@
         }
       }
     },
+    "Drag a selected language to change the order." : {
+      "comment" : "Advice on the keyboard languages screen, after the line telling how to switch languages: the handle on a selected language reorders it, which is the order the keyboard switches through them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziehe eine ausgewählte Sprache, um die Reihenfolge zu ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra un idioma seleccionado para cambiar el orden."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra un idioma seleccionado para cambiar el orden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser une langue sélectionnée pour modifier l’ordre."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser une langue sélectionnée pour modifier l’ordre."
+          }
+        }
+      }
+    },
     "Drag any button to move it." : {
       "comment" : "First line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected.",
       "localizations" : {
@@ -1268,6 +1303,41 @@
         }
       }
     },
+    "Language Key" : {
+      "comment" : "Keyboard Languages settings toggle that shows a key with a globe next to the keyboard's space bar for switching typing languages, when the keyboard has several.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sprachtaste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tecla de idioma"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tecla de idioma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touche de langue"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touche de langue"
+          }
+        }
+      }
+    },
     "Large Circle" : {
       "comment" : "VoiceOver name of the two-space round microphone button style in the Button Style card on the Toolbar screen.",
       "localizations" : {
@@ -1474,6 +1544,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Déplacer"
+          }
+        }
+      }
+    },
+    "Move Cursor" : {
+      "comment" : "Choice of the Slide on Space Bar keyboard setting: sliding a finger along the space bar moves the text cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cursor bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover el cursor"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover el cursor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer le curseur"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer le curseur"
           }
         }
       }
@@ -2528,6 +2633,111 @@
         }
       }
     },
+    "Slide across the space bar to switch to the next language." : {
+      "comment" : "Description under the Slide on Space Bar keyboard setting while sliding switches the typing language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische über die Leertaste, um zur nächsten Sprache zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar al siguiente idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar al siguiente idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour passer à la langue suivante."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour passer à la langue suivante."
+          }
+        }
+      }
+    },
+    "Slide along the space bar to move the cursor." : {
+      "comment" : "Description under the Slide on Space Bar keyboard setting while sliding moves the text cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische entlang der Leertaste, um den Cursor zu bewegen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para mover el cursor."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para mover el cursor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt le long de la barre d’espace pour déplacer le curseur."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt le long de la barre d’espace pour déplacer le curseur."
+          }
+        }
+      }
+    },
+    "Slide on Space Bar" : {
+      "comment" : "Title of the keyboard Languages setting that chooses what sliding a finger sideways along the keyboard's space bar does: move the cursor or switch the typing language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wischen auf der Leertaste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deslizar en la barra espaciadora"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deslizar en la barra espaciadora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glisser sur la barre d’espace"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glisser sur la barre d’espace"
+          }
+        }
+      }
+    },
     "Small Circle" : {
       "comment" : "VoiceOver name of the one-space round microphone button style in the Button Style card on the Toolbar screen.",
       "localizations" : {
@@ -2773,6 +2983,41 @@
         }
       }
     },
+    "Switch Language" : {
+      "comment" : "Choice of the Slide on Space Bar keyboard setting: sliding a finger across the space bar switches to the next typing language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sprache wechseln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambiar idioma"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambiar idioma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Changer de langue"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Changer de langue"
+          }
+        }
+      }
+    },
     "Tap a button to see what it does or remove it. Tap + to add one." : {
       "comment" : "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.",
       "localizations" : {
@@ -2874,6 +3119,111 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Touchez les flèches ou faites glisser ci-dessus"
+          }
+        }
+      }
+    },
+    "Tap the globe beside the space bar to switch languages." : {
+      "comment" : "Yellow warning line under the cards of the keyboard Languages settings screen, shown when the keyboard has several typing languages and its language key is on, telling how to change the language the keyboard types in: the globe is the language key next to the keyboard's space bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf den Globus neben der Leertaste, um die Sprache zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca el globo junto a la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca el globo junto a la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez le globe à côté de la barre d’espace pour changer de langue."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez le globe à côté de la barre d’espace pour changer de langue."
+          }
+        }
+      }
+    },
+    "Tap the globe beside the space bar to switch to the next language, or hold it to choose one." : {
+      "comment" : "Description under the Language Key toggle in the keyboard Languages settings: tapping the globe key next to the space bar switches to the next typing language, and holding it shows the languages to pick from.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf den Globus neben der Leertaste, um zur nächsten Sprache zu wechseln, oder halte ihn gedrückt, um eine auszuwählen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca el globo junto a la barra espaciadora para cambiar al siguiente idioma, o mantenlo pulsado para elegir uno."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca el globo junto a la barra espaciadora para cambiar al siguiente idioma, o mantenlo presionado para elegir uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez le globe à côté de la barre d’espace pour passer à la langue suivante, ou maintenez-le pour en choisir une."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez le globe à côté de la barre d’espace pour passer à la langue suivante, ou maintenez-le enfoncé pour en choisir une."
+          }
+        }
+      }
+    },
+    "Tap the globe or slide across the space bar to switch languages." : {
+      "comment" : "Yellow warning line under the cards of the keyboard Languages settings screen, shown when the keyboard has several typing languages, its language key is on, and sliding across the space bar also switches languages: the globe is the language key next to the keyboard's space bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf den Globus oder wische über die Leertaste, um die Sprache zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca el globo o desliza el dedo por la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca el globo o desliza el dedo por la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez le globe ou faites glisser votre doigt sur la barre d’espace pour changer de langue."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez le globe ou faites glisser votre doigt sur la barre d’espace pour changer de langue."
           }
         }
       }
@@ -3259,6 +3609,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pendant la saisie, les suggestions de mots recouvrent ces boutons. Le micro reste toujours visible."
+          }
+        }
+      }
+    },
+    "With Language Key off, sliding across the space bar switches languages." : {
+      "comment" : "Description under the Slide on Space Bar keyboard setting, whose choice is greyed out while the Language Key setting is off and the keyboard has several languages: sliding then always switches languages, so there is a way to switch. Language Key is the name of the setting above it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wenn die Sprachtaste aus ist, wechselt Wischen über die Leertaste die Sprache."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con la tecla de idioma desactivada, deslizar el dedo por la barra espaciadora cambia de idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con la tecla de idioma desactivada, deslizar el dedo por la barra espaciadora cambia de idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque l’option Touche de langue est désactivée, glisser sur la barre d’espace change de langue."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque l’option Touche de langue est désactivée, glisser sur la barre d’espace change de langue."
           }
         }
       }
@@ -15903,41 +16288,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue."
-          }
-        }
-      }
-    },
-    "Slide across the space bar to switch languages. Drag a selected language to change the order." : {
-      "comment" : "Advice on the keyboard languages screen: sliding a finger sideways on the space bar switches to the next language, and the handle on a selected language reorders it.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Wische über die Leertaste, um die Sprache zu wechseln. Ziehe eine ausgewählte Sprache, um die Reihenfolge zu ändern."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma. Arrastra un idioma seleccionado para cambiar el orden."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma. Arrastra un idioma seleccionado para cambiar el orden."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue. Faites glisser une langue sélectionnée pour modifier l’ordre."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue. Faites glisser une langue sélectionnée pour modifier l’ordre."
           }
         }
       }

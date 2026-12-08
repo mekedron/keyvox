@@ -156,6 +156,9 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onSpaceLanguageSlide = { [weak self] offset in
             self?.switchTypingLanguage(by: offset)
         }
+        rootContainerView.keyGridView.onTypingLanguagePicked = { [weak self] offset in
+            self?.switchTypingLanguage(by: offset)
+        }
         rootContainerView.keyGridView.setPopupContainerView(popupOverlayView)
 
         indicatorDriver.sampleProvider = { [weak self] in
@@ -241,6 +244,7 @@ extension KeyboardViewController {
             rootContainerView.keyGridView.onSplitGesture = nil
             rootContainerView.keyGridView.onSpaceTrackpadEvent = nil
             rootContainerView.keyGridView.onSpaceLanguageSlide = nil
+            rootContainerView.keyGridView.onTypingLanguagePicked = nil
             rootContainerView.keyGridView.setPopupContainerView(nil)
             rootContainerView.keyGridView.resetInteractionState()
         }

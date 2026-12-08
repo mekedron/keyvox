@@ -42,6 +42,11 @@ nonisolated enum UserDefaultsKeys {
     static let keyboardTypingLanguages = "KeyVox.KeyboardTypingLanguages"
     /// The letter layout the user chose for each typing language, by language identifier.
     static let keyboardLetterLayouts = "KeyVox.KeyboardLetterLayouts"
+    /// Whether the keyboard shows its language key beside the space bar while it has more than one
+    /// typing language.
+    static let keyboardLanguageKeyEnabled = "KeyVox.KeyboardLanguageKeyEnabled"
+    /// What sliding sideways along the keyboard's space bar does (`KeyboardSpaceBarSlide`).
+    static let keyboardSpaceBarSlide = "KeyVox.KeyboardSpaceBarSlide"
     /// The typing language the keyboard last typed in, by identifier, written by the keyboard.
     static let keyboardActiveTypingLanguage = "KeyVox.KeyboardActiveTypingLanguage"
     /// How many times the user reset what the keyboard learned from their typing.

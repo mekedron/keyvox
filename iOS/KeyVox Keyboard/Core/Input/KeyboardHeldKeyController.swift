@@ -42,7 +42,8 @@ final class KeyboardHeldKeyController {
     /// How far across the finger is read from where it is, so that it starts on the first cell
     /// when the selection follows its movement.
     private var selectionOffset: CGFloat = 0
-    private var selectedCell: HeldKeyPopupLayout.Cell?
+    /// The cell the finger is on while the popup is open.
+    private(set) var selectedCell: HeldKeyPopupLayout.Cell?
     private var isClosed = false
 
     init(holdDuration: TimeInterval = KeyboardStyle.heldKeyPopupHoldDuration) {

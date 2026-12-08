@@ -52,6 +52,9 @@ final class KeyboardHeldKeyPopupView: UIView {
             let label = UILabel()
             label.textColor = KeyboardStyle.popupLabelColor
             label.textAlignment = .center
+            // A language's code with its region, such as `FR CA`, shrinks to fit its cell.
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.6
             labels.append(label)
             addSubview(label)
         }

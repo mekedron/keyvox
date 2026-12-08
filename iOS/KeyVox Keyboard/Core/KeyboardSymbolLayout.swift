@@ -38,6 +38,9 @@ enum KeyboardKeyKind: Equatable {
     /// Moves on to the next keyboard, or lists them while held, on an iPhone that shows no globe
     /// under the keyboard.
     case nextKeyboard
+    /// Switches to the next typing language, or lists them to pick from while held, beside the
+    /// space bar while the keyboard has more than one (`KeyboardLanguageSwitching`).
+    case typingLanguage
 }
 
 extension KeyboardKeyKind {
@@ -47,7 +50,7 @@ extension KeyboardKeyKind {
         case .character, .delete, .space, .returnKey:
             return true
         case .abc, .alternateSymbols, .numberSymbols, .emoji, .emojiSearchDone, .restoreFullKeyboard, .shift,
-             .nextKeyboard:
+             .nextKeyboard, .typingLanguage:
             return false
         }
     }
@@ -77,6 +80,9 @@ struct KeyboardKeyModel: Equatable {
     /// without letters, which still sits as high as those with them.
     var subtitle: String?
     var heldOffer: HeldOffer = .ownCharacter
+    /// Whether the language key shares its row with the globe that moves on to the next keyboard,
+    /// so it shows another sign than the globe.
+    var sharesRowWithNextKeyboardKey = false
 
     var title: String {
         switch kind {
@@ -94,7 +100,7 @@ struct KeyboardKeyModel: Equatable {
             return "#+="
         case .numberSymbols:
             return "123"
-        case .emoji, .emojiSearchDone, .restoreFullKeyboard, .shift, .nextKeyboard:
+        case .emoji, .emojiSearchDone, .restoreFullKeyboard, .shift, .nextKeyboard, .typingLanguage:
             return ""
         }
     }
@@ -120,6 +126,8 @@ struct KeyboardKeyModel: Equatable {
             return "checkmark"
         case .nextKeyboard:
             return "globe"
+        case .typingLanguage:
+            return sharesRowWithNextKeyboardKey ? "character.bubble" : "globe"
         case .returnKey:
             return returnKeyStyle.systemImageName
         default:
@@ -155,6 +163,8 @@ struct KeyboardKeyModel: Equatable {
         case .nextKeyboard:
             // Named as the system keyboard names its key.
             return String(localized: "Next keyboard", comment: "VoiceOver label for the key that switches to the next keyboard. Use the name the system keyboard uses in this language.")
+        case .typingLanguage:
+            return String(localized: "Next language", comment: "VoiceOver label for the key beside the space bar that switches the KeyVox keyboard to the next of the user's typing languages, such as from English to Russian. Holding it lists the languages to pick from.")
         }
     }
 
@@ -163,7 +173,7 @@ struct KeyboardKeyModel: Equatable {
         case .character:
             return isNumberPadKey == false
         case .delete, .space, .returnKey, .abc, .alternateSymbols, .numberSymbols, .emoji, .emojiSearchDone,
-             .restoreFullKeyboard, .shift, .nextKeyboard:
+             .restoreFullKeyboard, .shift, .nextKeyboard, .typingLanguage:
             return false
         }
     }
@@ -173,7 +183,7 @@ struct KeyboardKeyModel: Equatable {
         case .character:
             return false
         case .delete, .space, .returnKey, .abc, .alternateSymbols, .numberSymbols, .emoji, .emojiSearchDone,
-             .restoreFullKeyboard, .shift, .nextKeyboard:
+             .restoreFullKeyboard, .shift, .nextKeyboard, .typingLanguage:
             return true
         }
     }
@@ -263,14 +273,16 @@ enum KeyboardSymbolLayout {
     /// and done, measured on the iOS 26.5 simulator (Tools/AppleKeyboardBaseline,
     /// `EmojiLanguageProbeTests`). Otherwise the bottom row has the keys
     /// the focused field asks for (`KeyboardFieldKeys`) and its return key looks as the field asks.
-    /// Without `showsEmojiKey`, the bottom row has no emoji key; with `showsNextKeyboardKey`, it has
-    /// the globe after its page key. The number pad lays out its own rows
-    /// (`KeyboardNumberPadLayout`).
+    /// Without `showsEmojiKey`, the bottom row has no emoji key; with `showsLanguageKey`, it has the
+    /// language key just before the space bar, or before the keys a field shows in its place; with
+    /// `showsNextKeyboardKey`, it has the globe after its page key. The number pad lays out its own
+    /// rows (`KeyboardNumberPadLayout`), with no language key, as it has no space bar.
     static func rows(
         for page: KeyboardSymbolPage,
         keysMode: KeyboardKeysMode = .full,
         isEmojiSearch: Bool = false,
         showsEmojiKey: Bool = true,
+        showsLanguageKey: Bool = false,
         showsNextKeyboardKey: Bool = false,
         fieldKeys: KeyboardFieldKeys = .standard
     ) -> [[KeyboardKeyModel]] {
@@ -281,11 +293,9 @@ enum KeyboardSymbolLayout {
             )
         }
         var rows = baseRows(for: page, keysMode: keysMode, isEmojiSearch: isEmojiSearch)
+        let fieldBottomRow = fieldKeys.bottomRow(on: page, keysMode: keysMode, isEmojiSearch: isEmojiSearch)
         if let bottomRow = rows.indices.last {
-            rows[bottomRow] = KeyboardFieldBottomRowKeys.row(
-                rows[bottomRow],
-                showing: fieldKeys.bottomRow(on: page, keysMode: keysMode, isEmojiSearch: isEmojiSearch)
-            )
+            rows[bottomRow] = KeyboardFieldBottomRowKeys.row(rows[bottomRow], showing: fieldBottomRow)
         }
         rows = rows.map { row in
             row.map { key in
@@ -297,6 +307,12 @@ enum KeyboardSymbolLayout {
         }
         if showsEmojiKey == false, let bottomRow = rows.indices.last {
             rows[bottomRow] = removingEmojiKey(from: rows[bottomRow])
+        }
+        if showsLanguageKey, let bottomRow = rows.indices.last {
+            rows[bottomRow] = addingLanguageKey(
+                to: rows[bottomRow],
+                before: KeyboardLayoutGeometry.BottomRowLayout.trailingKeyCount(of: fieldBottomRow)
+            )
         }
         guard showsNextKeyboardKey, let bottomRow = rows.last else { return rows }
         return rows.dropLast() + [addingNextKeyboardKey(to: bottomRow)]
@@ -405,15 +421,39 @@ enum KeyboardSymbolLayout {
         return keys.map { $0.kind == .space ? key(.space, width: rowWidth - otherKeysWidth) : $0 }
     }
 
+    /// `row`, a bottom row, with the language key a letter key wide before its last
+    /// `trailingKeyCount` keys, the space bar and the keys after it or the keys a field shows in
+    /// their place, the space bar giving up the language key's room.
+    private static func addingLanguageKey(to row: [KeyboardKeyModel], before trailingKeyCount: Int) -> [KeyboardKeyModel] {
+        guard row.count >= trailingKeyCount else { return row }
+        var keys = row.map { $0.kind == .space ? key(.space, width: $0.widthUnits - languageKeyWidth) : $0 }
+        keys.insert(key(.typingLanguage, width: languageKeyWidth), at: row.count - trailingKeyCount)
+        return keys
+    }
+
+    /// The language key's width: one letter key.
+    private static let languageKeyWidth: CGFloat = 1
+
     /// `row`, a bottom row, as the system keyboard shows it on an iPhone with a Home button: the
     /// globe after the page key and the emoji key in the dictation key's place, the space bar taking
-    /// what the other keys leave.
+    /// what the other keys leave; a language key there shows another sign than the globe.
     private static func addingNextKeyboardKey(to row: [KeyboardKeyModel]) -> [KeyboardKeyModel] {
         guard let pageKey = row.first else { return row }
         let keys = [
             key(pageKey.kind, width: HomeButtonRowMeasured.pageKeyWidth),
             key(.nextKeyboard, width: HomeButtonRowMeasured.nextKeyboardWidth),
-        ] + row.dropFirst().map { $0.kind == .emoji ? key(.emoji, width: HomeButtonRowMeasured.emojiWidth) : $0 }
+        ] + row.dropFirst().map { key -> KeyboardKeyModel in
+            switch key.kind {
+            case .emoji:
+                return Self.key(.emoji, width: HomeButtonRowMeasured.emojiWidth)
+            case .typingLanguage:
+                var languageKey = key
+                languageKey.sharesRowWithNextKeyboardKey = true
+                return languageKey
+            default:
+                return key
+            }
+        }
         let rowWidth = row.reduce(0) { $0 + $1.widthUnits }
         let otherKeysWidth = keys.filter { $0.kind != .space }.reduce(0) { $0 + $1.widthUnits }
         return keys.map { $0.kind == .space ? key(.space, width: rowWidth - otherKeysWidth) : $0 }

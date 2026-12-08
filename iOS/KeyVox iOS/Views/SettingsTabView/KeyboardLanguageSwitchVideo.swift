@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The looping video above the cards of the keyboard's Languages settings while the keyboard has
-/// several typing languages: a yellow dot slides across the space bar and the keys flip to the next
-/// language. The keyboard's panel takes the cards' width, its clear margin reaching past them; in a
+/// several typing languages and a swipe across the space bar switches them: a yellow dot slides
+/// across the space bar and the keys flip to the next language. The keyboard's panel takes the cards' width, its clear margin reaching past them; in a
 /// scroll view wider than it is tall, the panel is kept no taller than a share of the scroll view's
 /// height and centered, so it does not fill the screen. VoiceOver reads its description.
 struct KeyboardLanguageSwitchVideo: View {

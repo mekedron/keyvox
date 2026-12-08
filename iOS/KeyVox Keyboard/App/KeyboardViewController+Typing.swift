@@ -336,7 +336,7 @@ extension KeyboardViewController {
             return .wordBoundary
         case .delete:
             return .delete
-        case .shift, .numberSymbols, .emoji:
+        case .shift, .numberSymbols, .emoji, .typingLanguage:
             return .control
         default:
             return nil

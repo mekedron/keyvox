@@ -1,9 +1,10 @@
 import UIKit
 
 /// One page of the key grid: the letter, number, or symbol keys in one keys mode, or the number
-/// pad, with the emoji search's bottom row or the focused field's, with or without the globe, and
-/// for the letter page the letter layout it draws, built once and kept, so switching pages or back
-/// to a layout shows a page that already exists instead of building it again. A page shown where
+/// pad, with the emoji search's bottom row or the focused field's, with or without the language key
+/// and the globe, and for the letter page the letter layout it draws, built once and kept, so
+/// switching pages or back to a layout shows a page that already exists instead of building it
+/// again. A page shown where
 /// the keyboard may split is built to split, with a second copy of each key the split shows twice
 /// (`KeyboardSplitRowPlan`); every other page is built without them.
 final class KeyboardKeyGridPage {
@@ -12,6 +13,7 @@ final class KeyboardKeyGridPage {
         let keysMode: KeyboardKeysMode
         let isEmojiSearch: Bool
         let showsEmojiKey: Bool
+        let showsLanguageKey: Bool
         let showsNextKeyboardKey: Bool
         let fieldKeys: KeyboardFieldKeys
         /// The letter layout the letter page draws (`KeyboardLetterRows.current`); none for the
@@ -57,6 +59,7 @@ final class KeyboardKeyGridPage {
             keysMode: layout.keysMode,
             isEmojiSearch: layout.isEmojiSearch,
             showsEmojiKey: layout.showsEmojiKey,
+            showsLanguageKey: layout.showsLanguageKey,
             showsNextKeyboardKey: layout.showsNextKeyboardKey,
             fieldKeys: layout.fieldKeys
         )

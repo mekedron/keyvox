@@ -261,6 +261,22 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Whether the keyboard shows its language key beside the space bar while it has more than one
+    /// typing language; on unless the user turns it off.
+    @Published var keyboardLanguageKeyEnabled: Bool {
+        didSet {
+            defaults.set(keyboardLanguageKeyEnabled, forKey: UserDefaultsKeys.keyboardLanguageKeyEnabled)
+        }
+    }
+
+    /// What sliding sideways along the keyboard's space bar does; it moves the cursor unless the
+    /// user chooses to switch languages with it.
+    @Published var keyboardSpaceBarSlide: KeyboardSpaceBarSlide {
+        didSet {
+            defaults.set(keyboardSpaceBarSlide.rawValue, forKey: UserDefaultsKeys.keyboardSpaceBarSlide)
+        }
+    }
+
     @Published var keyboardTheme: KeyboardThemeID {
         didSet {
             defaults.set(keyboardTheme.rawValue, forKey: UserDefaultsKeys.keyboardTheme)
@@ -453,6 +469,9 @@ final class AppSettingsStore: ObservableObject {
         }
         keyboardTypingLanguages = defaults.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? []
         keyboardLetterLayouts = defaults.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:]
+        keyboardLanguageKeyEnabled = defaults.object(forKey: UserDefaultsKeys.keyboardLanguageKeyEnabled) as? Bool ?? true
+        keyboardSpaceBarSlide = defaults.string(forKey: UserDefaultsKeys.keyboardSpaceBarSlide)
+            .flatMap(KeyboardSpaceBarSlide.init(rawValue:)) ?? .default
         keyboardTheme = KeyboardThemeID.resolved(rawValue: defaults.string(forKey: UserDefaultsKeys.keyboardTheme))
         let restoredCompactKeysEnabled = defaults.object(forKey: UserDefaultsKeys.compactKeysEnabled) as? Bool ?? true
         compactKeysEnabled = restoredCompactKeysEnabled

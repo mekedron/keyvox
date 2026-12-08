@@ -11,4 +11,14 @@ extension AppSettingsStore {
             fallbackLanguage: KeyboardTypingLanguageSelection.systemFallbackLanguage
         )
     }
+
+    /// How the keyboard switches among `languageCount` typing languages with the language key and
+    /// space bar settings the user saved.
+    func keyboardLanguageSwitching(languageCount: Int) -> KeyboardLanguageSwitching {
+        KeyboardLanguageSwitching(
+            languageCount: languageCount,
+            isLanguageKeyEnabled: keyboardLanguageKeyEnabled,
+            spaceBarSlide: keyboardSpaceBarSlide
+        )
+    }
 }
