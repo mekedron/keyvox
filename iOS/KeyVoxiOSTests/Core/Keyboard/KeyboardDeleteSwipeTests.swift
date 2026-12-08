@@ -143,6 +143,14 @@ struct KeyboardDeleteSwipeTrackerTests {
         #expect(finger.stopsHold(left: 40))
     }
 
+    @Test func aFingerThatMovedUpOrDownFirstKeepsHolding() {
+        let finger = TrackedDeleteFinger(distances: .standard)
+
+        #expect(finger.move(left: 0, down: -45) == nil)
+        #expect(finger.tracker.phase == .pressing)
+        #expect(finger.stopsHold(left: 90) == false)
+    }
+
     @Test func theHoldStopsAtLeastTenPointsLeftAndNeverPastTheSwipe() {
         #expect(TrackedDeleteFinger(distances: KeyboardDeleteSwipeDistances(start: 10, word: 20)).tracker.holdStopDistance == 10)
         #expect(TrackedDeleteFinger(distances: KeyboardDeleteSwipeDistances(start: 15, word: 20)).tracker.holdStopDistance == 10)
@@ -444,12 +452,16 @@ struct KeyboardDeleteSwipeSessionTests {
     }
 }
 
-/// The delete key on the key grid with the swipe: a tap and a hold work as they always have, and a
-/// slide left before the hold repeats deletes words instead.
+/// The delete key on the key grid with the swipe: a tap deletes as it lifts and a hold a moment after
+/// it lands, then repeats as it always has; a slide left deletes words instead, the press deleting
+/// nothing, and stops a hold.
 @MainActor
 struct KeyboardKeyGridDeleteSwipeTests {
-    /// Long enough for the held delete's first repeat, which comes half a second after the press.
+    /// Long enough for the held delete's first repeat, which comes half a second after the press
+    /// deletes.
     private static let pastFirstRepeat: Duration = .milliseconds(800)
+    /// Long enough for a waiting press to look at its finger once.
+    private static let pastPressDelay: Duration = .milliseconds(140)
 
     @MainActor
     private final class Recorder {
@@ -492,6 +504,8 @@ struct KeyboardKeyGridDeleteSwipeTests {
     private func pressDelete() throws -> Fixture {
         let grid = KeyboardKeyGridView(frame: CGRect(x: 0, y: 0, width: 390, height: 216))
         grid.layoutIfNeeded()
+        // The short distances the swipe first shipped with, which these tests count in.
+        grid.deleteSwipeDistances = KeyboardDeleteSwipeDistances(start: 16, word: 32)
         let deleteKey = try #require(grid.keyViews.first { $0.model.kind == .delete })
         let recorder = Recorder()
         grid.onKeyActivated = { activation in
@@ -519,22 +533,49 @@ struct KeyboardKeyGridDeleteSwipeTests {
         fixture.grid.pressDeleteKey(fixture.session)
     }
 
-    @Test func aTapDeletesOnceAsItLandsAndPlaysItsHapticOnLift() throws {
+    @Test func aTapDeletesOnceAsItLiftsAndPlaysItsHaptic() throws {
         let finger = try pressDelete()
         press(finger)
 
-        #expect(finger.recorder.activations.map(\.kind) == [.delete])
+        // The press waits a moment in case the finger swipes.
+        #expect(finger.recorder.activations.isEmpty)
         #expect(finger.recorder.events == [.armed])
 
-        finger.move(left: 6, down: 3)
+        finger.move(left: 3, down: 3)
         finger.lift()
 
-        #expect(finger.recorder.activations.count == 1)
+        #expect(finger.recorder.activations.map(\.kind) == [.delete])
+        #expect(finger.recorder.activations.first?.isRepeat == false)
         #expect(finger.recorder.events == [.armed, .ended])
         #expect(finger.recorder.keyUps == 1)
     }
 
-    @Test func aSlideLeftTakesOverFromThePressAndNeverRepeats() async throws {
+    @Test func aFingerHeldStillDeletesAMomentAfterItLands() async throws {
+        let finger = try pressDelete()
+        press(finger)
+
+        try await Task.sleep(for: Self.pastPressDelay)
+        #expect(finger.recorder.activations.map(\.kind) == [.delete])
+
+        finger.lift()
+        #expect(finger.recorder.activations.count == 1)
+        #expect(finger.recorder.keyUps == 1)
+    }
+
+    @Test func aFingerThatRollsLeftAndStopsDeletesALittleLater() async throws {
+        let finger = try pressDelete()
+        press(finger)
+        finger.move(left: 8)
+
+        try await Task.sleep(for: Self.pastPressDelay)
+        // Still where it rolled to at the second look: the press deletes.
+        try await Task.sleep(for: Self.pastPressDelay)
+        #expect(finger.recorder.activations.map(\.kind) == [.delete])
+        finger.lift()
+        #expect(finger.recorder.activations.count == 1)
+    }
+
+    @Test func aSlideLeftSwipesWithNothingDeletedAndNeverRepeats() async throws {
         let finger = try pressDelete()
         press(finger)
 
@@ -547,12 +588,13 @@ struct KeyboardKeyGridDeleteSwipeTests {
 
         #expect(finger.recorder.events == [.armed, .began(words: 1), .words(2), .words(0), .ended])
         #expect(finger.repeats == 0)
-        #expect(finger.recorder.activations.count == 1)
+        // The press never deleted its character, so the swipe has nothing to put back.
+        #expect(finger.recorder.activations.isEmpty)
         // A swipe is no press: no press haptic as it lifts.
         #expect(finger.recorder.keyUps == 0)
     }
 
-    @Test func aHoldRepeatsAsAlwaysAndThenNeverSwipes() async throws {
+    @Test func aHoldRepeatsAndStopsOnceTheFingerSlidesLeft() async throws {
         let finger = try pressDelete()
         press(finger)
 
@@ -561,10 +603,14 @@ struct KeyboardKeyGridDeleteSwipeTests {
         #expect(finger.recorder.events == [.armed, .ended])
 
         finger.move(left: 90)
+        let deletes = finger.recorder.activations.count
+        try await Task.sleep(for: Self.pastFirstRepeat)
+        #expect(finger.recorder.activations.count == deletes)
         finger.lift()
 
         #expect(finger.recorder.events == [.armed, .ended])
-        #expect(finger.recorder.keyUps == 1)
+        // The slide stopped the hold: no press haptic as it lifts.
+        #expect(finger.recorder.keyUps == 0)
     }
 
     @Test func aVerticalMoveLeavesThePressAHold() async throws {
@@ -610,6 +656,8 @@ struct KeyboardKeyGridDeleteSwipeTests {
         finger.lift()
 
         #expect(finger.recorder.events == [.armed, .began(words: 1)])
+        // Refused, the finger deleted and held after all.
+        #expect(finger.recorder.activations.first?.isRepeat == false)
         #expect(finger.repeats > 0)
         #expect(finger.recorder.keyUps == 1)
     }
