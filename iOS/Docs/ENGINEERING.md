@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-07**
+**Last Updated: 2026-12-08**
 
 ## Design Philosophy
 
@@ -62,7 +62,7 @@ The keyboard extension owns:
 
 - visible keyboard UI, including the letter, number, and symbol pages
 - presentation-scoped keyboard view-tree lifecycle
-- letter-page typing: shift state, field typing traits, suggestions, autocorrection, held-key characters, and delete repeat, hosted on the shared `KeyVoxPredictiveKeyboard` session
+- letter-page typing: shift state, field typing traits, suggestions, autocorrection, held-key characters, delete repeat, and swiping from delete to delete whole words, hosted on the shared `KeyVoxPredictiveKeyboard` session
 - the typing memory learned from the user's typing and its App Group file
 - the emoji page, emoji search, suggestion-bar emoji, Frequently Used ranking state, and chosen skin tones, built on `KeyVoxEmoji`
 - applying the saved keyboard theme's key colors, built on `KeyVoxKeyboardThemes`
@@ -809,6 +809,8 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.ShiftCapsLockEnabled`
 - `KeyVox.PredictiveTextEnabled`
 - `KeyVox.SwipeTypingEnabled`
+- `KeyVox.DeleteSwipeEnabled`
+  - whether a finger sliding left from the keyboard's delete key deletes whole words (Swipe to Delete Words), written by the containing app and read by the keyboard as each finger lands on delete; missing means on
 - `KeyVox.EmojiKeyboardEnabled`
 - `KeyVox.PeriodShortcutEnabled`
 - `KeyVox.OpensOnNumberPage`
@@ -1991,7 +1993,7 @@ The restore card remains visible until both unlocks are owned.
 
 `AppSettingsStore` also owns the Split Keyboard toggle (`splitKeyboardEnabled`, on unless the user turns it off). Turning it back on also writes `KeyVox.SplitKeyboardActive` as split, so the keyboard shows split again even if the user had pinched it together; turning it off leaves that value as it was. The Split Keyboard card also holds, under a thin divider, the Left-Handed Number Pad toggle (`leftHandedKeyboardLayoutEnabled`, `KeyVox.LeftHandedKeyboardLayoutEnabled`, off unless the user turns it on), which puts the split keyboard's number pad at the grid's left edge; the toolbar reads it only for its starting layout (see Toolbar Layout).
 
-`AppSettingsStore` also owns the keyboard typing settings shown on the Keyboard settings screen: Auto-Capitalization, Auto-Correction, Enable Caps Lock, Predictive Text, Swipe Typing, Emoji Keyboard, the period shortcut, and Open on 123. Like the other typing toggles, Swipe Typing is on unless the user turns it off. They are device-local App Group values that the keyboard reads directly through `KeyboardAppSettingsStore`, including each time it resolves a field's typing traits; Auto-Capitalization and Auto-Correction can also be toggled from their optional keyboard toolbar buttons, which update the local defaults, notify `AppSettingsStore` through Darwin notifications, and refresh the active field's typing traits (shift state and predictions) without resetting the typing page or session.
+`AppSettingsStore` also owns the keyboard typing settings shown on the Keyboard settings screen: Auto-Capitalization, Auto-Correction, Enable Caps Lock, Predictive Text, Swipe Typing, Emoji Keyboard, the period shortcut, Swipe to Delete Words (`deleteSwipeEnabled`), and Open on 123. Like the other typing toggles, Swipe Typing and Swipe to Delete Words are on unless the user turns them off. Swipe to Delete Words has a card of its own under the typing toggles, with a description of the gesture, since the keyboard never shows it. They are device-local App Group values that the keyboard reads directly through `KeyboardAppSettingsStore`, including each time it resolves a field's typing traits; Auto-Capitalization and Auto-Correction can also be toggled from their optional keyboard toolbar buttons, which update the local defaults, notify `AppSettingsStore` through Darwin notifications, and refresh the active field's typing traits (shift state and predictions) without resetting the typing page or session.
 
 `AppSettingsStore` owns the keyboard's typing languages (`keyboardTypingLanguages`, in space-bar order) and the layout chosen for each (`keyboardLetterLayouts`), saved as the user chose them. `KeyboardTypingLanguageSelection` resolves what the keyboard types in from them and the languages the keyboard bundles: languages it does not bundle are dropped, a layout the language does not offer gives its default, and nothing saved that is bundled gives the bundled language iOS shows the bundle in (`KeyboardTypingLanguageSelection.systemFallbackLanguage`: `Bundle.main.preferredLocalizations`, matched from the user's preferred languages, so Spanish (Mexico) gives `es-419` and Japanese gives the development localization), else the first bundled language. The app and the keyboard extension ship the same localizations, so both resolve the same default, and the onboarding keyboard language step opens on it. The containing app does not bundle the typing data, which is about 29 MB per language, so it reads the list of bundled languages and their layouts from the keyboard extension's copy through the typing package's `KeyVoxTypingLanguageCatalog` product (`KeyboardBundledTypingLanguages`), which reads each language's `language.json` and nothing else.
 
@@ -2257,6 +2259,7 @@ Implementation split:
 - `KeyboardViewController+DictationPreparation.swift` owns building keyboard dictation's microphone capture once the keys are idle after the keyboard appears, or as the microphone is pressed
 - `KeyboardViewController+Split.swift` owns the split state the keyboard lays out in, and saving a split or join made with two fingers and playing its haptic
 - `KeyboardViewController+Typing.swift` owns letter-page typing: field preparation, shift handling, word boundaries, picked-word spacing, suggestion taps, contested taps, held-delete word deletion, and the return to letters after symbols
+- `KeyboardViewController+DeleteSwipe.swift` owns swiping from delete to delete whole words: whether a finger on delete may swipe, the session that deletes and puts back the words in the field or the emoji search, its haptics, and bringing typing up to date once it ends
 - `KeyboardViewController+Emoji.swift` and `KeyboardViewController+EmojiSearch.swift` own emoji page and emoji search coordination
 - `KeyboardTTSController.swift` owns keyboard-side copied-text speak transport state and the App Group request/start-stop coordination surface
 - `KeyboardAppSettingsStore.swift` owns keyboard-side App Group settings persistence and notification dispatch for controls that mirror containing-app settings
@@ -2280,7 +2283,7 @@ Implementation split:
   - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, and `KeyboardTranscriptionAUClient` hosts the Transcription AU extension and exchanges messages with it on its own queue; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
   - `Emoji/` owns emoji indexes, drawability checks, the shared emoji renderer, Frequently Used and skin-tone persistence, panel state, and emoji layout math
   - `Feedback/` owns extension-local haptics configuration and dispatch, including the Core Haptics text-input tap
-  - `Input/` owns text insertion, key activation values, letter-case shift state, held-key popups, delete repeat and word deletion, symbol-page return, touch routing, special-key interaction, cursor trackpad behavior, and telling the two-finger split gesture from typing
+  - `Input/` owns text insertion, key activation values, letter-case shift state, held-key popups, delete repeat and word deletion, the delete swipe's travel and its words, symbol-page return, touch routing, special-key interaction, cursor trackpad behavior, and telling the two-finger split gesture from typing
   - `Prediction/` owns the keyboard adapters for the shared typing session: the prediction coordinator and engines, field typing traits, personal vocabulary building, and persisted typing memory
   - `Settings/` owns App Group-backed keyboard controls that mirror containing-app settings
   - `Split/` owns where the keyboard may split and where each row's keys lie joined and split
@@ -2638,6 +2641,15 @@ Keys and characters:
 - the double-space period runs only when the period-shortcut setting is on and nothing is selected
 - a held delete key repeats on `KeyboardDeleteRepeatSchedule`, switching from characters to whole words, after a press that deletes one character, or a swiped word whole right after its swipe (see Swipe Typing Rules), and keeps repeating even once the finger slides off it; its press plays the keypress haptic on lift and repeats play theirs as they delete
 - when a host shows only part of the text before the cursor, word deletion deletes one more character to make the host reveal the preceding text before deleting the remaining words
+- with Swipe to Delete Words on (`KeyVox.DeleteSwipeEnabled`, on unless the user turns it off), a finger sliding left from delete before its hold repeats deletes whole words, live, wherever the key grid shows delete: the letter page in every layout, the number and symbol pages, Compact Keys, the number pad, and the emoji search, where it deletes words of the search's text as delete does there (the emoji page's own delete in its category bar is not the key grid's and only deletes and repeats):
+  - the finger's travel (`KeyboardDeleteSwipeTracker`): 16 points left, more sideways than up or down, starts the swipe and deletes the first word; every 32 points farther left deletes one more; coming back right gives a word back once the finger is 8 points back past that word's step, so a finger resting on a step never deletes and restores the same word over and over, and every word is back where the finger landed; a finger that moves 16 points up or down first, at least as far as left, stays a press; once swiping, up and down drift is ignored. 16 points is farther than a tap's finger rolls and short enough for a flick; 32 is about four fifths of an iPhone letter key's pitch, so a slide across the letters deletes about ten words
+  - delete deletes as its finger lands, as on the system keyboard, so the swipe takes over from that press: it puts back what the press deleted, read from the text before the cursor before and after the press (`KeyboardDeleteSwipeSession.deletedText`), and the press is no character deletion; the hold never repeats once the swipe starts, and a hold that has begun to repeat never swipes
+  - a word is what the held delete's word deletion takes (`KeyboardWordDeletion`): the word before the cursor with the spaces or line breaks after it, punctuation written against it going with it, in any script, Cyrillic included
+  - each step deletes one word read from `documentContextBeforeInput` and keeps exactly what it took, read back from the text after the deletion, so a host that shows more of its text once the end is deleted, or deletes less than asked, still gets back exactly what it lost; sliding back puts the words back one at a time, the last deleted first, typed exactly as they were (`KeyboardTextInputController.insertExactly`, no smart quotes or spacing). Only text read before the cursor is ever deleted, never a blind deletion: once the host shows no more, as a web view at the start of a line, further steps delete nothing, and coming back over them puts nothing back until a step that deleted
+  - each word deleted or put back plays the light interaction haptic; the swipe plays no press haptic on lift
+  - lifting, the system cancelling the touch, another finger landing anywhere on the keys, the trackpad taking the keys, or every key letting go ends the swipe and keeps what is deleted: a host offers the keyboard no undo, so a swipe never leaves words half taken, and the next swipe is the way back; ending it brings typing up to date once (`handleTypingContextChange`: suggestions, autocorrection, the shift state, the field's letters, and the latest dictation's untouched state), as the held delete's word deletion does after its words, and the rescued dictation offer ends as soon as the swipe starts, as it does for any deletion
+  - the swipe never starts with the setting off (delete works exactly as before), with VoiceOver on, with a selection (which delete takes away whole), with nothing before the cursor, before the system hands over the field's document state, while a change to the latest dictation lands (`KeyboardDictationChangeController.isApplyingChange`), or while the microphone records with its hold strip or hands-free panel up; one of the last two starting during a swipe ends it where it is; a press the keyboard cannot tell from the text (something else changed it) stays a press
+  - a delete finger never swipes words or moves the cursor: only letter keys swipe and only the space bar becomes the trackpad; per step the swipe only reads the text, deletes or types, and plays a haptic, so the rest of typing waits until it ends
 - in a field that deletes smartly (smart insert and delete on, or left at default with a keyboard type that keeps it on), delete removes a selection by typing a space over it and deleting that space, then removes the neighboring plain space, if any, that `KeyboardSmartDeletion` names from its bundled character lists, so the text read around the cursor stays in step with the field
 - letter and character keys, held-key popups, emoji, and a swipe ending (once, when the swipe goes to the decoder) play the Core Haptics text-input tap; other keys keep the keypress haptic
 
@@ -2900,6 +2912,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - keyboard text input helpers
 - keyboard letter-case shift and caps-lock state
 - keyboard held-delete word deletion
+- keyboard swipe to delete words: the start distance and a vertical move that never starts it, one word per step and the slack coming back, the press's character put back, words put back exactly and in order, ending on lift, on a cancelled touch, and on another finger landing, punctuation, spaces, and line breaks, Cyrillic, a host that shows only the current line or the end of the text, a tap and a hold on delete working as before, and the setting off leaving delete as it was
 - keyboard typing-memory reset, per typing language and for every language, and an existing English memory file loading unchanged
 - keyboard emoji category memory and styles, grid, search, and picker geometry, search keys, and drawability
 - keyboard cursor-trackpad support

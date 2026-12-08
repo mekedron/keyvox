@@ -25,6 +25,8 @@ nonisolated enum UserDefaultsKeys {
     static let shiftCapsLockEnabled = "KeyVox.ShiftCapsLockEnabled"
     static let predictiveTextEnabled = "KeyVox.PredictiveTextEnabled"
     static let swipeTypingEnabled = "KeyVox.SwipeTypingEnabled"
+    /// Whether a finger sliding left from the keyboard's delete key deletes whole words.
+    static let deleteSwipeEnabled = "KeyVox.DeleteSwipeEnabled"
     static let emojiKeyboardEnabled = "KeyVox.EmojiKeyboardEnabled"
     static let periodShortcutEnabled = "KeyVox.PeriodShortcutEnabled"
     static let opensOnNumberPage = "KeyVox.OpensOnNumberPage"

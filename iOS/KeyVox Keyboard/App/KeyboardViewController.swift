@@ -247,6 +247,9 @@ final class KeyboardViewController: UIInputViewController {
     /// showed them when the search opened.
     var emojiSearchFrequentlyUsed: [Emoji] = []
     let emojiDeleteRepeatController = KeyboardDeleteRepeatController()
+    /// The delete swipe of the finger on delete, from its landing until it is done, and whether it
+    /// edits the field rather than the emoji search (`KeyboardViewController+DeleteSwipe`).
+    var deleteSwipe: (session: KeyboardDeleteSwipeSession, editsField: Bool)?
     let emojiFrequentlyUsedStore = KeyboardEmojiFrequentlyUsedStore()
     let emojiSkinToneStore = KeyboardEmojiSkinToneStore()
     /// Whether the last dictation is still as it landed, so the toolbar offers the dictation

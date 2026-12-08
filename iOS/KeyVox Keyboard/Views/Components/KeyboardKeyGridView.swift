@@ -25,6 +25,9 @@ final class KeyboardKeyGridView: UIView {
     var onHeldKeyPopupOpened: (() -> Void)?
     /// Called the moment the finger lifts off the delete key.
     var onDeleteKeyUp: (() -> Void)?
+    /// Tells the keyboard about a finger sliding left from delete to delete whole words, and asks
+    /// whether it may (`KeyboardKeyGridView+DeleteSwipe`); while nil, delete only deletes and repeats.
+    var onDeleteSwipe: ((KeyboardDeleteSwipeEvent) -> Bool)?
     /// Called the moment a finger lands on any key, with the press it would make now.
     var onKeyTouchDown: ((KeyboardKeyActivation) -> Void)?
     /// Called with the view the globe's finger landed in and the event of each of its touches, as it
@@ -246,6 +249,7 @@ final class KeyboardKeyGridView: UIView {
     }
 
     func resetInteractionState() {
+        stopDeleteSwipes()
         cancelSwipeTracking()
         touchSessions.removeAll()
         heldBackCharacters.removeAll()

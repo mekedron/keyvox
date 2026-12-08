@@ -15627,6 +15627,41 @@
         }
       }
     },
+    "Slide left from the delete key to delete whole words, one more as you go. Slide back to bring them back." : {
+      "comment" : "Description under the Swipe to Delete Words toggle: sliding a finger left from the keyboard's delete key deletes the words before the cursor, one more word the farther the finger goes, and sliding back to the right restores them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische von der Löschtaste nach links, um ganze Wörter zu löschen – je weiter, desto mehr. Wische zurück, um sie wiederherzustellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo hacia la izquierda desde la tecla de borrar para borrar palabras completas, una más a medida que avanzas. Desliza de vuelta para recuperarlas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo hacia la izquierda desde la tecla de borrar para borrar palabras completas, una más a medida que avanzas. Desliza de vuelta para recuperarlas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt vers la gauche depuis la touche Supprimer pour supprimer des mots entiers, un de plus à mesure que vous avancez. Revenez en arrière pour les rétablir."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt vers la gauche depuis la touche Supprimer pour supprimer des mots entiers, un de plus à mesure que vous avancez. Revenez en arrière pour les rétablir."
+          }
+        }
+      }
+    },
     "Smaller Text" : {
       "comment" : "VoiceOver label for the button in the Speak reader's reading options that makes the text one size smaller.",
       "localizations" : {
@@ -16789,6 +16824,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faites défiler les options jusqu’à « Raccourci », puis touchez « Choisir un raccourci… »"
+          }
+        }
+      }
+    },
+    "Swipe to Delete Words" : {
+      "comment" : "Keyboard settings toggle that lets the user delete whole words by sliding a finger left from the keyboard's delete key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wischen zum Löschen von Wörtern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deslizar para borrar palabras"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deslizar para borrar palabras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glisser pour supprimer des mots"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glisser pour supprimer des mots"
           }
         }
       }
