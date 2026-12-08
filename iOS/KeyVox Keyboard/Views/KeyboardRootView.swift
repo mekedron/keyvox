@@ -655,6 +655,14 @@ final class KeyboardRootView: UIView {
         let toolbarRowHeightConstraint = contentStack.heightAnchor.constraint(equalTo: leadingControlsStack.heightAnchor)
         toolbarRowHeightConstraint.priority = .required - 1
         toolbarRowHeightConstraint.isActive = true
+        // The large microphone (53 points) is taller than the toolbar's row (44): it sits level
+        // with the toolbar's buttons, just above the keys, and reaches up into the top padding.
+        // Required, its height made the row taller, which pushed the toolbar's room open above the
+        // buttons and took the extra 9 points from the keys.
+        let centerContainerHeightConstraint = centerContainerView.heightAnchor.constraint(
+            greaterThanOrEqualTo: logoBarView.heightAnchor
+        )
+        centerContainerHeightConstraint.priority = .defaultLow
 
         NSLayoutConstraint.activate([
             // Fixed width for both control containers ensures the logo stays perfectly centered
@@ -701,7 +709,7 @@ final class KeyboardRootView: UIView {
             micHoldStripView.topAnchor.constraint(equalTo: suggestionBarView.topAnchor),
             micHoldStripView.bottomAnchor.constraint(equalTo: suggestionBarView.bottomAnchor),
             centerContainerView.widthAnchor.constraint(greaterThanOrEqualTo: logoBarView.widthAnchor),
-            centerContainerView.heightAnchor.constraint(greaterThanOrEqualTo: logoBarView.heightAnchor),
+            centerContainerHeightConstraint,
 
             keyGridHeightConstraint!,
 
