@@ -129,7 +129,9 @@ struct AppSettingsStoreTests {
         #expect(store.shiftCapsLockEnabled)
         #expect(store.predictiveTextEnabled)
         #expect(store.swipeTypingEnabled)
+        #expect(store.deleteSwipeEnabled)
         #expect(store.periodShortcutEnabled)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isDeleteSwipeEnabled)
     }
 
     @Test func disabledKeyboardTypingTogglesPersistForTheKeyboard() {
@@ -142,6 +144,7 @@ struct AppSettingsStoreTests {
         store.shiftCapsLockEnabled = false
         store.predictiveTextEnabled = false
         store.swipeTypingEnabled = false
+        store.deleteSwipeEnabled = false
         store.periodShortcutEnabled = false
         let keyboardSettings = KeyboardAppSettingsStore(defaults: defaults)
 
@@ -150,7 +153,9 @@ struct AppSettingsStoreTests {
         #expect(keyboardSettings.isShiftCapsLockEnabled == false)
         #expect(keyboardSettings.isPredictiveTextEnabled == false)
         #expect(keyboardSettings.isSwipeTypingEnabled == false)
+        #expect(keyboardSettings.isDeleteSwipeEnabled == false)
         #expect(keyboardSettings.isPeriodShortcutEnabled == false)
+        #expect(AppSettingsStore(defaults: defaults).deleteSwipeEnabled == false)
     }
 
     @Test func keyboardThemeDefaultsToKeyVoxAndPersistsForTheKeyboard() {

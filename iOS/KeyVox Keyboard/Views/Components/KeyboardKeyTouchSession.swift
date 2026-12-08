@@ -24,6 +24,8 @@ final class KeyboardKeyTouchSession {
     var showsTrail = false
     /// Where the swipe's word would have gone when its finger lifted undecided.
     var heldPlace: KeyboardSwipePlace?
+    /// A finger on delete that may slide left, or did, to delete whole words.
+    var deleteSwipe: KeyboardDeleteSwipeTracker?
 
     init(keyView: KeyboardKeyView?, location: CGPoint, timestamp: TimeInterval) {
         self.keyView = keyView

@@ -317,6 +317,14 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Whether a finger sliding left from the keyboard's delete key deletes whole words, one more
+    /// for each step, and sliding back puts them back; on unless the user turns it off.
+    @Published var deleteSwipeEnabled: Bool {
+        didSet {
+            defaults.set(deleteSwipeEnabled, forKey: UserDefaultsKeys.deleteSwipeEnabled)
+        }
+    }
+
     @Published var emojiKeyboardEnabled: Bool {
         didSet {
             defaults.set(emojiKeyboardEnabled, forKey: UserDefaultsKeys.emojiKeyboardEnabled)
@@ -433,6 +441,7 @@ final class AppSettingsStore: ObservableObject {
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
         swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
+        deleteSwipeEnabled = defaults.object(forKey: UserDefaultsKeys.deleteSwipeEnabled) as? Bool ?? true
         emojiKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
         periodShortcutEnabled = defaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
         opensOnNumberPage = defaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false

@@ -2,8 +2,9 @@ import KeyVoxKeyboardThemes
 import SwiftUI
 
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
-/// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then the Languages
-/// row that opens `KeyboardLanguagesSettingsView`, then the layout options with their descriptions,
+/// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then Swipe to Delete
+/// Words with how it works, then the Languages row that opens `KeyboardLanguagesSettingsView`, then
+/// the layout options with their descriptions,
 /// then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
@@ -22,6 +23,7 @@ struct KeyboardSettingsView: View {
                 VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     KeyboardToolbarCard()
                     typingSection
+                    deleteSwipeSection
                     languagesSection
                     classicThemeSection
                         .appHighlightGlow(isActive: glowingSection == .classicTheme)
@@ -150,6 +152,19 @@ struct KeyboardSettingsView: View {
                 .font(.appFont(15, variant: .light))
                 .foregroundStyle(.white.opacity(0.7))
                 .padding(.horizontal, AppTheme.cardPadding)
+        }
+    }
+
+    /// The swipe from the delete key that deletes whole words, with how it works, since the
+    /// keyboard itself never shows it.
+    private var deleteSwipeSection: some View {
+        AppCard {
+            SettingsRow(
+                icon: "delete.left",
+                title: KeyboardSettingsCopy.deleteSwipeTitle,
+                description: KeyboardSettingsCopy.deleteSwipeDescription,
+                isOn: $settingsStore.deleteSwipeEnabled
+            )
         }
     }
 

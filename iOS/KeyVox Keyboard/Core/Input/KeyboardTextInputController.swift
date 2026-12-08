@@ -134,6 +134,30 @@ final class KeyboardTextInputController {
         return true
     }
 
+    /// The text before the cursor, for a delete swipe (`KeyboardDeleteSwipeSession`).
+    var textBeforeCursor: String? {
+        documentProxy.documentContextBeforeInput
+    }
+
+    /// Deletes `count` characters before the cursor, the end of a word a delete swipe read there.
+    func deleteCharactersBackward(_ count: Int) {
+        willEdit()
+        defer { didEdit() }
+        pendingSelectionDeletion = nil
+        for _ in 0..<max(count, 0) {
+            documentProxy.deleteBackward()
+        }
+    }
+
+    /// Types `text` at the cursor exactly as given, with no smart quotes or spacing, as a delete
+    /// swipe puts back what it deleted.
+    func insertExactly(_ text: String) {
+        willEdit()
+        defer { didEdit() }
+        pendingSelectionDeletion = nil
+        documentProxy.insertText(text)
+    }
+
     /// Some hosts, web views among them, show the keyboard only the text since the start of a
     /// line, and nothing once that is deleted, until the next edit. When the words run past
     /// what is shown, one more character is deleted, which always belongs to the next word, so
@@ -571,3 +595,7 @@ final class KeyboardTextInputController {
         character.unicodeScalars.allSatisfy(CharacterSet.whitespaces.contains)
     }
 }
+
+/// A delete swipe deletes words from the field and puts them back through the controller, so its
+/// edits call the same `willEdit` and `didEdit` hooks as every other.
+extension KeyboardTextInputController: KeyboardDeleteSwipeText {}

@@ -212,6 +212,12 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
     }
 
+    /// Whether a finger sliding left from delete deletes whole words; read as each finger lands on
+    /// delete, so a change in the KeyVox app applies to the next one.
+    var isDeleteSwipeEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.deleteSwipeEnabled) as? Bool ?? true
+    }
+
     var isEmojiKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
     }

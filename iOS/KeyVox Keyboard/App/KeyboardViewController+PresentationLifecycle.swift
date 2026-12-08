@@ -109,6 +109,9 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onDeleteKeyUp = { [weak self] in
             self?.keypressHaptics.emitKeypressIfEnabled()
         }
+        rootContainerView.keyGridView.onDeleteSwipe = { [weak self] event in
+            self?.handleDeleteSwipe(event) ?? false
+        }
         rootContainerView.keyGridView.onKeyTouchDown = { [weak self] activation in
             self?.deferDictationPreparation()
             self?.prepareContestedTap(activation)
@@ -174,6 +177,8 @@ extension KeyboardViewController {
 
     func deactivatePresentationBindings() {
         guard isPresentationBound else { return }
+        // The field is left as the swipe left it; the next field starts fresh.
+        endDeleteSwipe(updatesTyping: false)
         stopOfferingRescuedDictation()
         resetDictationPreparation()
 
@@ -216,6 +221,7 @@ extension KeyboardViewController {
             rootContainerView.keyGridView.onCharacterKeyTyped = nil
             rootContainerView.keyGridView.onHeldKeyPopupOpened = nil
             rootContainerView.keyGridView.onDeleteKeyUp = nil
+            rootContainerView.keyGridView.onDeleteSwipe = nil
             rootContainerView.keyGridView.onKeyTouchDown = nil
             rootContainerView.keyGridView.onNextKeyboardTouch = nil
             rootContainerView.keyGridView.onCharacterGeometryChange = nil
