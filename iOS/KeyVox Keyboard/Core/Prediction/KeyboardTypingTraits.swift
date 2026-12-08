@@ -93,7 +93,8 @@ struct KeyboardTypingTraits: Equatable {
             || settings.opensOnNumberPage
         allowsPredictions = isNumericOnly == false && isCredential == false && dropsSuggestions == false
         showsSuggestions = allowsPredictions && settings.isPredictiveTextEnabled
-        allowsSwipeTyping = allowsPredictions && settings.isSwipeTypingEnabled && language.offersSwipeTyping
+        allowsSwipeTyping = allowsPredictions && settings.isSwipeTypingEnabled
+            && KeyboardTypingLanguage.offersSwipeTyping(language)
         allowsAutocorrection = allowsPredictions
             && isAddressLike == false
             && proxy.autocorrectionType != .no

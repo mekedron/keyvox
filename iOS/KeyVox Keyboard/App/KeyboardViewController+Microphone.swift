@@ -39,6 +39,7 @@ extension KeyboardViewController {
     }
 
     @objc func handleMicTouchDown(_ sender: UIControl, event: UIEvent) {
+        prepareDictationNow()
         guard keyboardState == .idle, !dictationChangeController.isApplyingChange else { return }
         finishPendingSwipe()
         endSwipedWordDeletion()

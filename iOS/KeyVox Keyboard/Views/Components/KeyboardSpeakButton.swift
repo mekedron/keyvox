@@ -26,12 +26,14 @@ final class KeyboardSpeakButton: UIControl {
 
     var isTrackpadModeActive = false {
         didSet {
+            guard isTrackpadModeActive != oldValue else { return }
             updateVisualState(animated: true)
         }
     }
 
     var isSpeaking = false {
         didSet {
+            guard isSpeaking != oldValue else { return }
             updateAccessibility()
             updateVisualState(animated: true)
         }
@@ -69,6 +71,8 @@ final class KeyboardSpeakButton: UIControl {
 
     override var isEnabled: Bool {
         didSet {
+            // The toolbar sets it on every update; redrawing an unchanged button is wasted work.
+            guard isEnabled != oldValue else { return }
             updateVisualState(animated: false)
         }
     }

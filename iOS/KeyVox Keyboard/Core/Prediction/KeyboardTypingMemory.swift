@@ -26,7 +26,8 @@ final class KeyboardTypingMemory {
         if let released = loadedCurrent, released.isSaving {
             awaitingSave[released.language] = released
         }
-        let memory = awaitingSave.removeValue(forKey: language) ?? load(language)
+        let memory = awaitingSave.removeValue(forKey: language)
+            ?? KeyboardLaunchSignposts.interval("TypingMemoryLoad") { load(language) }
         memory.onLearnedVocabularyChange = { onCurrentLearnedVocabularyChange?() }
         loadedCurrent = memory
         return memory

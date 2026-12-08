@@ -18,26 +18,31 @@ extension KeyboardViewController {
     /// Reads the focused field's traits and starts it on the right page with a fresh
     /// typing session.
     func prepareTypingForCurrentField() {
-        dropPendingSwipes()
-        typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
-        updateSwipeTyping()
-        fieldHasLetters = fieldHoldsLetters()
-        isReturnKeyEnabled = fieldAllowsReturn()
-        applyOpeningLayout(
-            prefersNumberPage: typingTraits.prefersNumberPage,
-            opensNumberPad: fieldOpensNumberPad
-        )
-        predictionCoordinator.reset()
-        if typingTraits.allowsPredictions {
-            predictionCoordinator.prepare()
-            applyLearnedVocabulary()
-            loadPersonalVocabulary()
-            loadEmojiPredictions()
+        KeyboardLaunchSignposts.interval("PrepareField") {
+            // Each step below can update the keyboard; it is updated once, after the last.
+            updatingUIOnce {
+                dropPendingSwipes()
+                typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
+                updateSwipeTyping()
+                fieldHasLetters = fieldHoldsLetters()
+                isReturnKeyEnabled = fieldAllowsReturn()
+                applyOpeningLayout(
+                    prefersNumberPage: typingTraits.prefersNumberPage,
+                    opensNumberPad: fieldOpensNumberPad
+                )
+                predictionCoordinator.reset()
+                if typingTraits.allowsPredictions {
+                    predictionCoordinator.prepare()
+                    applyLearnedVocabulary()
+                    loadPersonalVocabulary()
+                    loadEmojiPredictions()
+                }
+                letterCaseController.reset()
+                synchronizeLetterCase()
+                updateAccentKey()
+                refreshPredictions()
+            }
         }
-        letterCaseController.reset()
-        synchronizeLetterCase()
-        updateAccentKey()
-        refreshPredictions()
     }
 
     /// Whether the focused field opens the number pad on the current display.

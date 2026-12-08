@@ -23,6 +23,7 @@ final class KeyboardSettingsToggleButton: UIControl {
 
     var symbolName = "" {
         didSet {
+            guard symbolName != oldValue else { return }
             updateAccessibility()
             updateVisualState(animated: false)
         }
@@ -86,6 +87,8 @@ final class KeyboardSettingsToggleButton: UIControl {
 
     override var isEnabled: Bool {
         didSet {
+            // The toolbar sets it on every update; redrawing an unchanged button is wasted work.
+            guard isEnabled != oldValue else { return }
             updateVisualState(animated: false)
         }
     }

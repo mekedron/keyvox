@@ -729,7 +729,7 @@ struct KeyboardDictationControllerTests {
         #expect(ipcManager.sendResumeCommandCallCount == 0)
     }
 
-    @Test func showingTheKeyboardPreparesKeyboardDictationOnlyWhenAvailable() {
+    @Test func showingTheKeyboardPreparesTranscriptionOnlyWhenAvailable() {
         let standaloneDictation = KeyboardStandaloneDictationSpy()
         let controller = KeyboardDictationController(
             ipcManager: KeyboardDictationIPCManagerSpy(),
@@ -740,12 +740,34 @@ struct KeyboardDictationControllerTests {
         )
 
         controller.registerObservers()
-        #expect(standaloneDictation.prepareCallCount == 1)
+        #expect(standaloneDictation.prepareTranscriptionCallCount == 1)
+        // The microphone capture waits for the keyboard to be idle.
+        #expect(standaloneDictation.prepareCallCount == 0)
         #expect(standaloneDictation.startCallCount == 0)
 
         controller.unregisterObservers()
         standaloneDictation.isAvailable = false
         controller.registerObservers()
+        #expect(standaloneDictation.prepareTranscriptionCallCount == 1)
+    }
+
+    @Test func preparingKeyboardDictationPreparesTheCaptureOnlyWhenAvailable() {
+        let standaloneDictation = KeyboardStandaloneDictationSpy()
+        let controller = KeyboardDictationController(
+            ipcManager: KeyboardDictationIPCManagerSpy(),
+            standaloneDictation: standaloneDictation,
+            scheduleAction: KeyboardActionSchedulerSpy().schedule,
+            openContainingApp: { _ in },
+            startRecordingURL: Self.startRecordingURL
+        )
+
+        controller.registerObservers()
+        controller.prepareStandaloneDictation()
+        #expect(standaloneDictation.prepareCallCount == 1)
+        #expect(standaloneDictation.startCallCount == 0)
+
+        standaloneDictation.isAvailable = false
+        controller.prepareStandaloneDictation()
         #expect(standaloneDictation.prepareCallCount == 1)
     }
 
@@ -762,6 +784,7 @@ private final class KeyboardStandaloneDictationSpy: KeyboardStandaloneDictating 
 
     var isAvailable = true
 
+    var prepareTranscriptionCallCount = 0
     var prepareCallCount = 0
     var startCallCount = 0
     var stopCallCount = 0
@@ -772,6 +795,10 @@ private final class KeyboardStandaloneDictationSpy: KeyboardStandaloneDictating 
 
     func setPaused(_ isPaused: Bool) {
         pausedValues.append(isPaused)
+    }
+
+    func prepareTranscription() {
+        prepareTranscriptionCallCount += 1
     }
 
     func prepare() {

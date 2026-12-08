@@ -77,13 +77,17 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         phase == .recording || phase == .finishing ? latestLivePreview : nil
     }
 
-    func prepare() {
+    func prepareTranscription() {
         if !isPrepared {
             isPrepared = true
             Self.preparedDictationCount += 1
         }
-        capture.prepare()
         audioUnitClient.prepare()
+    }
+
+    func prepare() {
+        prepareTranscription()
+        capture.prepare()
     }
 
     func start() {

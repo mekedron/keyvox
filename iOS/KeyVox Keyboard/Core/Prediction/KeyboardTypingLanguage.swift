@@ -72,6 +72,23 @@ enum KeyboardTypingLanguage {
         }
     }
 
+    /// Whether `language` bundles a swipe model (`TypingLanguage.offersSwipeTyping`), looked up
+    /// in the bundle once per language: the field's traits are read again on every key, and the
+    /// bundle never changes while the keyboard runs. Safe from any thread, as the traits are.
+    static func offersSwipeTyping(_ language: TypingLanguage) -> Bool {
+        if let offers = swipeTypingLock.withLock({ swipeTypingByLanguage[language.identifier] }) {
+            return offers
+        }
+        let offers = language.offersSwipeTyping
+        swipeTypingLock.withLock {
+            swipeTypingByLanguage[language.identifier] = offers
+        }
+        return offers
+    }
+
+    private static let swipeTypingLock = NSLock()
+    nonisolated(unsafe) private static var swipeTypingByLanguage: [String: Bool] = [:]
+
     private static func isSame(_ language: TypingLanguage, _ other: TypingLanguage) -> Bool {
         language.identifier == other.identifier
             && language.letterLayout.identifier == other.letterLayout.identifier

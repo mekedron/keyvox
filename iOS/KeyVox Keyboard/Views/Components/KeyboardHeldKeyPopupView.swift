@@ -80,8 +80,9 @@ final class KeyboardHeldKeyPopupView: UIView {
         isHidden = true
     }
 
+    /// Redraws the bubble in the keyboard's current look at the next layout pass, before the
+    /// next frame; the keyboard asks on every update, so it is not laid out right away.
     func refreshAppearance() {
         setNeedsLayout()
-        layoutIfNeeded()
     }
 }

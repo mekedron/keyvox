@@ -16,6 +16,10 @@ protocol KeyboardStandaloneDictating: AnyObject {
 
     var isAvailable: Bool { get }
 
+    /// Gets the transcription ready ahead of a tap, without the microphone's capture, whose web
+    /// view takes long enough to build on the main thread that the keyboard builds it once it is
+    /// idle (`prepare`).
+    func prepareTranscription()
     /// Gets everything but the microphone ready ahead of a tap; the microphone stays off.
     func prepare()
     func start()

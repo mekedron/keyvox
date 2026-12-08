@@ -16,6 +16,7 @@ final class KeyboardCancelButton: UIControl {
 
     var isTrackpadModeActive = false {
         didSet {
+            guard isTrackpadModeActive != oldValue else { return }
             updateVisualState(animated: true)
         }
     }
@@ -58,6 +59,8 @@ final class KeyboardCancelButton: UIControl {
 
     override var isEnabled: Bool {
         didSet {
+            // The toolbar sets it on every update; redrawing an unchanged button is wasted work.
+            guard isEnabled != oldValue else { return }
             updateVisualState(animated: false)
         }
     }

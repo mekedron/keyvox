@@ -658,6 +658,7 @@ iOS/
 │   ├── App/
 │   │   ├── KeyboardContainingAppLauncher.swift
 │   │   ├── KeyboardViewController+Debug.swift
+│   │   ├── KeyboardViewController+DictationPreparation.swift
 │   │   ├── KeyboardViewController+Emoji.swift
 │   │   ├── KeyboardViewController+EmojiSearch.swift
 │   │   ├── KeyboardViewController+PresentationLifecycle.swift
@@ -774,6 +775,7 @@ iOS/
 │   │   ├── KeyboardScreenShape.swift
 │   │   ├── KeyboardDictationModelStatus.swift
 │   │   ├── KeyboardInstalledModels.swift
+│   │   ├── KeyboardLaunchSignposts.swift
 │   │   ├── KeyboardModelAvailability.swift
 │   │   ├── KeyboardNumberPadGeometry.swift
 │   │   ├── KeyboardNumberPadLayout.swift
@@ -948,6 +950,7 @@ iOS/
 │   │   │   ├── KeyboardSwipedWordDeletionTests.swift
 │   │   │   ├── KeyboardToolbarModeTests.swift
 │   │   │   ├── KeyboardToolbarSlotPlanTests.swift
+│   │   │   ├── KeyboardLaunchPerformanceTests.swift
 │   │   │   ├── KeyboardTextInputControllerTests.swift
 │   │   │   ├── KeyboardTypingMemoryLanguageTests.swift
 │   │   │   ├── KeyboardTypingMemoryResetTests.swift
@@ -2301,6 +2304,8 @@ Packages/
   - The typing language's accent key: relabels it after every change to the text, at once with the letter's usual mark and then with the mark the dictionary's words choose, and puts a mark typed with it or picked from its popup on the letter before the cursor.
 - `KeyVox Keyboard/App/KeyboardViewController+RescuedDictation.swift`
   - Offers a dictation finished in the background after its keyboard went away: shows it across the suggestion bar when the keyboard appears or when it arrives, inserts it on tap, and, once it has been on screen, stops offering it when the user types, deletes, or picks an emoji, or when the keyboard is dismissed.
+- `KeyVox Keyboard/App/KeyboardViewController+DictationPreparation.swift`
+  - Builds keyboard dictation's microphone capture, whose web view holds the main thread for tens of milliseconds, once the keys have been idle for 0.4 seconds after the keyboard appeared, each key pressed before then putting it off again, or as the microphone is pressed; cancelled when the keyboard goes away or its host resigns active.
 - `KeyVox Keyboard/App/KeyboardViewController+Split.swift`
   - The split keyboard's state where the keyboard is now, from the display, landscape, and the saved Split Keyboard setting and split-or-joined choice (`KeyboardSplitState`), and saving a split or join the two-finger gesture asks for, with the light interaction haptic a change of typing language plays, before the UI updates with the gesture to follow.
 - `KeyVox Keyboard/App/KeyboardViewController+Swipe.swift`
@@ -2320,6 +2325,8 @@ Packages/
   - Keeps lightweight extension-side artifact inspection separate from containing-app install, validation, and repair ownership.
 - `KeyVox Keyboard/Core/KeyboardInstalledModels.swift`
   - Caches the dictation availability the toolbar depends on and the Speak voice readiness that decides whether a Speak tap plays or opens KeyVox Speak setup; the controller rechecks it when the keyboard appears and when the extension host becomes active instead of inspecting disk on every UI update.
+- `KeyVox Keyboard/Core/KeyboardLaunchSignposts.swift`
+  - Signposts on the keyboard's way to the screen, in the `KeyboardLaunch` category of the `com.mekedron.keyvox.keyboard` subsystem: intervals for the controller's init, `viewDidLoad`, `viewWillAppear`, building the presentation views, checking installed models, loading typing memory, and preparing the field, and events for the first layout after the keyboard appears and the frame after it.
 - `KeyVox Keyboard/Core/KeyboardOpeningLayout.swift`
   - Resolves the page and keys mode a field opens on: the full-size number pad in a numbers-only field on a display that shows it (`KeyboardDisplay.showsNumberPad`), otherwise full letter keys, or the number page in the user's Compact Keys mode when the field or Open on 123 prefers numbers.
 - `KeyVox Keyboard/Core/KeyboardFieldKeys.swift`
