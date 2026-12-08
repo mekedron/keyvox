@@ -35,6 +35,13 @@ final class KeyboardKeyGridView: UIView {
     /// it slides left to swipe, with how far left it was at the last look
     /// (`KeyboardKeyGridView+DeleteSwipe`).
     var pendingDeletePress: (session: KeyboardKeyTouchSession, timer: Timer, leftward: CGFloat?)?
+    /// Tells the keyboard about a finger sliding right from Shift to put back the words delete just
+    /// deleted, and asks whether it may (`KeyboardKeyGridView+RestoreSwipe`); while nil, or while the
+    /// keyboard has nothing to put back, Shift works as it always has.
+    var onRestoreSwipe: ((KeyboardRestoreSwipeEvent) -> Bool)?
+    /// How far a finger on Shift slides before it puts back words: the delete swipe's distances, as
+    /// the keyboard last read the user's settings when it allowed a restore swipe.
+    var restoreSwipeDistances = KeyboardDeleteSwipeDistances.standard
     /// Called the moment a finger lands on any key, with the press it would make now.
     var onKeyTouchDown: ((KeyboardKeyActivation) -> Void)?
     /// Called with the view the globe's finger landed in and the event of each of its touches, as it
@@ -258,6 +265,7 @@ final class KeyboardKeyGridView: UIView {
 
     func resetInteractionState() {
         stopDeleteSwipes()
+        stopRestoreSwipes()
         cancelSwipeTracking()
         touchSessions.removeAll()
         heldBackCharacters.removeAll()

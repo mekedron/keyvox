@@ -6982,6 +6982,41 @@
         }
       }
     },
+    "Deleted something by mistake? Slide right from Shift to bring the words back, one more as you go. Works until you type or move the cursor." : {
+      "comment" : "Description under the Swipe to Restore Words toggle: right after deleting text with the keyboard's delete key, sliding a finger right from the Shift key puts the deleted words back, one more word the farther the finger goes. It stops working once the user types something else or moves the cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Versehentlich etwas gelöscht? Wische von der Umschalttaste nach rechts, um die Wörter zurückzuholen – je weiter, desto mehr. Funktioniert, bis du tippst oder den Cursor bewegst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Has borrado algo por error? Desliza el dedo hacia la derecha desde la tecla Mayúsculas para recuperar las palabras, una más a medida que avanzas. Funciona hasta que escribas o muevas el cursor."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Borraste algo por error? Desliza el dedo hacia la derecha desde la tecla Mayúsculas para recuperar las palabras, una más a medida que avanzas. Funciona hasta que escribas o muevas el cursor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous avez supprimé quelque chose par erreur ? Faites glisser votre doigt vers la droite depuis la touche Maj pour rétablir les mots, un de plus à mesure que vous avancez. Fonctionne jusqu’à ce que vous tapiez ou déplaciez le curseur."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous avez supprimé quelque chose par erreur ? Faites glisser votre doigt vers la droite depuis la touche Maj pour rétablir les mots, un de plus à mesure que vous avancez. Fonctionne jusqu’à ce que vous tapiez ou déplaciez le curseur."
+          }
+        }
+      }
+    },
     "Diagnostics" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17139,6 +17174,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Glisser pour supprimer des mots"
+          }
+        }
+      }
+    },
+    "Swipe to Restore Words" : {
+      "comment" : "Keyboard settings toggle that lets the user bring back words they just deleted by sliding a finger right from the keyboard's Shift key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wischen zum Wiederherstellen von Wörtern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deslizar para recuperar palabras"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deslizar para recuperar palabras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glisser pour rétablir des mots"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Glisser pour rétablir des mots"
           }
         }
       }

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
 /// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then Swipe to Delete
-/// Words with how it works, then the Languages row that opens `KeyboardLanguagesSettingsView`, then
-/// the layout options with their descriptions,
+/// Words and Swipe to Restore Words with how they work, then the Languages row that opens
+/// `KeyboardLanguagesSettingsView`, then the layout options with their descriptions,
 /// then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
@@ -24,6 +24,7 @@ struct KeyboardSettingsView: View {
                     KeyboardToolbarCard()
                     typingSection
                     deleteSwipeSection
+                    restoreSwipeSection
                     languagesSection
                     classicThemeSection
                         .appHighlightGlow(isActive: glowingSection == .classicTheme)
@@ -171,6 +172,19 @@ struct KeyboardSettingsView: View {
                     KeyboardDeleteSwipeDistancesView()
                 }
             }
+        }
+    }
+
+    /// The swipe from Shift that brings back words delete just deleted, with how it works, since
+    /// the keyboard itself never shows it.
+    private var restoreSwipeSection: some View {
+        AppCard {
+            SettingsRow(
+                icon: "shift",
+                title: KeyboardSettingsCopy.restoreSwipeTitle,
+                description: KeyboardSettingsCopy.restoreSwipeDescription,
+                isOn: $settingsStore.restoreSwipeEnabled
+            )
         }
     }
 

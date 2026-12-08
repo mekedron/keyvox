@@ -6,13 +6,15 @@ import UIKit
 /// Each finger is followed separately. A character types when its finger lifts, or as
 /// soon as another finger lands (rollover), so overlapping two-thumb taps always type in
 /// the order they landed. Delete repeats while held, as the system keyboard's does, even once
-/// the finger slides off it; a held space bar becomes a cursor trackpad, a swipe across it, from
-/// one end toward the other, switches the typing language, holding the
-/// alternate-symbols key opens Compact Keys, holding a key that offers more characters, such
-/// as accented letters, opens their popup, where the finger picks one, and the globe's finger is
-/// the system's, which moves on to the next keyboard or, held, lists them. Where the keyboard may
-/// split, two fingers spreading apart or pinching together split or join it and type nothing
-/// (`KeyboardKeyGridView+Split`).
+/// the finger slides off it, or, slid left first, deletes whole words
+/// (`KeyboardKeyGridView+DeleteSwipe`); a finger sliding right from Shift puts back what delete
+/// just deleted (`KeyboardKeyGridView+RestoreSwipe`); a held space bar becomes a cursor
+/// trackpad, a swipe across it, from one end toward the other, switches the typing language,
+/// holding the alternate-symbols key opens Compact Keys, holding a key that offers more
+/// characters, such as accented letters, opens their popup, where the finger picks one, and the
+/// globe's finger is the system's, which moves on to the next keyboard or, held, lists them.
+/// Where the keyboard may split, two fingers spreading apart or pinching together split or join it
+/// and type nothing (`KeyboardKeyGridView+Split`).
 extension KeyboardKeyGridView {
     func configureTouchRouter() {
         touchRouter.onTouchesBegan = { [weak self] touches, event in
@@ -37,6 +39,7 @@ extension KeyboardKeyGridView {
         compactKeysHoldController.cancel()
         deleteRepeatController.cancel()
         stopDeleteSwipes()
+        stopRestoreSwipes()
         cancelHeldKey()
         touchSessions.removeAll()
         heldBackCharacters.removeAll()
@@ -52,8 +55,9 @@ extension KeyboardKeyGridView {
         guard isKeyboardEnabled else { return }
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             let location = touch.location(in: self)
-            // A finger landing ends a delete swipe under way, keeping what it deleted.
+            // A finger landing ends a delete or restore swipe under way, keeping what it did.
             stopDeleteSwipes()
+            stopRestoreSwipes()
             // A finger landing types the taps it settles and ends a swipe under way, so their
             // letters and word go in before this key.
             typeUndecidedTouches()
@@ -87,6 +91,8 @@ extension KeyboardKeyGridView {
                 beginHeldKey(for: session)
             case .delete:
                 pressDeleteKey(session)
+            case .shift:
+                pressShiftKey(session)
             case .space:
                 trackpadOriginKeyView = hitKey
                 trackpadActivationFeedback.prepare()
@@ -119,6 +125,9 @@ extension KeyboardKeyGridView {
                 return
             }
             if followSwipe(session, for: touch, event: event) {
+                continue
+            }
+            if followShiftKey(session, to: location) {
                 continue
             }
             switch session.kind {
@@ -211,6 +220,10 @@ extension KeyboardKeyGridView {
                 deliverHeldKey(from: session)
                 continue
             }
+            if releaseShiftKey(session) {
+                // A swipe from Shift presses nothing as it lifts.
+                continue
+            }
 
             switch session.kind {
             case .delete:
@@ -269,6 +282,7 @@ extension KeyboardKeyGridView {
             if session === heldKeyTouchSession {
                 cancelHeldKey()
             }
+            releaseShiftKey(session)
             switch session.kind {
             case .delete:
                 releaseDeleteKey(session, lifted: false)
@@ -460,6 +474,7 @@ extension KeyboardKeyGridView {
         cancelHeldKey()
         deleteRepeatController.cancel()
         stopDeleteSwipes()
+        stopRestoreSwipes()
         compactKeysHoldController.cancel()
         for (id, session) in touchSessions where session.kind != .space && session.kind != .nextKeyboard {
             // The swipe gate lets go of them too, or it would count them as fingers still down.

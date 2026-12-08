@@ -130,8 +130,10 @@ struct AppSettingsStoreTests {
         #expect(store.predictiveTextEnabled)
         #expect(store.swipeTypingEnabled)
         #expect(store.deleteSwipeEnabled)
+        #expect(store.restoreSwipeEnabled)
         #expect(store.periodShortcutEnabled)
         #expect(KeyboardAppSettingsStore(defaults: defaults).isDeleteSwipeEnabled)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isRestoreSwipeEnabled)
     }
 
     @Test func disabledKeyboardTypingTogglesPersistForTheKeyboard() {
@@ -145,6 +147,7 @@ struct AppSettingsStoreTests {
         store.predictiveTextEnabled = false
         store.swipeTypingEnabled = false
         store.deleteSwipeEnabled = false
+        store.restoreSwipeEnabled = false
         store.periodShortcutEnabled = false
         let keyboardSettings = KeyboardAppSettingsStore(defaults: defaults)
 
@@ -154,8 +157,10 @@ struct AppSettingsStoreTests {
         #expect(keyboardSettings.isPredictiveTextEnabled == false)
         #expect(keyboardSettings.isSwipeTypingEnabled == false)
         #expect(keyboardSettings.isDeleteSwipeEnabled == false)
+        #expect(keyboardSettings.isRestoreSwipeEnabled == false)
         #expect(keyboardSettings.isPeriodShortcutEnabled == false)
         #expect(AppSettingsStore(defaults: defaults).deleteSwipeEnabled == false)
+        #expect(AppSettingsStore(defaults: defaults).restoreSwipeEnabled == false)
     }
 
     @Test func deleteSwipeDistancesStartStandardAndPersistForTheKeyboard() {

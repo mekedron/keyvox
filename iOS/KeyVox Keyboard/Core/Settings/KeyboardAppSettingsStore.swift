@@ -224,6 +224,13 @@ final class KeyboardAppSettingsStore {
         KeyboardDeleteSwipeDistances(defaults: defaults)
     }
 
+    /// Whether a finger sliding right from Shift puts back the words delete just deleted; read as a
+    /// finger lands on Shift while there are words to put back, so a change in the KeyVox app
+    /// applies to the next one.
+    var isRestoreSwipeEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.restoreSwipeEnabled) as? Bool ?? true
+    }
+
     var isEmojiKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
     }

@@ -1,7 +1,8 @@
 import Foundation
 
 /// The text a delete swipe deletes words from and puts them back into: the field's text before the
-/// cursor (`KeyboardTextInputController`), or the emoji search's text while searching.
+/// cursor (`KeyboardTextInputController`), or the emoji search's text while searching. A restore
+/// swipe from Shift puts words back into the field's text through it too.
 protocol KeyboardDeleteSwipeText: AnyObject {
     /// The text before the cursor as the field shows it, which may be only the end of what it holds.
     var textBeforeCursor: String? { get }
@@ -9,6 +10,13 @@ protocol KeyboardDeleteSwipeText: AnyObject {
     func deleteCharactersBackward(_ count: Int)
     /// Types `text` at the cursor exactly as given.
     func insertExactly(_ text: String)
+    /// Remembers that `deleted`, the end of `before`, the text before the cursor, was just deleted
+    /// to leave `after`, so a swipe from Shift can put it back; the emoji search remembers nothing.
+    func rememberDeletion(_ deleted: String, from before: String, leaving after: String)
+}
+
+extension KeyboardDeleteSwipeText {
+    func rememberDeletion(_ deleted: String, from before: String, leaving after: String) {}
 }
 
 /// Whether a finger on delete may swipe to delete words.
@@ -35,7 +43,9 @@ enum KeyboardDeleteSwipe {
 /// before the cursor one at a time, as `KeyboardWordDeletion` measures them, keeping the text of
 /// each so sliding back puts them back exactly, the last deleted first. It deletes only text it can
 /// read before the cursor, so all of it can be put back: once the field shows no more, a further
-/// step deletes nothing. Committing keeps what is deleted and forgets the rest.
+/// step deletes nothing. Committing keeps what is deleted and forgets the rest; the field's text
+/// still remembers each word deleted (`rememberDeletion`), so a swipe right from Shift can put the
+/// words back after the swipe ends.
 final class KeyboardDeleteSwipeSession {
     private let text: any KeyboardDeleteSwipeText
     /// The text before the cursor before the press deleted.
@@ -104,10 +114,12 @@ final class KeyboardDeleteSwipeSession {
         let count = KeyboardWordDeletion.span(ofWords: 1, endingText: before).characterCount
         guard count > 0 else { return false }
         text.deleteCharactersBackward(count)
-        let deleted = Self.deletedText(from: before, leaving: text.textBeforeCursor ?? "", characterCount: count)
+        let after = text.textBeforeCursor ?? ""
+        let deleted = Self.deletedText(from: before, leaving: after, characterCount: count)
             ?? String(before.suffix(count))
         guard deleted.isEmpty == false else { return false }
         deletedWords.append(deleted)
+        text.rememberDeletion(deleted, from: before, leaving: after)
         return true
     }
 

@@ -22,6 +22,10 @@ extension KeyboardViewController {
             // Each step below can update the keyboard; it is updated once, after the last.
             updatingUIOnce {
                 dropPendingSwipes()
+                // What delete deleted in another field, or before the keyboard last went away, is
+                // never put back here.
+                endRestoreSwipe(updatesTyping: false)
+                textInputController.forgetDeletedText()
                 typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
                 updateSwipeTyping()
                 fieldHasLetters = fieldHoldsLetters()

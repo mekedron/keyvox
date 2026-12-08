@@ -47,6 +47,10 @@ final class KeyboardViewController: UIInputViewController {
         },
         didEdit: { [weak self] in
             self?.predictionCoordinator.textWasEdited()
+        },
+        // As read at the last change to the text or cursor, so remembering a deletion reads nothing.
+        documentIdentifier: { [weak self] in
+            self?.predictionCoordinator.swipePlace?.document
         }
     )
     /// The one connection to the Transcription AU extension, shared by dictation and by restyles
@@ -254,6 +258,9 @@ final class KeyboardViewController: UIInputViewController {
     /// The delete swipe of the finger on delete, from its landing until it is done, and whether it
     /// edits the field rather than the emoji search (`KeyboardViewController+DeleteSwipe`).
     var deleteSwipe: (session: KeyboardDeleteSwipeSession, editsField: Bool)?
+    /// The restore swipe of the finger on Shift, from its landing until it is done
+    /// (`KeyboardViewController+RestoreSwipe`).
+    var restoreSwipe: KeyboardRestoreSwipeSession?
     let emojiFrequentlyUsedStore = KeyboardEmojiFrequentlyUsedStore()
     let emojiSkinToneStore = KeyboardEmojiSkinToneStore()
     /// Whether the last dictation is still as it landed, so the toolbar offers the dictation
