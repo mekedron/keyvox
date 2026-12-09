@@ -1193,3 +1193,26 @@ regions, likelier words in context take the slots: "es un pe" offers "personaje"
 
 Common profanity the dictionary keeps came up as rarely as before: in 1 to 3 bars of a set's 17,000
 to 23,000, among them "dick" for "Hey, Tom, d" ("Tom, Dick and Harry"), where the word meant was "did".
+
+### Next words
+
+Between words, the bar ranks its candidates by the context model alone: the dictionary's few next
+words for the word before, which the LatinIME search gives, and the user's phrase continuations. The
+words that most often follow the word before (`word_followers.txt`, 12 for each of the language's
+3,000 commonest words) joined them only while the user picked the bar's words in a row; they now
+always do. Scored as above, the next word in the bar's top 1 and 3 slots, with the change in points
+and its 95% interval:
+
+| Set | Top 1 | Top 3 |
+| --- | --- | --- |
+| en dialogue | 20.25% → 20.70% (+0.4, +0.0 to +0.9) | 31.6% → 32.9% (+1.3, +0.6 to +2.0) |
+| en chat | 12.7% → 12.7% (0.0, -0.3 to +0.2) | 20.9% → 21.0% (+0.1, -0.4 to +0.5) |
+| ru chats | 8.74% → 8.96% (+0.2, +0.1 to +0.4) | 15.1% → 15.7% (+0.6, +0.3 to +0.8) |
+| ru chat | 10.5% → 10.7% (+0.2, +0.0 to +0.3) | 18.9% → 19.4% (+0.5, +0.3 to +0.7) |
+
+A next-word bar took about 0.1 ms more, 0.15 to 0.25 ms in all. Scoring the dictionary's 1,024
+likeliest words as next words too gained 0.2 to 0.5 points more in simulation, but needs a walk through
+the whole dictionary, 40 to 70 ms, so it is left out. In the typing regression check 60 next-word
+bars changed and no text: in 6 the bar now offers the word the case meant (Spanish "muy" after "es",
+French "n'est" and "est"), in 2 it no longer does (French "vous", in both regions), and in 52 it
+offers it either way or neither.

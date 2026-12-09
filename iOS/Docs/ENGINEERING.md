@@ -2646,6 +2646,10 @@ Suggestions while a word is typed:
 - the engine keeps the 1,024 likeliest words under a first letter once a word begins with it, for as long as it lives: about 10 to 20 KB a letter, 0.3 MB of English and 0.6 MB of Russian once every letter has begun a word. A letter typed then costs a look through them and a ranking of 8 more words, 0.6 to 0.9 ms more after one letter on an Apple silicon Mac, about half that after more, and a walk under the letters only when they hold too few of the words under them; the first word that begins with a letter pays one walk through all its words, about 1 to 7 ms
 - they are words the dictionary offers, as the search's are: the bundled dictionaries leave out slur-class words when they are built, and a word marked as not a word or as blocked is never offered; the measurements are in `Tools/KeyVoxTypingModels/README.md`, "Completions in context"
 
+Next words:
+
+- between words the bar ranks by the context model alone the dictionary's few next words for the word before, the user's phrase continuations, and the words that most often follow the word before (`WordFollowers`, 12 for each of the 3,000 commonest words), so it offers the next word more often (`Tools/KeyVoxTypingModels/README.md`, "Next words"); while the user picks the bar's words in a row, the picks never run out of new words
+
 Word around the cursor:
 
 - a word the user taps out right before another word is suggested for on its own, and a suggestion tap replaces only the tapped letters and keeps the word after them

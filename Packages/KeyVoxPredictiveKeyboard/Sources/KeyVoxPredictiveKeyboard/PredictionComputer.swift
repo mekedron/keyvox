@@ -558,9 +558,10 @@ public final class PredictionComputer: @unchecked Sendable {
             touches: [],
             mode: .nextWord
         )
-        // While the user picks the bar's words in a row, the words that most often follow the last
-        // word join the dictionary's few, so the picks do not run out of new words.
-        let followers = request.pickedWords.isEmpty ? [] : engine.wordFollowers.words(after: previousWord)
+        // The words that most often follow the last word join the dictionary's few, ranked with
+        // them by the words before: the bar offers the next word more often, and while the user
+        // picks the bar's words in a row, the picks do not run out of new words.
+        let followers = engine.wordFollowers.words(after: previousWord)
         let scored = try ranker.rankNextWords(
             previousWords: request.previousWords,
             candidates: vocabulary.continuations(after: previousWord)
