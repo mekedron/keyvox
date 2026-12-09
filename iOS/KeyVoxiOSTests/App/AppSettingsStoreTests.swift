@@ -138,6 +138,20 @@ struct AppSettingsStoreTests {
         #expect(KeyboardAppSettingsStore(defaults: defaults).isRestoreSwipeEnabled)
     }
 
+    @Test func pageKeyShiftIsOffUntilTurnedOn() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let store = AppSettingsStore(defaults: defaults)
+
+        #expect(store.pageKeyShiftEnabled == false)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isPageKeyShiftEnabled == false)
+
+        store.pageKeyShiftEnabled = true
+
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isPageKeyShiftEnabled)
+        #expect(AppSettingsStore(defaults: defaults).pageKeyShiftEnabled)
+    }
+
     @Test func disabledKeyboardTypingTogglesPersistForTheKeyboard() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)

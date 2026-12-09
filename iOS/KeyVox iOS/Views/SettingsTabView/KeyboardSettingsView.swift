@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
 /// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then Adaptive Key
-/// Targets, Swipe to Delete Words, and Swipe to Restore Words with how they work, then the
+/// Targets, Swipe to Delete Words, Swipe to Restore Words, and 123 Works Like Shift with how they
+/// work, then the
 /// Languages row that opens `KeyboardLanguagesSettingsView`, then the layout options with their
 /// descriptions, the Emoji Key among them, then resetting what the keyboard learned from the
 /// user's typing.
@@ -27,6 +28,7 @@ struct KeyboardSettingsView: View {
                     adaptiveKeyTargetsSection
                     deleteSwipeSection
                     restoreSwipeSection
+                    pageKeyShiftSection
                     languagesSection
                     classicThemeSection
                         .appHighlightGlow(isActive: glowingSection == .classicTheme)
@@ -193,6 +195,19 @@ struct KeyboardSettingsView: View {
                 title: KeyboardSettingsCopy.restoreSwipeTitle,
                 description: KeyboardSettingsCopy.restoreSwipeDescription,
                 isOn: $settingsStore.restoreSwipeEnabled
+            )
+        }
+    }
+
+    /// The setting that makes 123 work like Shift, with how its taps work, since the keyboard itself
+    /// shows only the locked page.
+    private var pageKeyShiftSection: some View {
+        AppCard {
+            SettingsRow(
+                icon: "textformat.123",
+                title: KeyboardSettingsCopy.pageKeyShiftTitle,
+                description: KeyboardSettingsCopy.pageKeyShiftDescription,
+                isOn: $settingsStore.pageKeyShiftEnabled
             )
         }
     }

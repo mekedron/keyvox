@@ -159,6 +159,8 @@ final class KeyboardKeyGridView: UIView {
     var pageKeyPopup: PageKeyPopup?
     private(set) var letterCase: KeyboardLetterCase = .lowercase
     private(set) var accentKeyLabel: KeyboardAccentKeyLabel?
+    /// Whether ABC shows the symbol pages locked by a quick double tap on 123 (`setSymbolPagesLocked`).
+    private(set) var showsSymbolPagesLocked = false
     private(set) var isKeyboardEnabled = true
     weak var popupContainerView: UIView?
     weak var popupOwnerKeyView: KeyboardKeyView?
@@ -256,6 +258,14 @@ final class KeyboardKeyGridView: UIView {
         guard letterCase != self.letterCase else { return }
         self.letterCase = letterCase
         currentPage?.apply(letterCase: letterCase, isTrackpadModeActive: spaceTrackpadController.isActive)
+    }
+
+    /// Shows ABC lit, its title underlined, while the symbol pages are locked, as caps lock shows on
+    /// Shift, on the page showing and every page shown after it.
+    func setSymbolPagesLocked(_ locked: Bool) {
+        guard locked != showsSymbolPagesLocked else { return }
+        showsSymbolPagesLocked = locked
+        currentPage?.apply(symbolPagesLocked: locked, isTrackpadModeActive: spaceTrackpadController.isActive)
     }
 
     /// Shows the accent key as `label` says, or as the letter layout draws it when nil.
@@ -568,6 +578,7 @@ final class KeyboardKeyGridView: UIView {
         page.keyViews.forEach { $0.displayZoomScale = displayZoomScale }
         page.apply(letterCase: letterCase, isTrackpadModeActive: spaceTrackpadController.isActive)
         page.apply(accentKeyLabel: accentKeyLabel, isTrackpadModeActive: spaceTrackpadController.isActive)
+        page.apply(symbolPagesLocked: showsSymbolPagesLocked, isTrackpadModeActive: spaceTrackpadController.isActive)
         showLanguageCode()
         updateAllKeyStates()
         setNeedsLayout()

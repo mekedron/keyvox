@@ -237,6 +237,13 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.restoreSwipeEnabled) as? Bool ?? true
     }
 
+    /// Whether 123 works like Shift: a tap opens the symbol pages for one symbol, a quick double tap
+    /// locks them until ABC; off unless the user turns it on. Read at each tap on the page key, so a
+    /// change in the KeyVox app applies to the next one.
+    var isPageKeyShiftEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.pageKeyShiftEnabled) as? Bool ?? false
+    }
+
     /// Whether the bottom row shows the emoji key; the emoji keyboard itself is always there, a hold
     /// on the page key away.
     var isEmojiKeyEnabled: Bool {

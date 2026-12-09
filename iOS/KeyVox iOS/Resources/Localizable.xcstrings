@@ -463,6 +463,41 @@
         }
       }
     },
+    "123 Works Like Shift" : {
+      "comment" : "Keyboard settings toggle that makes the keyboard's 123 key behave like the Shift key: one tap opens the numbers and symbols for one symbol, a double tap keeps them open. 123 is the keyboard's numbers key label and stays as written.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "123 wie Umschalttaste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "123 como Mayúsculas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "123 como Mayúsculas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "123 comme Maj"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "123 comme Maj"
+          }
+        }
+      }
+    },
     "Adaptive Key Targets" : {
       "comment" : "Keyboard settings toggle: the keyboard quietly makes the keys of letters the user is likely to type next a little easier to hit, without changing how the keys look.",
       "localizations" : {
@@ -949,6 +984,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vitesse du curseur"
+          }
+        }
+      }
+    },
+    "Deleted something by mistake? Slide right from Shift, or from the key in its place on the number pages, to bring the words back, one more as you go. Works until you type or move the cursor." : {
+      "comment" : "Description under the Swipe to Restore Words toggle: right after deleting text with the keyboard's delete key, sliding a finger right from the Shift key, or on the number and symbol pages from the key where Shift usually is (#+= or 123), puts the deleted words back, one more word the farther the finger goes. It stops working once the user types something else or moves the cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Versehentlich etwas gelöscht? Wische von der Umschalttaste oder auf den Zahlenseiten von der Taste an ihrer Stelle nach rechts, um die Wörter zurückzuholen – je weiter, desto mehr. Funktioniert, bis du tippst oder den Cursor bewegst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Has borrado algo por error? Desliza el dedo hacia la derecha desde la tecla Mayúsculas, o desde la tecla que ocupa su lugar en las páginas de números, para recuperar las palabras, una más a medida que avanzas. Funciona hasta que escribas o muevas el cursor."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Borraste algo por error? Desliza el dedo hacia la derecha desde la tecla Mayúsculas, o desde la tecla que ocupa su lugar en las páginas de números, para recuperar las palabras, una más a medida que avanzas. Funciona hasta que escribas o muevas el cursor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous avez supprimé quelque chose par erreur ? Faites glisser votre doigt vers la droite depuis la touche Maj, ou depuis la touche à sa place sur les pages de chiffres, pour rétablir les mots, un de plus à mesure que vous avancez. Fonctionne jusqu’à ce que vous tapiez ou déplaciez le curseur."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous avez supprimé quelque chose par erreur ? Faites glisser votre doigt vers la droite depuis la touche Maj, ou depuis la touche à sa place sur les pages de chiffres, pour rétablir les mots, un de plus à mesure que vous avancez. Fonctionne jusqu’à ce que vous tapiez ou déplaciez le curseur."
           }
         }
       }
@@ -3294,6 +3364,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Changer de langue"
+          }
+        }
+      }
+    },
+    "Tap 123 to type numbers and one symbol, then the letters come back. Double tap 123 to keep numbers and symbols until you tap ABC." : {
+      "comment" : "Description under the 123 Works Like Shift toggle: after one tap on 123, the user can type any digits, and the keyboard goes back to letters after the first symbol (such as a period), space, or return. A quick double tap on 123 keeps the numbers and symbols open until the user taps ABC. 123 and ABC are the keyboard's key labels and stay as written.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf 123, um Zahlen und ein Zeichen einzugeben, danach kommen die Buchstaben zurück. Tippe zweimal auf 123, damit Zahlen und Zeichen bleiben, bis du auf ABC tippst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca 123 para escribir números y un símbolo; después vuelven las letras. Toca dos veces 123 para mantener los números y símbolos hasta que toques ABC."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca 123 para escribir números y un símbolo; después vuelven las letras. Toca dos veces 123 para mantener los números y símbolos hasta que toques ABC."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez 123 pour taper des chiffres et un symbole, puis les lettres reviennent. Touchez deux fois 123 pour garder les chiffres et symboles jusqu’à ce que vous touchiez ABC."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez 123 pour taper des chiffres et un symbole, puis les lettres reviennent. Touchez deux fois 123 pour garder les chiffres et symboles jusqu’à ce que vous touchiez ABC."
           }
         }
       }
@@ -7643,41 +7748,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Supprimer la voix?"
-          }
-        }
-      }
-    },
-    "Deleted something by mistake? Slide right from Shift to bring the words back, one more as you go. Works until you type or move the cursor." : {
-      "comment" : "Description under the Swipe to Restore Words toggle: right after deleting text with the keyboard's delete key, sliding a finger right from the Shift key puts the deleted words back, one more word the farther the finger goes. It stops working once the user types something else or moves the cursor.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Versehentlich etwas gelöscht? Wische von der Umschalttaste nach rechts, um die Wörter zurückzuholen – je weiter, desto mehr. Funktioniert, bis du tippst oder den Cursor bewegst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "¿Has borrado algo por error? Desliza el dedo hacia la derecha desde la tecla Mayúsculas para recuperar las palabras, una más a medida que avanzas. Funciona hasta que escribas o muevas el cursor."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "¿Borraste algo por error? Desliza el dedo hacia la derecha desde la tecla Mayúsculas para recuperar las palabras, una más a medida que avanzas. Funciona hasta que escribas o muevas el cursor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous avez supprimé quelque chose par erreur ? Faites glisser votre doigt vers la droite depuis la touche Maj pour rétablir les mots, un de plus à mesure que vous avancez. Fonctionne jusqu’à ce que vous tapiez ou déplaciez le curseur."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous avez supprimé quelque chose par erreur ? Faites glisser votre doigt vers la droite depuis la touche Maj pour rétablir les mots, un de plus à mesure que vous avancez. Fonctionne jusqu’à ce que vous tapiez ou déplaciez le curseur."
           }
         }
       }

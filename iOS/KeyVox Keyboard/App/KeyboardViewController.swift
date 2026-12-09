@@ -154,6 +154,11 @@ final class KeyboardViewController: UIInputViewController {
     }
     var symbolPage: KeyboardSymbolPage = .letters {
         didSet {
+            if symbolPage == .letters, oldValue != .letters {
+                // However the letters came back, the symbol pages next open as 123 opens them.
+                symbolPageReturnTracker.leaveSymbolPages()
+                applySymbolPageLock()
+            }
             if symbolPage.keepsToolbarRow(emojiPanel: emojiPanel)
                 != oldValue.keepsToolbarRow(emojiPanel: emojiPanel) {
                 updatePrimaryViewHeight()
@@ -907,6 +912,9 @@ final class KeyboardViewController: UIInputViewController {
                isCompactKeysActive: appSettingsStore.isCompactKeysActive
            ) == .compact {
             keysMode = .compact
+        }
+        if handlePageKeyTap(activation) {
+            return true
         }
         updateSymbolPage(for: kind)
         if let handled = handleTypingActivation(activation) {
