@@ -1,9 +1,10 @@
 import KeyVoxEmoji
 import UIKit
 
-/// The emoji page: the emoji key opens it in the key grid's place, an emoji tapped there types as
-/// a key does, its delete key deletes as the grid's does, and its bar's first key returns to the
-/// keys the user types on: Compact Keys or the 123 page for those who use them, the letters
+/// The emoji page: the emoji key opens it in the key grid's place, and so does the emoji keyboard
+/// picked from the held page key's list (`KeyboardKeyGridView+PageKey`); an emoji tapped there
+/// types as a key does, its delete key deletes as the grid's does, and its bar's first key returns
+/// to the keys the user types on: Compact Keys or the 123 page for those who use them, the letters
 /// otherwise.
 extension KeyboardViewController {
     func openEmojiPage() {
@@ -92,9 +93,9 @@ extension KeyboardViewController {
     /// The emoji the suggestion bar offers for `word`, in the skin tones the user chose, the ones
     /// they used most first, as on the system keyboard. The bar offers none until the user types
     /// an emoji, not for only opening the emoji page, and keeps offering them once they have, also
-    /// after the keyboard starts again.
+    /// after the keyboard starts again, with or without the emoji key on the bottom row.
     func barEmoji(for word: String) -> [String] {
-        guard appSettingsStore.isEmojiKeyboardEnabled, emojiFrequentlyUsedStore.frequentlyUsed.hasUses else { return [] }
+        guard emojiFrequentlyUsedStore.frequentlyUsed.hasUses else { return [] }
         let emoji = KeyboardEmojiPredictionsIndex.shared.wordEmoji(for: word).map { emojiSkinToneStore.chosenTones[$0] ?? $0 }
         return emojiFrequentlyUsedStore.frequentlyUsed.ordering(emoji)
     }

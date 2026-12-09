@@ -9310,37 +9310,37 @@
         }
       }
     },
-    "Emoji Keyboard" : {
-      "comment" : "Keyboard settings toggle that shows or hides the emoji keyboard.",
+    "Emoji Key" : {
+      "comment" : "Keyboard settings toggle that shows or hides the emoji key next to the 123 key on the keyboard's bottom row. The emoji keyboard itself stays available either way.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Emoji-Tastatur"
+            "value" : "Emoji-Taste"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Teclado de emojis"
+            "value" : "Tecla de emojis"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Teclado de emojis"
+            "value" : "Tecla de emojis"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Clavier Emoji"
+            "value" : "Touche Emoji"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Clavier émoji"
+            "value" : "Touche émoji"
           }
         }
       }
@@ -20254,6 +20254,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Bienvenue dans KeyVox"
+          }
+        }
+      }
+    },
+    "When it’s off, hold 123 to open emoji." : {
+      "comment" : "Description under the Emoji Key toggle: without the emoji key on the keyboard, pressing and holding the 123 key shows a small menu where the user picks emoji to open the emoji keyboard. 123 is the keyboard's numbers key label and stays as written.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wenn die Taste aus ist, halte 123 gedrückt, um die Emojis zu öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si la tecla está desactivada, mantén pulsado 123 para abrir los emojis."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si la tecla está desactivada, mantén presionado 123 para abrir los emojis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque la touche est désactivée, appuyez longuement sur 123 pour ouvrir les Emoji."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque la touche est désactivée, appuyez de façon prolongée sur 123 pour ouvrir les émojis."
           }
         }
       }

@@ -4,8 +4,8 @@ import SwiftUI
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
 /// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then Swipe to Delete
 /// Words and Swipe to Restore Words with how they work, then the Languages row that opens
-/// `KeyboardLanguagesSettingsView`, then the layout options with their descriptions,
-/// then resetting what the keyboard learned from the user's typing.
+/// `KeyboardLanguagesSettingsView`, then the layout options with their descriptions, the Emoji Key
+/// among them, then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
@@ -33,6 +33,7 @@ struct KeyboardSettingsView: View {
                     if hingePresence.hasHinge {
                         splitKeyboardSection
                     }
+                    emojiKeySection
                     compactKeysSection
                         .appHighlightGlow(isActive: glowingSection == .compactKeys)
                         .id(KeyboardSettingsSection.compactKeys)
@@ -135,13 +136,6 @@ struct KeyboardSettingsView: View {
                     )
                     divider
                     SettingsRow(
-                        // Drawn as an outline on this always-dark screen.
-                        icon: "face.smiling.inverse",
-                        title: KeyboardSettingsCopy.emojiKeyboardTitle,
-                        isOn: $settingsStore.emojiKeyboardEnabled
-                    )
-                    divider
-                    SettingsRow(
                         icon: "space",
                         title: KeyboardSettingsCopy.periodShortcutTitle,
                         isOn: $settingsStore.periodShortcutEnabled
@@ -220,6 +214,20 @@ struct KeyboardSettingsView: View {
                     isOn: $settingsStore.leftHandedKeyboardLayoutEnabled
                 )
             }
+        }
+    }
+
+    /// The emoji key on the keyboard's bottom row, with where the emoji keyboard is without it, as
+    /// the keyboard itself never says.
+    private var emojiKeySection: some View {
+        AppCard {
+            SettingsRow(
+                // Drawn as an outline on this always-dark screen.
+                icon: "face.smiling.inverse",
+                title: KeyboardSettingsCopy.emojiKeyTitle,
+                description: KeyboardSettingsCopy.emojiKeyDescription,
+                isOn: $settingsStore.emojiKeyEnabled
+            )
         }
     }
 

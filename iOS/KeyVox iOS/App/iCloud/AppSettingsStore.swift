@@ -381,9 +381,11 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
-    @Published var emojiKeyboardEnabled: Bool {
+    /// Whether the keyboard's bottom row shows the emoji key; without it, holding the page key opens
+    /// the emoji keyboard.
+    @Published var emojiKeyEnabled: Bool {
         didSet {
-            defaults.set(emojiKeyboardEnabled, forKey: UserDefaultsKeys.emojiKeyboardEnabled)
+            defaults.set(emojiKeyEnabled, forKey: UserDefaultsKeys.emojiKeyEnabled)
         }
     }
 
@@ -508,7 +510,7 @@ final class AppSettingsStore: ObservableObject {
         deleteSwipeStartDistance = deleteSwipeDistances.start
         deleteSwipeWordDistance = deleteSwipeDistances.word
         restoreSwipeEnabled = defaults.object(forKey: UserDefaultsKeys.restoreSwipeEnabled) as? Bool ?? true
-        emojiKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
+        emojiKeyEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyEnabled) as? Bool ?? true
         periodShortcutEnabled = defaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
         opensOnNumberPage = defaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false
         preferBuiltInMicrophone = defaults.object(forKey: UserDefaultsKeys.preferBuiltInMicrophone) as? Bool ?? true

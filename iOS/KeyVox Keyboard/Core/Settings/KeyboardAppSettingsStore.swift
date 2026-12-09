@@ -231,8 +231,10 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.restoreSwipeEnabled) as? Bool ?? true
     }
 
-    var isEmojiKeyboardEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
+    /// Whether the bottom row shows the emoji key; the emoji keyboard itself is always there, a hold
+    /// on the page key away.
+    var isEmojiKeyEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.emojiKeyEnabled) as? Bool ?? true
     }
 
     var isPeriodShortcutEnabled: Bool {
