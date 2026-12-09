@@ -11,6 +11,7 @@
 #include <mutex>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unordered_map>
@@ -39,6 +40,9 @@ namespace {
 
 thread_local std::string lastError;
 constexpr int kInternalCandidateCount = 32;
+/// How many of the likeliest words under a first letter the context completions keep
+/// (`Engine::likeliestWordsUnder`).
+constexpr size_t kLetterWordCount = KVPK_CONTEXT_COMPLETION_LETTER_WORDS;
 
 template <typename T>
 T readValue(const uint8_t *data) {
@@ -82,8 +86,8 @@ private:
     size_t size_ = 0;
 };
 
-uint64_t fnv1a64(const std::string &first, bool separator = false,
-                 const std::string &second = {}) {
+uint64_t fnv1a64(std::string_view first, bool separator = false,
+                 std::string_view second = {}) {
     uint64_t value = 14695981039346656037ULL;
     auto observe = [&value](uint8_t byte) {
         value ^= byte;
@@ -95,9 +99,9 @@ uint64_t fnv1a64(const std::string &first, bool separator = false,
     return value;
 }
 
-uint64_t fnv1a64Triple(const std::string &older,
-                       const std::string &previous,
-                       const std::string &candidate) {
+uint64_t fnv1a64Triple(std::string_view older,
+                       std::string_view previous,
+                       std::string_view candidate) {
     uint64_t value = 14695981039346656037ULL;
     auto observe = [&value](uint8_t byte) {
         value ^= byte;
@@ -139,7 +143,7 @@ public:
         }
     }
 
-    std::pair<double, double> unigram(const std::string &word) const {
+    std::pair<double, double> unigram(std::string_view word) const {
         const uint8_t *entry = lookup(unigramOffset_, unigramCount_, 9, fnv1a64(word));
         if (!entry) {
             return {0.0, std::log(1.0 / static_cast<double>(std::max<uint64_t>(1, totalTokens_)))};
@@ -152,8 +156,8 @@ public:
         };
     }
 
-    std::array<double, 3> bigram(const std::string &previous,
-                                  const std::string &candidate) const {
+    std::array<double, 3> bigram(std::string_view previous,
+                                  std::string_view candidate) const {
         if (previous.empty()) return {0.0, std::log(0.25), 0.0};
         const uint8_t *entry = lookup(
             bigramOffset_, bigramCount_, 10, fnv1a64(previous, true, candidate)
@@ -166,9 +170,9 @@ public:
         };
     }
 
-    std::array<double, 3> trigram(const std::string &older,
-                                  const std::string &previous,
-                                  const std::string &candidate) const {
+    std::array<double, 3> trigram(std::string_view older,
+                                  std::string_view previous,
+                                  std::string_view candidate) const {
         if (older.empty() || previous.empty() || trigramCount_ == 0) {
             return {0.0, std::log(0.1), 0.0};
         }
@@ -699,6 +703,85 @@ public:
         return true;
     }
 
+    /// The `breadth` words under `prefix` the dictionary finds likeliest on their own, other than
+    /// `prefix` itself, ranked again by how likely the context model finds each after the words
+    /// before, likeliest first; ties keep the dictionary's order. The words are read from the
+    /// likeliest words under the prefix's first letter (`likeliestWordsUnder`) when those hold
+    /// enough of them, and the dictionary is walked under the prefix otherwise, so each typed
+    /// letter of a word costs a look through at most `kLetterWordCount` words rather than a walk
+    /// through the thousands under its first letters.
+    bool contextCompletions(const char *prefix,
+                            const char *previousWord,
+                            const char *olderWord,
+                            int32_t breadth,
+                            int32_t maxCount,
+                            KVPKPredictionResult *result) {
+        if (!result || !prefix) return false;
+        std::lock_guard<std::mutex> lock(mutex_);
+        std::memset(result, 0, sizeof(*result));
+        const std::string typed(prefix);
+        const std::vector<int> codePoints = utf8CodePoints(typed);
+        if (codePoints.empty() || codePoints.size() >= MAX_WORD_LENGTH || breadth <= 0
+                || maxCount <= 0) {
+            return true;
+        }
+        // The `breadth` likeliest words under the prefix, the prefix itself among them when it is
+        // a word, from the first letter's likeliest words while they hold that many.
+        const size_t wanted = static_cast<size_t>(breadth);
+        std::vector<std::string_view> words;
+        words.reserve(std::min<size_t>(wanted, kLetterWordCount));
+        const LetterWords &letterWords = likeliestWordsUnder(codePoints.front());
+        size_t found = 0;
+        size_t start = 0;
+        for (const uint32_t end : letterWords.ends) {
+            if (found == wanted) break;
+            const std::string_view word(letterWords.spellings.data() + start, end - start);
+            start = end;
+            if (word.compare(0, typed.size(), typed) != 0) continue;
+            ++found;
+            if (word.size() > typed.size()) words.push_back(word);
+        }
+        std::vector<std::string> walked;
+        if (found < wanted && !letterWords.isComplete) {
+            std::vector<std::vector<int>> likeliest;
+            dictionary_->getDictionaryStructurePolicy()->getLikeliestWordsWithPrefix(
+                CodePointArrayView(codePoints.data(), codePoints.size()), breadth, &likeliest
+            );
+            walked.reserve(likeliest.size());
+            for (const std::vector<int> &word : likeliest) {
+                if (word.size() > codePoints.size()) walked.push_back(utf8String(word));
+            }
+            words.assign(walked.begin(), walked.end());
+        }
+
+        const std::string previous = previousWord ? previousWord : "";
+        const std::string older = olderWord ? olderWord : "";
+        std::vector<std::pair<double, size_t>> scored;
+        scored.reserve(words.size());
+        for (size_t index = 0; index < words.size(); ++index) {
+            scored.push_back({contextLogProbability(words[index], previous, older), index});
+        }
+        const size_t count = std::min<size_t>(
+            scored.size(), std::min<int32_t>(maxCount, KVPK_MAX_SUGGESTIONS)
+        );
+        std::partial_sort(
+            scored.begin(), scored.begin() + static_cast<std::ptrdiff_t>(count), scored.end(),
+            [](const std::pair<double, size_t> &left, const std::pair<double, size_t> &right) {
+                if (left.first != right.first) return left.first > right.first;
+                return left.second < right.second;
+            }
+        );
+        std::vector<NativeCandidate> candidates;
+        for (size_t index = 0; index < count; ++index) {
+            NativeCandidate candidate;
+            candidate.word = std::string(words[scored[index].second]);
+            candidate.probability = scored[index].first;
+            candidates.push_back(std::move(candidate));
+        }
+        writeSuggestions(candidates, result);
+        return true;
+    }
+
     /// The user's own words the typed letters and touches could be heading for,
     /// completions and near misses alike, searched the way the bundled dictionary is.
     bool predictPersonal(const char *typedWord,
@@ -1165,6 +1248,58 @@ private:
         return actionModel_.probability(features.data(), features.size());
     }
 
+    /// The words under one first letter the dictionary finds likeliest on their own, likeliest
+    /// first, kept once a word begins with the letter.
+    struct LetterWords {
+        /// Each word's UTF-8 spelling, one after another; a word ends where its entry in `ends`
+        /// says and begins where the one before ends.
+        std::string spellings;
+        std::vector<uint32_t> ends;
+        /// Whether these are all the letter's words.
+        bool isComplete = false;
+    };
+
+    /// The `kLetterWordCount` words under `letter` the dictionary finds likeliest on their own,
+    /// listed by a walk through all its words the first time a word begins with it and kept
+    /// while the engine lives: about 10 to 20 KB a letter. Call with `mutex_` held.
+    const LetterWords &likeliestWordsUnder(int letter) {
+        if (const auto found = letterWords_.find(letter); found != letterWords_.end()) {
+            return found->second;
+        }
+        std::vector<std::vector<int>> words;
+        dictionary_->getDictionaryStructurePolicy()->getLikeliestWordsWithPrefix(
+            CodePointArrayView(&letter, 1), static_cast<int>(kLetterWordCount), &words
+        );
+        LetterWords listed;
+        listed.ends.reserve(words.size());
+        for (const std::vector<int> &word : words) {
+            for (const int codePoint : word) appendUtf8(codePoint, &listed.spellings);
+            listed.ends.push_back(static_cast<uint32_t>(listed.spellings.size()));
+        }
+        listed.spellings.shrink_to_fit();
+        listed.isComplete = words.size() < kLetterWordCount;
+        return letterWords_.emplace(letter, std::move(listed)).first->second;
+    }
+
+    /// How likely `word` is after `previous` and `older`, as a natural log, weighed as
+    /// ContextLanguageScorer weighs `analyzeWord`'s reading, which this must match: an observed
+    /// three-word sequence scores its own probability, an observed pair its probability backed
+    /// off once when `older` is given, and otherwise the word's frequency backed off once for
+    /// each word given before it.
+    double contextLogProbability(std::string_view word,
+                                 std::string_view previous,
+                                 std::string_view older) const {
+        static const double backoff = std::log(0.4);
+        const int levels = (previous.empty() ? 0 : 1) + (older.empty() ? 0 : 1);
+        if (levels == 2) {
+            const auto trigram = context_.trigram(older, previous, word);
+            if (trigram[2] > 0) return trigram[1];
+        }
+        const auto bigram = context_.bigram(previous, word);
+        if (bigram[2] > 0) return bigram[1] + (levels == 2 ? backoff : 0.0);
+        return context_.unigram(word).second + levels * backoff;
+    }
+
     static int nativeTopScore(const std::vector<NativeCandidate> &candidates) {
         int score = INT32_MIN;
         for (const NativeCandidate &candidate : candidates) {
@@ -1198,6 +1333,9 @@ private:
     std::unique_ptr<DicTraverseSession> spaceSession_;
     std::unordered_map<int, KVPKKeyGeometry> keyByCodePoint_;
     ContextArtifact context_;
+    /// The likeliest words under each first letter the context completions have read, by the
+    /// letter's code point.
+    std::unordered_map<int, LetterWords> letterWords_;
     TreeModel correctionRanker_;
     TreeModel completionRanker_;
     TreeModel actionModel_;
@@ -1374,6 +1512,30 @@ bool KVPKEngineWordsWithPrefix(
         return false;
     } catch (...) {
         lastError = "unknown prefix lookup error";
+        return false;
+    }
+}
+
+bool KVPKEngineContextCompletions(
+    KVPKEngineRef engine,
+    const char *prefix,
+    const char *previousWord,
+    const char *olderWord,
+    int32_t breadth,
+    int32_t maxCount,
+    KVPKPredictionResult *result
+) {
+    if (!engine) return false;
+    try {
+        lastError.clear();
+        return static_cast<Engine *>(engine)->contextCompletions(
+            prefix, previousWord, olderWord, breadth, maxCount, result
+        );
+    } catch (const std::exception &error) {
+        lastError = error.what();
+        return false;
+    } catch (...) {
+        lastError = "unknown context completion error";
         return false;
     }
 }

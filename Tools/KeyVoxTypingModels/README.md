@@ -1055,3 +1055,164 @@ slip with the dictionary's "'" (5), German "wars" and Russian "найдет" kep
 had been corrected to "war's" and "найдёт" (2), and 3 words wrong either way. Most of the other
 changes are the bar's typed letters, now the letters meant ("ппрст" became "пррст", "mrfv" "merc",
 "tdsti" "testi"), and the suggestions for them.
+
+## Completions in context
+
+While a word is typed, the suggestion bar ranks its candidates on one score: how likely each word is
+after the words before, from the bundled context model, weighed, less what the touches cost as the
+word's beginning (`SuggestionCandidateRanker`). The candidates were the LatinIME search's completions
+and corrections, at most 8 of each, which the search picks by the dictionary's own frequency, and the
+user's words; after a letter or two the word the words before call for was often not among them
+("Good m" offered "man" and "my", "с п" "по" and "при"). `PredictiveEngine.contextCompletions` adds
+the words under the typed letters the context model finds likeliest: of the words under them the
+dictionary finds likeliest on their own, 1,024 after one letter and 256 after more, the 8 the context
+model scores best, each scored as the ranker scores it (`ContextLanguageScorer`), join the ranking
+("morning" and "man", "помощью" and "по"). What space does reads only the candidates it read before.
+
+The native engine keeps the 1,024 likeliest words under a first letter once a word begins with it,
+so a letter typed costs a look through them, and walks the dictionary under the typed letters only
+when they hold fewer of the words under them than are asked for; the words are the same either way.
+
+### What is measured
+
+Each set is 1,000 sentences no context model or dictionary here was built from, of 3 to 25 words in
+the language's letters with light punctuation, at most 2 from a conversation, drawn with a fixed seed:
+
+- English dialogue: the DailyDialog test split, human-written dialogues;
+- English chat: English user turns of up to 50 words from WildChat-4.8M's files 59 to 62 of 86;
+- Russian chats: Telegram chat pairs marked relevant in the first 60 MB of Den4ikAI/russian_dialogues;
+- Russian chat: Russian user turns from the same WildChat files (the Russian build read files 0 to
+  35 only).
+
+For every word after a sentence's first, the bar is asked for the text before the word, punctuation
+included: before any letter of it is typed (next words), after its first letter (words of two
+letters or more), and after its first two (words of three or more). A word counts as offered when the
+bar's words, best first and without the typed letters, hold it, compared in lowercase: in the top 1
+and 3 for next words, which fill the bar, and in the top 1 and 2 after letters, the two words a bar
+shows beside the typed letters (the first of them the autocorrection where space would correct).
+Differences come with a 95% interval from a paired bootstrap over sentences.
+
+```bash
+python3 Tools/KeyVoxTypingHarness/Scripts/bar_probes.py make <sentences> <probes.json>
+cd Tools/KeyVoxTypingHarness
+swift run -c release KeyVoxTypingHarness bars --probes <probes.json> --output <bars.json> --language ru --ranked
+python3 Scripts/bar_probes.py score <probes.json> <bars.json> --against <bars-before.json>
+```
+
+`bars` types nothing: it asks the prediction computer for each text on the harness's keyboard grid,
+with the letters at their keys' centers and no words of the user's. Measured on December 9, 2026 on an
+Apple M2 Pro, release builds.
+
+### How many words to score
+
+Scored by the context model alone, the target in the top 2 after one and two letters, when only the
+K words under the letters the dictionary finds likeliest on their own are ranked (English: both
+English sets; Russian: both Russian sets):
+
+| K | en, 1 letter | en, 2 letters | ru, 1 letter | ru, 2 letters |
+| --- | --- | --- | --- | --- |
+| 8 | 39.7% | 52.6% | 22.7% | 32.5% |
+| 32 | 44.5% | 56.5% | 27.2% | 38.9% |
+| 64 | 45.7% | 57.4% | 28.9% | 40.3% |
+| 128 | 46.4% | 57.7% | 30.3% | 41.2% |
+| 256 | 46.7% | 57.9% | 31.5% | 41.7% |
+| 512 | 46.9% | 58.0% | 32.1% | 42.1% |
+| 1,024 | 47.0% | 58.0% | 32.5% | 42.4% |
+| every word | 47.1% | 58.0% | 33.2% | 42.5% |
+
+Russian, whose words come in many forms that split a word's frequency, needs more of them than
+English. Every word under a first letter is 6,747 English words at the median request and 14,285
+Russian ones, up to 14,216 and 42,031, and walking them costs 1 to 7 ms on this Mac, too much for
+every letter; 1,024 kept per letter keep most of the gain. Through the keyboard, with every word
+under the letters walked at each letter (512 of them), and with the kept words (1,024 after one
+letter, and 128, 256, or 512 after two):
+
+| Words scored | en dialogue, 1 / 2 letters | en chat | ru chats | ru chat |
+| --- | --- | --- | --- | --- |
+| none (before) | 47.4% / 64.0% | 31.8% / 42.8% | 24.4% / 35.1% | 22.1% / 30.8% |
+| 512, walked at each letter | 58.9% / 70.8% | 37.7% / 47.8% | 32.7% / 41.6% | 33.7% / 40.9% |
+| 1,024 kept, then 128 | 59.1% / 70.7% | 37.8% / 47.7% | 32.9% / 41.2% | 34.1% / 40.1% |
+| 1,024 kept, then 256 | 59.1% / 70.8% | 37.8% / 47.8% | 32.9% / 41.4% | 34.1% / 40.6% |
+| 1,024 kept, then 512 | 59.1% / 70.8% | 37.8% / 47.8% | 32.9% / 41.6% | 34.1% / 40.9% |
+
+256 after two letters keeps all but a few tenths of a point of 512 for less work: 512 walks the
+dictionary for more of the two-letter prefixes, about 0.7 ms more on average.
+
+### Results
+
+| Set | Next word, top 1 / 3 | 1 letter, top 1 | 1 letter, top 2 | 2 letters, top 2 |
+| --- | --- | --- | --- | --- |
+| en dialogue | 20.3% / 31.6% | 40.2% → 47.6% (+7.4, 95% +6.6 to +8.3) | 47.4% → 59.1% (+11.7, +10.8 to +12.5) | 64.0% → 70.8% (+6.8, +6.0 to +7.7) |
+| en chat | 12.7% / 20.9% | 25.5% → 29.8% (+4.3, +3.7 to +4.9) | 31.8% → 37.8% (+6.0, +5.4 to +6.8) | 42.8% → 47.8% (+5.0, +4.4 to +5.7) |
+| ru chats | 8.7% / 15.1% | 19.0% → 24.6% (+5.6, +4.8 to +6.5) | 24.4% → 32.9% (+8.5, +7.6 to +9.5) | 35.1% → 41.4% (+6.3, +5.5 to +7.2) |
+| ru chat | 10.5% / 18.9% | 18.4% → 26.7% (+8.3, +7.5 to +9.1) | 22.1% → 34.1% (+12.0, +11.1 to +12.9) | 30.8% → 40.6% (+9.7, +8.9 to +10.6) |
+
+(Requests: next words 6,241, 8,381, 6,452, and 7,231; after one letter 5,929, 7,987, 5,820, and
+6,544; after two 4,839, 6,633, 5,062, and 5,871.)
+
+After one letter, the bar now offers the word 6 to 12 points more often in every set, as often as the
+context model alone ranks it over every word of the dictionary (59.3%, 38.1%, 32.0%, and 34.3% in the
+same sets), and in Russian chats a little more, as the corrections and completions the search adds still
+take part. Next words do not change.
+
+### What it costs
+
+The time a bar took, in ms on average, at the median, and at the 95th percentile, over the first
+3,000 requests of each set: the base and the change run one after the other, one process at a time,
+three times over, each request's fastest of the three counted, as other processes kept the Mac busy:
+
+| Set | 1 letter, before | 1 letter, after | 2 letters, before | 2 letters, after |
+| --- | --- | --- | --- | --- |
+| en dialogue | 4.72 / 4.64 / 5.84 | 5.36 / 5.26 / 6.60 | 3.96 / 3.92 / 4.60 | 4.25 / 4.25 / 4.98 |
+| en chat | 4.68 / 4.56 / 5.79 | 5.30 / 5.16 / 6.52 | 3.91 / 3.87 / 4.51 | 4.18 / 4.17 / 4.84 |
+| ru chats | 6.33 / 6.10 / 8.65 | 7.27 / 6.97 / 9.76 | 5.40 / 5.26 / 7.55 | 5.90 / 5.78 / 8.18 |
+| ru chat | 6.46 / 6.27 / 8.65 | 7.33 / 7.12 / 9.57 | 5.52 / 5.41 / 7.55 | 5.96 / 5.83 / 8.23 |
+
+A letter costs 0.6 to 0.9 ms more on average and 0.7 to 1.1 ms more at the 95th percentile after one
+letter, half that after two: about a third of it the scoring of 1,024 words, the rest ranking the 8
+the bar gains. Next words take the same 0.04 to 0.06 ms as before.
+
+The kept words take 314 KB of memory in English and 622 KB in Russian once every letter of the
+alphabet has begun a word, and the process's footprint grows by 0.8 to 1.1 MB with the walks'
+freed memory. The first word to begin with a letter walks all of that letter's words once: 1.4 to
+2.1 ms at the median letter and 3 to 7 ms at most, with the dictionary's pages already read.
+
+### What space does
+
+The context completions only join the bar's candidates; the autocorrection reads the search's
+candidates and the user's words as before (`PredictionComputer`). The 400-sentence English and
+Russian `compare` plans of the Leipzig samples above, at noise 0.25, typed exactly the same text with
+them (6,580 and 5,240 words). In the typing regression check no text, typed letters, or
+autocorrection changed, and 100 bars typed letters began did: in 32 the bar now offers the word the
+case meant ("ihn" for "i" after "wenn ich", "don't" for "d" after "we", "никогда" for "н" after "я"),
+in 5 it no longer does, and in 63 it offers it either way or neither, mostly after slips at the
+cases' noise of 0.3 that leave other words before. Of the 5, 3 follow such slips ("we do t wa"
+offers "wave" over "want", "она не не най" "найдётся" over "найдёт"), and in 2, both of Spanish's
+regions, likelier words in context take the slots: "es un pe" offers "personaje" and "pequeño" over
+"pez".
+
+Common profanity the dictionary keeps came up as rarely as before: in 1 to 3 bars of a set's 17,000
+to 23,000, among them "dick" for "Hey, Tom, d" ("Tom, Dick and Harry"), where the word meant was "did".
+
+### Next words
+
+Between words, the bar ranks its candidates by the context model alone: the dictionary's few next
+words for the word before, which the LatinIME search gives, and the user's phrase continuations. The
+words that most often follow the word before (`word_followers.txt`, 12 for each of the language's
+3,000 commonest words) joined them only while the user picked the bar's words in a row; they now
+always do. Scored as above, the next word in the bar's top 1 and 3 slots, with the change in points
+and its 95% interval:
+
+| Set | Top 1 | Top 3 |
+| --- | --- | --- |
+| en dialogue | 20.25% → 20.70% (+0.4, +0.0 to +0.9) | 31.6% → 32.9% (+1.3, +0.6 to +2.0) |
+| en chat | 12.7% → 12.7% (0.0, -0.3 to +0.2) | 20.9% → 21.0% (+0.1, -0.4 to +0.5) |
+| ru chats | 8.74% → 8.96% (+0.2, +0.1 to +0.4) | 15.1% → 15.7% (+0.6, +0.3 to +0.8) |
+| ru chat | 10.5% → 10.7% (+0.2, +0.0 to +0.3) | 18.9% → 19.4% (+0.5, +0.3 to +0.7) |
+
+A next-word bar took about 0.1 ms more, 0.15 to 0.25 ms in all. Scoring the dictionary's 1,024
+likeliest words as next words too gained 0.2 to 0.5 points more in simulation, but needs a walk through
+the whole dictionary, 40 to 70 ms, so it is left out. In the typing regression check 60 next-word
+bars changed and no text: in 6 the bar now offers the word the case meant (Spanish "muy" after "es",
+French "n'est" and "est"), in 2 it no longer does (French "vous", in both regions), and in 52 it
+offers it either way or neither.

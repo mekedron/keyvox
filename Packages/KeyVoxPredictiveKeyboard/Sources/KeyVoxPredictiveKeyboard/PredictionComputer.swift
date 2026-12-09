@@ -17,6 +17,16 @@ public final class PredictionComputer: @unchecked Sendable {
     /// after words that make it 1.7 to 51 times likelier ("the", "a", "red"), and offered "Rose"
     /// after words at 1.4 times or less ("and", "with", "like").
     static let everydayWordContextLogLift = log(1.5)
+    /// How many of the words under the typed letters the dictionary finds likeliest on their own
+    /// the context model ranks for the bar (`PredictiveEngine.contextCompletions`): after one
+    /// letter, all the engine keeps under a first letter, which Russian, with its many forms of
+    /// each word, gains from; after more, a quarter as many, which offer the word meant about as
+    /// often for less work (`Tools/KeyVoxTypingModels/README.md`, "Completions in context").
+    static func contextCompletionBreadth(letterCount: Int) -> Int {
+        letterCount == 1 ? PredictiveEngine.contextCompletionLetterWords : 256
+    }
+    /// How many of the words the context model ranks likeliest join the bar's candidates.
+    static let contextCompletionCount = 8
     private var keys: KeyCenterMap
     /// For letters only a held key's popup offers, the key held to pick them.
     private let offeringKeys: [Character: Character]
@@ -228,6 +238,27 @@ public final class PredictionComputer: @unchecked Sendable {
                 forms: forms
             )
         )
+        // The bar also offers the words under the typed letters likeliest after the words before;
+        // what space does reads `ranked` alone, so they never change it.
+        let offered = request.revertibleText != nil ? ranked : SuggestionCandidateRanker.merging(
+            ranked,
+            with: try ranker.rank(
+                typedWord: typed,
+                touches: request.touches,
+                previousWords: request.previousWords,
+                candidates: written(
+                    try engine.contextCompletions(
+                        startingWith: typed,
+                        previousWords: request.previousWords,
+                        breadth: Self.contextCompletionBreadth(letterCount: typed.count),
+                        limit: Self.contextCompletionCount
+                    ),
+                    after: request.previousWords.first,
+                    vocabulary: vocabulary,
+                    forms: forms
+                )
+            )
+        )
 
         let split = try missingSpaceSplit(
             typed: typed,
@@ -250,7 +281,7 @@ public final class PredictionComputer: @unchecked Sendable {
             split: split
         ).flatMap { request.heldBackCorrections.contains(PersonalVocabulary.key($0)) ? nil : $0 }
         let suggested = try suggestedWords(
-            ranked: ranked.map(\.word),
+            ranked: offered.map(\.word),
             learnedCandidates: learnedCandidates,
             request: request,
             learned: learned
@@ -527,9 +558,10 @@ public final class PredictionComputer: @unchecked Sendable {
             touches: [],
             mode: .nextWord
         )
-        // While the user picks the bar's words in a row, the words that most often follow the last
-        // word join the dictionary's few, so the picks do not run out of new words.
-        let followers = request.pickedWords.isEmpty ? [] : engine.wordFollowers.words(after: previousWord)
+        // The words that most often follow the last word join the dictionary's few, ranked with
+        // them by the words before: the bar offers the next word more often, and while the user
+        // picks the bar's words in a row, the picks do not run out of new words.
+        let followers = engine.wordFollowers.words(after: previousWord)
         let scored = try ranker.rankNextWords(
             previousWords: request.previousWords,
             candidates: vocabulary.continuations(after: previousWord)

@@ -212,6 +212,45 @@ public final class PredictiveEngine: @unchecked Sendable {
         return result.suggestionValues.map(\.word)
     }
 
+    /// How many of the likeliest words under a first letter the engine keeps for
+    /// `contextCompletions` once a word begins with the letter: about 10 to 20 KB a letter.
+    public static let contextCompletionLetterWords = Int(KVPK_CONTEXT_COMPLETION_LETTER_WORDS)
+
+    /// The bundled dictionary's words that start with `prefix` and that the context model finds
+    /// likeliest after `previousWords`, likeliest first, at most `limit` (at most eight), leaving
+    /// out `prefix` itself. Of the words under the prefix, the `breadth` the dictionary finds
+    /// likeliest on their own are scored, each as `ContextLanguageScorer` scores a word the user
+    /// has not made their own, so the dictionary's own few likeliest words are not all the bar
+    /// can offer. They are read from the `contextCompletionLetterWords` likeliest words under the
+    /// prefix's first letter, kept after the first word that begins with it, while those hold
+    /// `breadth` words under the prefix, and by a walk under the prefix otherwise. Words the
+    /// dictionary does not offer are left out, as `likeliestWords` leaves them out.
+    /// - Parameter previousWords: Earlier words in the sentence, newest first.
+    public func contextCompletions(
+        startingWith prefix: String,
+        previousWords: [String],
+        breadth: Int,
+        limit: Int
+    ) throws -> [String] {
+        let context = ContextLanguageScorer.context(of: previousWords.map { $0.lowercased() })
+        let previous = context.first ?? ""
+        let older = context.dropFirst().first ?? ""
+        var result = KVPKPredictionResult()
+        let succeeded = prefix.lowercased().withCString { prefix in
+            previous.withCString { previousWord in
+                older.withCString { olderWord in
+                    KVPKEngineContextCompletions(
+                        nativeEngine, prefix, previousWord, olderWord, Int32(breadth), Int32(limit), &result
+                    )
+                }
+            }
+        }
+        guard succeeded else {
+            throw PredictiveKeyboardError.nativePredictionFailed(Self.nativeLastError)
+        }
+        return result.suggestionValues.map(\.word)
+    }
+
     /// Every word of the bundled dictionary, in the order it stores them, with its probability
     /// and whether it may be offered.
     public func dictionaryWords() throws -> [SwipeLexiconBuilder.Word] {
