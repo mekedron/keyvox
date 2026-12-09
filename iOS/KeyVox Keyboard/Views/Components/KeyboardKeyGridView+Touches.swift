@@ -12,11 +12,13 @@ import UIKit
 /// trackpad, and so does a short slide along it where the user chose that
 /// (`KeyboardSpaceBarSlide`), or else a swipe across it, from one end toward the other, switches
 /// the typing language; the language key beside it switches the language too, or, held, lists the
-/// languages to pick from (`KeyboardKeyGridView+LanguageKey`); holding the alternate-symbols key
-/// opens Compact Keys, holding a key that offers more characters, such as accented letters, opens
-/// their popup, where the finger picks one, and the globe's finger is the system's, which moves on
-/// to the next keyboard or, held, lists them. Where the keyboard may split, two fingers spreading
-/// apart or pinching together split or join it and type nothing (`KeyboardKeyGridView+Split`).
+/// languages to pick from (`KeyboardKeyGridView+LanguageKey`); holding the page key, 123 or ABC,
+/// lists its page and the emoji keyboard (`KeyboardKeyGridView+PageKey`); holding the
+/// alternate-symbols key opens Compact Keys, holding a key that offers more characters, such as
+/// accented letters, opens their popup, where the finger picks one, and the globe's finger is the
+/// system's, which moves on to the next keyboard or, held, lists them. Where the keyboard may
+/// split, two fingers spreading apart or pinching together split or join it and type nothing
+/// (`KeyboardKeyGridView+Split`).
 extension KeyboardKeyGridView {
     func configureTouchRouter() {
         touchRouter.onTouchesBegan = { [weak self] touches, event in
@@ -119,6 +121,8 @@ extension KeyboardKeyGridView {
                 onNextKeyboardTouch?(touch.view ?? self, event)
             case .typingLanguage:
                 beginLanguageKeyHold(for: session)
+            case .numberSymbols, .abc:
+                beginPageKeyHold(for: session)
             default:
                 break
             }
@@ -230,6 +234,10 @@ extension KeyboardKeyGridView {
             }
             if session.kind == .typingLanguage {
                 endLanguageKey(session)
+                continue
+            }
+            if session.keyView?.model.heldOffer == .emojiKeyboard {
+                endPageKey(session)
                 continue
             }
             if session === heldKeyTouchSession {
@@ -404,13 +412,21 @@ extension KeyboardKeyGridView {
     }
 
     /// Shows the popup in place of the key's bubble and returns its layout.
-    func openHeldKeyPopup(_ offer: HeldKeyCharacters.Offer, from keyView: KeyboardKeyView) -> HeldKeyPopupLayout {
+    /// - Parameters:
+    ///   - cellWidth: How wide each cell is, or nil for cells as wide as the key's own offers take.
+    ///   - symbolCells: The cells whose text names an SF Symbol, drawn as the symbol.
+    func openHeldKeyPopup(
+        _ offer: HeldKeyCharacters.Offer,
+        from keyView: KeyboardKeyView,
+        cellWidth: CGFloat? = nil,
+        symbolCells: Set<String> = []
+    ) -> HeldKeyPopupLayout {
         let container = popupContainerView ?? self
         let isLandscape = KeyboardScreenShape.isWide(self)
         // The web endings are wider than a character, so their cells are wider than the key.
-        let cellWidth = offer.direction == .centered
+        let cellWidth = cellWidth ?? (offer.direction == .centered
             ? keyView.bounds.width + KeyboardStyle.heldKeyPopupWebEndingCellWidthAddition
-            : keyView.bounds.width + KeyboardStyle.keySpacing - KeyboardStyle.heldKeyPopupCellWidthReduction
+            : keyView.bounds.width + KeyboardStyle.keySpacing - KeyboardStyle.heldKeyPopupCellWidthReduction)
         let metrics = HeldKeyPopupLayout.Metrics(
             cellWidth: cellWidth,
             cellHeight: KeyboardStyle.heldKeyPopupCellHeight,
@@ -427,12 +443,14 @@ extension KeyboardKeyGridView {
             metrics: metrics
         )
         dismissPopup(ownedBy: popupOwnerKeyView)
-        heldKeyPopupView.present(layout, in: container)
+        heldKeyPopupView.present(layout, in: container, symbolCells: symbolCells)
         onHeldKeyPopupOpened?()
         return layout
     }
 
-    private func followHeldKey(to location: CGPoint) {
+    /// Moves the held key's selection with its finger at `location`, or closes the popup once the
+    /// finger has gone far enough below it.
+    func followHeldKey(to location: CGPoint) {
         let container = popupContainerView ?? self
         switch heldKeyController.update(location: convert(location, to: container)) {
         case .unchanged:

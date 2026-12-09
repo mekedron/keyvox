@@ -111,7 +111,8 @@ final class KeyboardKeyGridView: UIView {
     private(set) var keysMode: KeyboardKeysMode = .full
     /// Whether the keys type into the emoji search, which shows its own bottom row.
     private(set) var isEmojiSearch = false
-    /// Whether the bottom row has the emoji key, unless the user turned emoji off.
+    /// Whether the bottom row has the emoji key, unless the user turned the key off; the page key
+    /// still lists the emoji keyboard while held (`KeyboardKeyGridView+PageKey`).
     private(set) var showsEmojiKey = true
     /// Whether the bottom row has the globe, where the system shows none under the keyboard.
     private(set) var showsNextKeyboardKey = false
@@ -148,6 +149,9 @@ final class KeyboardKeyGridView: UIView {
     var showsLanguageKey = KeyboardTypingLanguage.switching.showsLanguageKey
     /// The language list open over the language key, while one is (`KeyboardKeyGridView+LanguageKey`).
     var languageKeyPopup: LanguageKeyPopup?
+    /// The page key's list of its page and the emoji keyboard, while one is open over the key
+    /// (`KeyboardKeyGridView+PageKey`).
+    var pageKeyPopup: PageKeyPopup?
     private(set) var letterCase: KeyboardLetterCase = .lowercase
     private(set) var accentKeyLabel: KeyboardAccentKeyLabel?
     private(set) var isKeyboardEnabled = true

@@ -534,10 +534,6 @@ final class KeyboardViewController: UIInputViewController {
                 return
             }
         }
-        if appSettingsStore.isEmojiKeyboardEnabled == false, emojiPanel != .closed {
-            emojiPanel = .closed
-            return
-        }
 
         defer {
             indicatorDriver.phase = keyboardState.indicatorPhase
@@ -577,7 +573,7 @@ final class KeyboardViewController: UIInputViewController {
             toolbarLayout: appSettingsStore.toolbarLayout,
             toolbarMode: toolbarMode,
             emojiPanel: emojiPanel,
-            showsEmojiKey: appSettingsStore.isEmojiKeyboardEnabled,
+            showsEmojiKey: appSettingsStore.isEmojiKeyEnabled,
             showsNextKeyboardKey: showsNextKeyboardKey,
             fieldKeys: typingTraits.fieldKeys,
             isReturnKeyEnabled: isReturnKeyEnabled,

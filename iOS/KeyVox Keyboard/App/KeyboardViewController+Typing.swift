@@ -312,16 +312,18 @@ extension KeyboardViewController {
     }
 
     /// What kind of key `activation` presses, when it is a first press of a key whose taps
-    /// close to a letter key may be meant for that letter.
+    /// close to a letter key may be meant for that letter; a pick from a held key's popup, such as
+    /// the emoji keyboard picked from the page key's list, is never such a tap.
     private func contestedOtherKey(for activation: KeyboardKeyActivation) -> ContestedTap.OtherKey? {
         // The emoji search's keys type into the search, which predictions know nothing about.
         guard symbolPage == .letters,
               emojiPanel != .searching,
               typingTraits.allowsPredictions,
-              activation.isRepeat == false else {
+              activation.isRepeat == false,
+              activation.isHeldKeyChoice == false else {
             return nil
         }
-        if case let .character(value) = activation.kind, activation.isHeldKeyChoice == false,
+        if case let .character(value) = activation.kind,
            let accentKey = KeyboardTypingLanguage.current.accentKey,
            value == accentKey.character || accentKey.isMark(value) || value == SmartQuotes.apostrophe {
             // On the letter page only the accent key shows these.

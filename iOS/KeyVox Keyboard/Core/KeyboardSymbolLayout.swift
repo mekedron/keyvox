@@ -57,12 +57,15 @@ extension KeyboardKeyKind {
 }
 
 struct KeyboardKeyModel: Equatable {
-    /// What holding a character key offers.
+    /// What holding a key offers.
     enum HeldOffer: Equatable {
         /// What the bundled list offers for the key's own character.
         case ownCharacter
         /// The web endings, as a web address field's dot offers them.
         case webEndings
+        /// The emoji keyboard beside the key's own page, as the bottom row's page key offers it
+        /// outside the emoji search (`KeyboardPageKeyMenu`).
+        case emojiKeyboard
         /// Nothing.
         case none
     }
@@ -213,7 +216,7 @@ struct KeyboardKeyModel: Equatable {
             return popupText
         case .webEndings:
             return KeyboardFieldKeys.commonWebEnding
-        case .none:
+        case .emojiKeyboard, .none:
             return nil
         }
     }
@@ -273,10 +276,13 @@ enum KeyboardSymbolLayout {
     /// and done, measured on the iOS 26.5 simulator (Tools/AppleKeyboardBaseline,
     /// `EmojiLanguageProbeTests`). Otherwise the bottom row has the keys
     /// the focused field asks for (`KeyboardFieldKeys`) and its return key looks as the field asks.
-    /// Without `showsEmojiKey`, the bottom row has no emoji key; with `showsLanguageKey`, it has the
-    /// language key just before the space bar, or before the keys a field shows in its place; with
-    /// `showsNextKeyboardKey`, it has the globe after its page key. The number pad lays out its own
-    /// rows (`KeyboardNumberPadLayout`), with no language key, as it has no space bar.
+    /// Without `showsEmojiKey`, the bottom row has no emoji key, except in the emoji search, whose
+    /// emoji key is its way back to the emoji page; with `showsLanguageKey`, it has the language key
+    /// just before the space bar, or before the keys a field shows in its place; with
+    /// `showsNextKeyboardKey`, it has the globe after its page key. Outside the emoji search, the
+    /// page key, 123 or ABC, lists the emoji keyboard beside its own page while held
+    /// (`KeyboardPageKeyMenu`). The number pad lays out its own rows (`KeyboardNumberPadLayout`),
+    /// with no language key, as it has no space bar, and no page key.
     static func rows(
         for page: KeyboardSymbolPage,
         keysMode: KeyboardKeysMode = .full,
@@ -305,7 +311,7 @@ enum KeyboardSymbolLayout {
                 return styledKey
             }
         }
-        if showsEmojiKey == false, let bottomRow = rows.indices.last {
+        if showsEmojiKey == false, isEmojiSearch == false, let bottomRow = rows.indices.last {
             rows[bottomRow] = removingEmojiKey(from: rows[bottomRow])
         }
         if showsLanguageKey, let bottomRow = rows.indices.last {
@@ -314,8 +320,13 @@ enum KeyboardSymbolLayout {
                 before: KeyboardLayoutGeometry.BottomRowLayout.trailingKeyCount(of: fieldBottomRow)
             )
         }
-        guard showsNextKeyboardKey, let bottomRow = rows.last else { return rows }
-        return rows.dropLast() + [addingNextKeyboardKey(to: bottomRow)]
+        if showsNextKeyboardKey, let bottomRow = rows.indices.last {
+            rows[bottomRow] = addingNextKeyboardKey(to: rows[bottomRow])
+        }
+        if isEmojiSearch == false, let bottomRow = rows.indices.last {
+            rows[bottomRow] = offeringEmojiKeyboard(from: rows[bottomRow])
+        }
+        return rows
     }
 
     private static func baseRows(
@@ -419,6 +430,14 @@ enum KeyboardSymbolLayout {
         let rowWidth = row.reduce(0) { $0 + $1.widthUnits }
         let otherKeysWidth = keys.filter { $0.kind != .space }.reduce(0) { $0 + $1.widthUnits }
         return keys.map { $0.kind == .space ? key(.space, width: rowWidth - otherKeysWidth) : $0 }
+    }
+
+    /// `row`, a bottom row, with its page key, 123 or ABC, listing the emoji keyboard beside its own
+    /// page while held.
+    private static func offeringEmojiKeyboard(from row: [KeyboardKeyModel]) -> [KeyboardKeyModel] {
+        guard var pageKey = row.first, pageKey.kind == .numberSymbols || pageKey.kind == .abc else { return row }
+        pageKey.heldOffer = .emojiKeyboard
+        return [pageKey] + row.dropFirst()
     }
 
     /// `row`, a bottom row, with the language key a letter key wide before its last

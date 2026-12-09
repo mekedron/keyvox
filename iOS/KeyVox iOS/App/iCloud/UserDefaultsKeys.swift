@@ -34,7 +34,9 @@ nonisolated enum UserDefaultsKeys {
     /// Whether a finger sliding right from the keyboard's Shift key puts back the words delete just
     /// deleted.
     static let restoreSwipeEnabled = "KeyVox.RestoreSwipeEnabled"
-    static let emojiKeyboardEnabled = "KeyVox.EmojiKeyboardEnabled"
+    /// Whether the keyboard's bottom row shows the emoji key, stored under the name of the setting
+    /// that once turned the emoji keyboard off too, so a key turned off before stays off.
+    static let emojiKeyEnabled = "KeyVox.EmojiKeyboardEnabled"
     static let periodShortcutEnabled = "KeyVox.PeriodShortcutEnabled"
     static let opensOnNumberPage = "KeyVox.OpensOnNumberPage"
     /// The languages the keyboard types in, by identifier, in the order its space bar switches

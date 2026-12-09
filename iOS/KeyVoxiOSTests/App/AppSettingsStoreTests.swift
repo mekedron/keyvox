@@ -227,17 +227,29 @@ struct AppSettingsStoreTests {
         #expect(KeyboardAppSettingsStore(defaults: defaults).opensOnNumberPage)
     }
 
-    @Test func emojiKeyboardDefaultsToOnAndPersistsForTheKeyboard() {
+    @Test func emojiKeyDefaultsToOnAndPersistsForTheKeyboard() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)
         let store = AppSettingsStore(defaults: defaults)
 
-        #expect(store.emojiKeyboardEnabled)
-        #expect(KeyboardAppSettingsStore(defaults: defaults).isEmojiKeyboardEnabled)
+        #expect(store.emojiKeyEnabled)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isEmojiKeyEnabled)
 
-        store.emojiKeyboardEnabled = false
+        store.emojiKeyEnabled = false
 
-        #expect(KeyboardAppSettingsStore(defaults: defaults).isEmojiKeyboardEnabled == false)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isEmojiKeyEnabled == false)
+        #expect(AppSettingsStore(defaults: defaults).emojiKeyEnabled == false)
+    }
+
+    /// The key the Emoji Keyboard setting was stored under, so turning it off before means no emoji
+    /// key now.
+    @Test func emojiKeyKeepsTheEmojiKeyboardSettingsStoredValue() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        defaults.set(false, forKey: "KeyVox.EmojiKeyboardEnabled")
+
+        #expect(AppSettingsStore(defaults: defaults).emojiKeyEnabled == false)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).isEmojiKeyEnabled == false)
     }
 
     @Test func selectedVibeDefaultsToNone() {
