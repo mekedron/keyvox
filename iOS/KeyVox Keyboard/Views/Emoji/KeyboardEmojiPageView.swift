@@ -157,6 +157,14 @@ final class KeyboardEmojiPageView: UIView {
         showFilledSections()
     }
 
+    /// Lets go of the emoji shown, their cells' drawings among them, until `show` shows them again.
+    func releaseEmoji() {
+        frequentlyUsedEmoji = { _ in [] }
+        catalog = []
+        frequentlyUsedCount = nil
+        show([])
+    }
+
     func resetScrollPosition() {
         categoryMemory = KeyboardEmojiCategoryMemory()
         collectionView.setContentOffset(.zero, animated: false)

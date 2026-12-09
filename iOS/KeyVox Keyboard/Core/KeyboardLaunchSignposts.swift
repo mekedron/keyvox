@@ -49,6 +49,7 @@ enum KeyboardLaunchSignposts {
         guard controllerAwaitingLayout === controller else { return }
         controllerAwaitingLayout = nil
         event("FirstLayout")
+        KeyboardPerformanceLog.shared.noteLaunchStep(.launchToFirstLayout)
         let marker = FirstFrameMarker()
         let link = CADisplayLink(target: marker, selector: #selector(FirstFrameMarker.fire(_:)))
         link.add(to: .main, forMode: .common)

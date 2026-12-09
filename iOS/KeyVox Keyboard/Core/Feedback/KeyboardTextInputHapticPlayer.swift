@@ -5,6 +5,10 @@ import CoreHaptics
 /// of its own, so starting it never holds up the keys, and it stops after five seconds without
 /// a tap and starts again with the next one.
 final class KeyboardTextInputHapticPlayer: KeyboardImpactFeedbackGenerating {
+    /// The one engine of the keyboard process, shared by every keyboard controller the system
+    /// makes, rather than an engine of its own for each.
+    static let shared = KeyboardTextInputHapticPlayer()
+
     /// How long the engine keeps running after the last tap, as the system keyboard's does.
     static let idleStopDelay: TimeInterval = 5
 

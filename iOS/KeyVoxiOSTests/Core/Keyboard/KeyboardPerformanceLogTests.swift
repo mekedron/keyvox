@@ -47,6 +47,39 @@ struct KeyboardPerformanceLogTests {
         #expect(summary.max >= 5)
     }
 
+    @Test func aMemoryEventRecordsTheFootprintAfterItAndItsGrowth() async throws {
+        let log = KeyboardPerformanceLog(fileURL: { nil })
+        log.noteMemory(.emojiPage)
+        log.noteMemory(.memoryWarning)
+        #expect(log.summaries()[.memoryAfterEmojiPage] == nil)
+
+        try await Task.sleep(for: .seconds(KeyboardPerformanceLog.memorySettleDelay + 0.5))
+
+        let summaries = log.summaries()
+        let after = try #require(summaries[.memoryAfterEmojiPage])
+        #expect(after.count == 1)
+        #expect(after.max > 1)
+        #expect(summaries[.memoryGrowthEmojiPage]?.count == 1)
+        #expect(summaries[.memoryAfterMemoryWarning]?.count == 1)
+        #expect(summaries[.memoryFreedByWarning]?.count == 1)
+        #expect(KeyboardPerformanceLog.Kind.memoryGrowthEmojiPage.isMemory)
+        #expect(KeyboardPerformanceLog.Kind.launchToFirstLayout.isMemory == false)
+    }
+
+    @Test func eachLaunchStepIsRecordedOnceBeforeTheFirstFrame() {
+        let log = KeyboardPerformanceLog(fileURL: { nil })
+        log.noteLaunchStep(.launchToControllerInit)
+        log.noteLaunchStep(.launchToControllerInit)
+        log.noteLaunchStep(.launchToViewWillAppear)
+        log.keyboardShowedFirstFrame()
+        log.noteLaunchStep(.launchToFirstLayout)
+
+        let summaries = log.summaries()
+        #expect(summaries[.launchToControllerInit]?.count == 1)
+        #expect(summaries[.launchToViewWillAppear]?.count == 1)
+        #expect(summaries[.launchToFirstLayout] == nil)
+    }
+
     @Test func theFileCarriesOnFromTheLastProcessAndHoldsOnlyTimings() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -35,6 +35,7 @@ extension KeyboardViewController {
         cancelDictationPreparation()
         guard isPresentationBound, isDictationPrepared == false else { return }
         isDictationPrepared = true
+        KeyboardPerformanceLog.shared.noteMemory(.dictationPrepare)
         dictationController.prepareStandaloneDictation()
     }
 

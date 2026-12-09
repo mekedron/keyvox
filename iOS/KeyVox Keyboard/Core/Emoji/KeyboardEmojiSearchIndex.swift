@@ -78,6 +78,13 @@ final class KeyboardEmojiSearchIndex {
         }
     }
 
+    /// Lets go of the searches read, which the next search reads again; while they are being read,
+    /// they are kept.
+    func releaseSearches() {
+        guard isReading == false, waiting.isEmpty else { return }
+        searches = [:]
+    }
+
     /// The emoji `text` finds, in order, the bar's emoji for it first, then those the language it
     /// goes on to finds besides, once the language last asked for is read with it; none before.
     func results(for text: String) -> [String] {

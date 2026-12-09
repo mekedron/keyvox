@@ -656,6 +656,8 @@ public final class PredictiveTypingSession {
     /// or a closing square bracket does; nil when it follows the space.
     /// - Parameter typesExactly: Whether the character types as shown instead of as a curly quote.
     public func pickedWordSpaceEdit(character: String, typesExactly: Bool, textBeforeCursor: String?) -> TextEdit? {
+        // Most characters follow no suggestion tap; they are let through before the text is read.
+        guard chosenText != nil, pickedWordSpaceCharacters?.contains(character) == true else { return nil }
         let currentWord = TypingTextContext(textBeforeCursor: textBeforeCursor, rules: textRules).currentWord
         guard takesChosenSpace(character, currentWord: currentWord, textBeforeCursor: textBeforeCursor) else {
             return nil

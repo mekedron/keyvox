@@ -11,7 +11,7 @@ final class KeyboardViewController: UIInputViewController {
     let capsLockStateStore = KeyboardCapsLockStateStore()
     let keypressHaptics = KeyboardKeypressHaptics()
     /// The tap felt on letter and character keys, the system keyboard's text input tap.
-    let characterKeyHaptics = KeyboardKeypressHaptics(generator: KeyboardTextInputHapticPlayer())
+    let characterKeyHaptics = KeyboardKeypressHaptics(generator: KeyboardTextInputHapticPlayer.shared)
     let interactionHaptics = KeyboardInteractionHaptics()
     let indicatorDriver = AudioIndicatorDriver()
     let appSettingsStore = KeyboardAppSettingsStore()
@@ -313,6 +313,7 @@ final class KeyboardViewController: UIInputViewController {
         configureDictationBehavior()
         prefetchTypingMemory()
         KeyboardLaunchSignposts.end("ControllerInit", signpost)
+        KeyboardPerformanceLog.shared.noteLaunchStep(.launchToControllerInit)
     }
 
     required init?(coder: NSCoder) {
@@ -329,12 +330,20 @@ final class KeyboardViewController: UIInputViewController {
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
-        KeyboardEmojiGlyphRenderer.shared.purge()
+        KeyboardMemoryRelief.relieveMemory()
+    }
+
+    /// Memory is short: lets go of the emoji page's emoji while the page is closed; opening it
+    /// shows them again.
+    func relieveMemory() {
+        guard emojiPanel == .closed else { return }
+        rootContainerView?.emojiPageView.releaseEmoji()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         KeyboardLaunchSignposts.interval("viewDidLoad", loadKeyboard)
+        KeyboardPerformanceLog.shared.noteLaunchStep(.launchToViewDidLoad)
     }
 
     private func loadKeyboard() {
@@ -343,6 +352,9 @@ final class KeyboardViewController: UIInputViewController {
         configureTraitChangeObservation()
         configureHostLifecycleObservers()
         configureControllerBindingsIfNeeded()
+        KeyboardMemoryRelief.register(self) { [weak self] in
+            self?.relieveMemory()
+        }
         KeyboardTypingMemory.onCurrentLearnedVocabularyChange = { [weak self] in
             self?.learnedVocabularyDidChange()
         }
@@ -370,9 +382,14 @@ final class KeyboardViewController: UIInputViewController {
             updatingUIOnce(prepareToAppear)
         }
         KeyboardLaunchSignposts.awaitFirstLayout(of: self)
+        KeyboardPerformanceLog.shared.noteLaunchStep(.launchToViewWillAppear)
     }
 
     private func prepareToAppear() {
+        KeyboardPerformanceLog.shared.noteMemory(.appear)
+        // Settings the KeyVox app changed while the keyboard was away are read afresh.
+        appSettingsStore.reloadSettings()
+        KeyboardMemoryRelief.relieveMemoryIfLarge()
         extensionHostIsActive = true
         // The views are built first, while what the keyboard learned is still being read off the
         // main thread (`KeyboardTypingMemory.prefetch`); the suggestions take it next.
@@ -444,6 +461,9 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidDisappear(animated)
         KeyboardPerformanceLog.shared.keyboardDidDisappear()
         rootContainerView?.keyGridView.resetInteractionState()
+        // The emoji page shows its emoji again as it next opens.
+        relieveMemory()
+        KeyboardMemoryRelief.keyboardDidDisappear()
         if extensionHostIsActive {
             resetCapsLockStateIfNeeded()
             deactivatePresentationBindings()
@@ -993,6 +1013,7 @@ final class KeyboardViewController: UIInputViewController {
 
     /// Inserts a dictation's transcript and records it for the keyboard's dictation controls.
     func insertDictation(_ text: String, artifactID: UUID?, styleIdentifier: String?) {
+        KeyboardPerformanceLog.shared.noteMemory(.dictation)
         guard let insertion = textInputController.insertTranscriptionWithResult(text) else {
             return
         }

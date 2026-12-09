@@ -1,10 +1,11 @@
 import Foundation
 
 struct KeyboardHapticsSettingsStore {
-    private let defaults: UserDefaults
+    /// Read at every key press, so kept for a moment (`KeyboardHotDefaults`).
+    private let defaults: KeyboardHotDefaults
 
     init(defaults: UserDefaults = UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID) ?? .standard) {
-        self.defaults = defaults
+        self.defaults = KeyboardHotDefaults(defaults)
     }
 
     var isKeypressHapticsEnabled: Bool {

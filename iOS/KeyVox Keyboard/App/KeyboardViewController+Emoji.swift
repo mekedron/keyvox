@@ -12,6 +12,7 @@ extension KeyboardViewController {
             .emojiPanel,
             since: rootContainerView?.keyGridView.touchEventTimestamp ?? CACurrentMediaTime()
         )
+        KeyboardPerformanceLog.shared.noteMemory(.emojiPage)
         keypressHaptics.emitKeypressIfEnabled()
         emojiPanel = .browsing
         loadEmojiPage()

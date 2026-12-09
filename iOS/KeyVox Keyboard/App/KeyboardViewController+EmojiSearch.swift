@@ -133,6 +133,7 @@ extension KeyboardViewController {
 
     private func beginEmojiSearch() {
         guard emojiPanel == .browsing, let rootView = rootContainerView else { return }
+        KeyboardPerformanceLog.shared.noteMemory(.emojiSearch)
         keypressHaptics.emitKeypressIfEnabled()
         emojiDeleteRepeatController.cancel()
         // The Frequently Used emoji as the page showed them.

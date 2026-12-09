@@ -23,6 +23,26 @@ final class EmojiPredictionsTests: XCTestCase {
         XCTAssertEqual(predictions.emoji(for: ""), [])
     }
 
+    func testWordsOutOfOrderAreFoundAndALaterLineWins() throws {
+        let predictions = try Self.predictions("pizza\t🍕\ndog\t🐕\ncat\t🐈\ndog\t🐶\n")
+        XCTAssertEqual(predictions.emoji(for: "cat"), ["🐈"])
+        XCTAssertEqual(predictions.emoji(for: "dog"), ["🐶"])
+        XCTAssertEqual(predictions.emoji(for: "pizza"), ["🍕"])
+        XCTAssertEqual(predictions.emoji(for: "cow"), [])
+    }
+
+    func testEveryBundledWordFindsItsLine() throws {
+        for language in ["en", "ru"] {
+            let url = try EmojiDataLocator().url(name: "emoji_predictions", extension: "txt", language: language)
+            let predictions = try EmojiPredictions(contentsOf: url)
+            for line in try String(contentsOf: url, encoding: .utf8).split(separator: "\n") {
+                let fields = line.split(separator: "\t")
+                guard EmojiSearch.words(in: String(fields[0])) == [String(fields[0])] else { continue }
+                XCTAssertEqual(predictions.emoji(for: String(fields[0])), fields[1].split(separator: " ").map(String.init), String(fields[0]))
+            }
+        }
+    }
+
     func testDataWithoutEmojiIsRejected() throws {
         XCTAssertThrowsError(try Self.predictions("dog\t\n")) { error in
             XCTAssertEqual(error as? EmojiDataError, .invalidPredictions(line: 1))

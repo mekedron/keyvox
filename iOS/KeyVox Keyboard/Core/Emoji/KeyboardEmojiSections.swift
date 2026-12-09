@@ -48,6 +48,13 @@ final class KeyboardEmojiSections {
         }
     }
 
+    /// Lets go of the catalog, which the next page shown works out again; while it is being worked
+    /// out, it is kept.
+    func release() {
+        guard isLoading == false else { return }
+        loaded = nil
+    }
+
     /// The catalog's sections, which follow Frequently Used on the page, once loaded.
     var catalog: [EmojiKeyboardSection] {
         loaded?.catalog ?? []

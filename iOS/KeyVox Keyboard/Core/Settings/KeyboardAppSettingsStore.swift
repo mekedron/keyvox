@@ -11,6 +11,9 @@ final class KeyboardAppSettingsStore {
     private let defaults: UserDefaults?
     private let isVibesAIInstalledProvider: () -> Bool
 
+    /// The settings each key press reads, kept for a moment (`KeyboardHotDefaults`).
+    private let hotDefaults: KeyboardHotDefaults
+
     init(
         defaults: UserDefaults? = UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID),
         isVibesAIInstalledProvider: @escaping () -> Bool = {
@@ -19,6 +22,12 @@ final class KeyboardAppSettingsStore {
     ) {
         self.defaults = defaults
         self.isVibesAIInstalledProvider = isVibesAIInstalledProvider
+        hotDefaults = KeyboardHotDefaults(defaults)
+    }
+
+    /// Reads every setting afresh from now on, as when the keyboard appears.
+    func reloadSettings() {
+        hotDefaults.reload()
     }
 
     var hasCompletedOnboarding: Bool {
@@ -59,11 +68,11 @@ final class KeyboardAppSettingsStore {
             return true
         }
 
-        if defaults?.bool(forKey: UserDefaultsKeys.App.isVibesUnlocked) == true {
+        if hotDefaults.bool(forKey: UserDefaultsKeys.App.isVibesUnlocked) {
             return true
         }
 
-        guard let trialStartedAt = defaults?.object(forKey: UserDefaultsKeys.App.vibesTrialStartedAt) as? Date else {
+        guard let trialStartedAt = hotDefaults.object(forKey: UserDefaultsKeys.App.vibesTrialStartedAt) as? Date else {
             return false
         }
 
@@ -97,7 +106,7 @@ final class KeyboardAppSettingsStore {
             return .none
         }
 
-        guard let rawValue = defaults?.string(forKey: UserDefaultsKeys.selectedVibe),
+        guard let rawValue = hotDefaults.object(forKey: UserDefaultsKeys.selectedVibe) as? String,
               let style = StyleRewriteStyle(rawValue: rawValue) else {
             return .none
         }
@@ -137,11 +146,11 @@ final class KeyboardAppSettingsStore {
     }
 
     var isListFormattingEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
     }
 
     var isAutoParagraphsEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.autoParagraphsEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.autoParagraphsEnabled) as? Bool ?? true
     }
 
     var isLeftHandedKeyboardLayoutEnabled: Bool {
@@ -193,29 +202,29 @@ final class KeyboardAppSettingsStore {
     }
 
     var isAutoCapitalizationEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
     }
 
     var isAutoCorrectionEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
     }
 
     var isShiftCapsLockEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
     }
 
     var isPredictiveTextEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
     }
 
     var isSwipeTypingEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
     }
 
     /// Whether the letter keys take touches near their edges for the letter the typing most likely
     /// wants next; read each time the keyboard resolves a field's typing traits.
     var isAdaptiveKeyTargetsEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.adaptiveKeyTargetsEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.adaptiveKeyTargetsEnabled) as? Bool ?? true
     }
 
     /// Whether a finger sliding left from delete deletes whole words; read as each finger lands on
@@ -251,7 +260,7 @@ final class KeyboardAppSettingsStore {
     }
 
     var isPeriodShortcutEnabled: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
+        hotDefaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
     }
 
     var prefersBuiltInMicrophone: Bool {
@@ -295,7 +304,7 @@ final class KeyboardAppSettingsStore {
     }
 
     var opensOnNumberPage: Bool {
-        defaults?.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false
+        hotDefaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false
     }
 
     @discardableResult
