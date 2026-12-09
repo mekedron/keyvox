@@ -86,6 +86,9 @@ struct KeyboardKeyModel: Equatable {
     /// Whether the language key shares its row with the globe that moves on to the next keyboard,
     /// so it shows another sign than the globe.
     var sharesRowWithNextKeyboardKey = false
+    /// Whether ABC shows the symbol pages locked by a quick double tap on 123, while 123 works like
+    /// Shift: lit like a letter key, its title underlined as caps lock underlines Shift's arrow.
+    var isLockedPageKey = false
 
     var title: String {
         switch kind {
@@ -251,10 +254,24 @@ struct KeyboardKeyModel: Equatable {
     }
 
     func attributedTitle(for text: String? = nil) -> NSAttributedString {
-        NSAttributedString(
-            string: text ?? title,
-            attributes: [.baselineOffset: titleBaselineOffset]
-        )
+        var attributes: [NSAttributedString.Key: Any] = [.baselineOffset: titleBaselineOffset]
+        if isLockedPageKey {
+            attributes[.underlineStyle] = NSUnderlineStyle.thick.rawValue
+        }
+        return NSAttributedString(string: text ?? title, attributes: attributes)
+    }
+
+    /// Whether the key is filled as the special keys are; a locked ABC is lit like a letter key.
+    var usesSpecialKeyFill: Bool {
+        isSpecialKey && isLockedPageKey == false
+    }
+
+    /// The same key showing the symbol pages `locked` when it is ABC; any other key as it is.
+    func showingSymbolPages(locked: Bool) -> KeyboardKeyModel {
+        guard kind == .abc, locked != isLockedPageKey else { return self }
+        var model = self
+        model.isLockedPageKey = locked
+        return model
     }
 }
 

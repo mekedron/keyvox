@@ -631,6 +631,136 @@ struct KeyboardKeyGridRestoreSwipeTests {
     }
 }
 
+/// The key in Shift's place on the number and symbol pages, #+= and the 123 that goes back from
+/// the #+= page, swipes to put back words as Shift does, while its tap still switches the page and
+/// the bottom row's 123 is never watched.
+@MainActor
+struct KeyboardKeyGridShiftPlaceRestoreSwipeTests {
+    private func grid(on page: KeyboardSymbolPage, events: @escaping (KeyboardRestoreSwipeEvent) -> Void) -> KeyboardKeyGridView {
+        let grid = KeyboardKeyGridView(frame: CGRect(x: 0, y: 0, width: 390, height: 216))
+        grid.setLayout(
+            symbolPage: page,
+            keysMode: .full,
+            isEmojiSearch: false,
+            showsEmojiKey: true,
+            showsNextKeyboardKey: false,
+            fieldKeys: .standard
+        )
+        grid.layoutIfNeeded()
+        grid.restoreSwipeDistances = KeyboardDeleteSwipeDistances(start: 16, word: 32)
+        grid.onRestoreSwipe = { event in
+            events(event)
+            return true
+        }
+        return grid
+    }
+
+    /// Lands a finger on `keyView`, as the grid does for the key in Shift's place.
+    private func land(on keyView: KeyboardKeyView, in grid: KeyboardKeyGridView) -> KeyboardKeyTouchSession {
+        let center = keyView.convert(CGPoint(x: keyView.bounds.midX, y: keyView.bounds.midY), to: grid)
+        let session = KeyboardKeyTouchSession(keyView: keyView, location: center, timestamp: 0)
+        grid.touchSessions[ObjectIdentifier(session)] = session
+        if grid.isInShiftPlace(keyView) {
+            grid.pressShiftKey(session)
+        }
+        return session
+    }
+
+    private func slide(_ session: KeyboardKeyTouchSession, right: CGFloat, in grid: KeyboardKeyGridView) -> Bool {
+        let location = CGPoint(x: session.activationLocation.x + right, y: session.activationLocation.y)
+        session.location = location
+        return grid.followShiftKey(session, to: location)
+    }
+
+    @Test func aSlideRightFromAlternateSymbolsPutsBackWords() throws {
+        var events: [KeyboardRestoreSwipeEvent] = []
+        let grid = grid(on: .primary) { events.append($0) }
+        let key = try #require(grid.keyViews.first { $0.model.kind == .alternateSymbols })
+        #expect(grid.isInShiftPlace(key))
+        let session = land(on: key, in: grid)
+
+        #expect(slide(session, right: 20, in: grid))
+        #expect(grid.releaseShiftKey(session))
+
+        #expect(events == [.armed, .began(words: 1), .ended])
+    }
+
+    @Test func aSlideRightFrom123OnTheAlternatePagePutsBackWords() throws {
+        var events: [KeyboardRestoreSwipeEvent] = []
+        let grid = grid(on: .alternate) { events.append($0) }
+        let keys = grid.keyViews.filter { $0.model.kind == .numberSymbols }
+        #expect(keys.count == 1)
+        let key = try #require(keys.first)
+        #expect(grid.isInShiftPlace(key))
+        let session = land(on: key, in: grid)
+
+        #expect(slide(session, right: 52, in: grid))
+        #expect(grid.releaseShiftKey(session))
+
+        #expect(events == [.armed, .began(words: 2), .ended])
+    }
+
+    @Test func aTapOnTheKeyInShiftsPlaceStillSwitchesThePage() throws {
+        var events: [KeyboardRestoreSwipeEvent] = []
+        let grid = grid(on: .primary) { events.append($0) }
+        let key = try #require(grid.keyViews.first { $0.model.kind == .alternateSymbols })
+        let session = land(on: key, in: grid)
+
+        #expect(slide(session, right: 4, in: grid))
+        // Not swiped: the lift is the key's tap.
+        #expect(grid.releaseShiftKey(session) == false)
+        #expect(events == [.armed, .ended])
+    }
+
+    @Test func theBottomRowsPageKeyIsNeverWatched() throws {
+        var events: [KeyboardRestoreSwipeEvent] = []
+        let lettersGrid = grid(on: .letters) { events.append($0) }
+        let pageKey = try #require(lettersGrid.keyViews.first { $0.model.kind == .numberSymbols })
+        #expect(lettersGrid.isInShiftPlace(pageKey) == false)
+        let primaryGrid = grid(on: .primary) { events.append($0) }
+        let abc = try #require(primaryGrid.keyViews.first { $0.model.kind == .abc })
+        #expect(primaryGrid.isInShiftPlace(abc) == false)
+
+        let session = land(on: pageKey, in: lettersGrid)
+
+        #expect(slide(session, right: 40, in: lettersGrid) == false)
+        #expect(events.isEmpty)
+    }
+
+    @Test func aSwipeFromAlternateSymbolsDoesNotOpenCompactKeys() async throws {
+        let grid = grid(on: .primary) { _ in }
+        let key = try #require(grid.keyViews.first { $0.model.kind == .alternateSymbols })
+        let session = land(on: key, in: grid)
+        var requested = false
+        grid.compactKeysHoldController.begin(onCompactKeysTrigger: true) {
+            requested = true
+            return true
+        }
+
+        #expect(slide(session, right: 20, in: grid))
+        try await Task.sleep(for: .milliseconds(700))
+
+        #expect(requested == false)
+        grid.releaseShiftKey(session)
+    }
+
+    @Test func holdingAlternateSymbolsStillOpensCompactKeys() async throws {
+        let grid = grid(on: .primary) { _ in }
+        let key = try #require(grid.keyViews.first { $0.model.kind == .alternateSymbols })
+        let session = land(on: key, in: grid)
+        var requested = false
+        grid.compactKeysHoldController.begin(onCompactKeysTrigger: true) {
+            requested = true
+            return true
+        }
+
+        try await Task.sleep(for: .milliseconds(700))
+
+        #expect(requested)
+        grid.releaseShiftKey(session)
+    }
+}
+
 /// Delete on the key grid, its press held off while the finger may swipe, deleting from a field
 /// through the text input controller: whatever its press deletes, as the finger lifts or a moment
 /// after it lands, is remembered for the swipe from Shift, and a press a slide left called off

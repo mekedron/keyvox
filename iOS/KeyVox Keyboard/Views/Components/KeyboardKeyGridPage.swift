@@ -32,6 +32,8 @@ final class KeyboardKeyGridPage {
     private var baseModels: [ObjectIdentifier: KeyboardKeyModel] = [:]
     private var letterCase: KeyboardLetterCase
     private var accentKeyLabel: KeyboardAccentKeyLabel?
+    /// Whether ABC shows the symbol pages locked (`KeyboardSymbolPageReturnTracker`).
+    private var showsSymbolPagesLocked = false
     private let isNumberPad: Bool
     private let canSplit: Bool
     /// Whether the page's keys are split into two halves.
@@ -151,11 +153,20 @@ final class KeyboardKeyGridPage {
         relabelKeys(isTrackpadModeActive: isTrackpadModeActive)
     }
 
-    /// Relabels the keys whose label the letter case or the accent key's label changes.
+    /// Shows ABC lit while the symbol pages are locked, and as usual otherwise.
+    func apply(symbolPagesLocked: Bool, isTrackpadModeActive: Bool) {
+        guard symbolPagesLocked != showsSymbolPagesLocked else { return }
+        showsSymbolPagesLocked = symbolPagesLocked
+        relabelKeys(isTrackpadModeActive: isTrackpadModeActive)
+    }
+
+    /// Relabels the keys whose label the letter case, the accent key's label, or the symbol pages'
+    /// lock changes.
     private func relabelKeys(isTrackpadModeActive: Bool) {
         for keyView in keyViews {
             guard let baseModel = baseModels[ObjectIdentifier(keyView)] else { continue }
             let casedModel = baseModel.applying(letterCase).showing(accentKeyLabel)
+                .showingSymbolPages(locked: showsSymbolPagesLocked)
             guard casedModel != keyView.model else { continue }
             keyView.apply(
                 model: casedModel,

@@ -67,6 +67,8 @@ extension KeyboardViewController {
         keysMode = layout.keysMode
         symbolPage = layout.symbolPage
         holdsOpeningNumberPage = layout.symbolPage != .letters
+        symbolPageReturnTracker.leaveSymbolPages()
+        applySymbolPageLock()
     }
 
     /// Call after any change to the text or cursor, including the keyboard's own edits. A
@@ -191,8 +193,8 @@ extension KeyboardViewController {
         )
     }
 
-    /// Returns to the letter page for a space that follows a symbol typed on a symbol page.
-    /// Compact Keys stay where they are, and so does a number page the keyboard opened on until
+    /// Returns to the letter page for a space that follows a symbol typed on a symbol page, or, with
+    /// 123 Works Like Shift, as `KeyboardSymbolPageReturnTracker` says. Compact Keys stay where they are, and so does a number page the keyboard opened on until
     /// the user taps ABC.
     func updateSymbolPage(for kind: KeyboardKeyKind) {
         guard keysMode == .full, holdsOpeningNumberPage == false else { return }
@@ -200,6 +202,38 @@ extension KeyboardViewController {
         if page != symbolPage {
             symbolPage = page
         }
+    }
+
+    /// Takes a tap on the page key at the start of the bottom row, 123 or ABC, before it switches the
+    /// page: with 123 Works Like Shift on, a tap on 123 opens the symbol pages for one symbol and a
+    /// quick second tap, on ABC, locks them, showing ABC lit (`KeyboardSymbolPageReturnTracker`).
+    /// Compact Keys, the emoji search, and a number page the keyboard opened on keep the usual way
+    /// back. Returns true when the tap locked the symbol pages, which leaves the page as it is.
+    func handlePageKeyTap(_ activation: KeyboardKeyActivation) -> Bool {
+        let kind = activation.kind
+        guard (kind == .numberSymbols && symbolPage == .letters) || (kind == .abc && symbolPage != .letters) else {
+            return false
+        }
+        let worksLikeShift = keysMode == .full
+            && emojiPanel != .searching
+            && holdsOpeningNumberPage == false
+            && appSettingsStore.isPageKeyShiftEnabled
+        guard symbolPageReturnTracker.pageKeyTapped(
+            kind,
+            on: symbolPage,
+            at: activation.timestamp,
+            worksLikeShift: worksLikeShift
+        ) else {
+            return false
+        }
+        keypressHaptics.emitKeypressIfEnabled()
+        applySymbolPageLock()
+        return true
+    }
+
+    /// Shows ABC lit while the symbol pages are locked, and as usual otherwise.
+    func applySymbolPageLock() {
+        rootContainerView?.keyGridView.setSymbolPagesLocked(symbolPageReturnTracker.hold == .locked)
     }
 
     /// Records the touch of a typed character that belongs inside a word (`TypingTextRules`), a

@@ -389,6 +389,15 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Whether the keyboard's 123 key works like Shift: a tap opens the number and symbol pages for
+    /// one symbol, digits staying, and a quick double tap locks them until ABC; off unless the user
+    /// turns it on.
+    @Published var pageKeyShiftEnabled: Bool {
+        didSet {
+            defaults.set(pageKeyShiftEnabled, forKey: UserDefaultsKeys.pageKeyShiftEnabled)
+        }
+    }
+
     /// Whether the keyboard's bottom row shows the emoji key; without it, holding the page key opens
     /// the emoji keyboard.
     @Published var emojiKeyEnabled: Bool {
@@ -519,6 +528,7 @@ final class AppSettingsStore: ObservableObject {
         deleteSwipeStartDistance = deleteSwipeDistances.start
         deleteSwipeWordDistance = deleteSwipeDistances.word
         restoreSwipeEnabled = defaults.object(forKey: UserDefaultsKeys.restoreSwipeEnabled) as? Bool ?? true
+        pageKeyShiftEnabled = defaults.object(forKey: UserDefaultsKeys.pageKeyShiftEnabled) as? Bool ?? false
         emojiKeyEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyEnabled) as? Bool ?? true
         periodShortcutEnabled = defaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
         opensOnNumberPage = defaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false

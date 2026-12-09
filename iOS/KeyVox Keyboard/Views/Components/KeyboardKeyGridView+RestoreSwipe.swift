@@ -8,9 +8,30 @@ import UIKit
 /// While the keyboard watches the finger, it stays on Shift rather than sliding onto the letter
 /// beside it, until it moves clearly up or down first or the keyboard cannot take the swipe; then it
 /// is a press of Shift as always. With nothing to put back, Shift is never watched.
+///
+/// On the number and symbol pages the key in Shift's place, #+= on the number page and 123 on the
+/// #+= page, swipes the same way, so words deleted after ending a sentence with "." or "!" come back
+/// without going to the letters first. Its tap, too, comes as its finger lifts and switches the
+/// page; a finger that swiped switches nothing. Holding #+= still opens Compact Keys: a finger held
+/// still opens them, which lets every key go and ends the watch, and a finger that starts the swipe
+/// first no longer opens them.
 extension KeyboardKeyGridView {
-    /// A finger landed on Shift: watches it for a restore swipe while the keyboard has words to put
-    /// back, asking it now.
+    /// Whether `keyView` stands in Shift's place at the start of the third row: Shift, or on the
+    /// number and symbol pages #+= or the 123 that goes back from the #+= page, never the page key
+    /// at the start of the bottom row.
+    func isInShiftPlace(_ keyView: KeyboardKeyView) -> Bool {
+        switch keyView.model.kind {
+        case .shift, .alternateSymbols:
+            return true
+        case .numberSymbols:
+            return symbolPage == .alternate && keyView.model.heldOffer != .emojiKeyboard
+        default:
+            return false
+        }
+    }
+
+    /// A finger landed on Shift, or on the key in its place: watches it for a restore swipe while the
+    /// keyboard has words to put back, asking it now.
     func pressShiftKey(_ session: KeyboardKeyTouchSession) {
         // VoiceOver's double tap is the only press there, as for the delete swipe.
         guard UIAccessibility.isVoiceOverRunning == false, onRestoreSwipe?(.armed) == true else { return }
@@ -32,6 +53,10 @@ extension KeyboardKeyGridView {
                 // The keyboard cannot take the swipe now: the finger stays a press.
                 session.restoreSwipe = nil
                 return false
+            }
+            if session.kind == .alternateSymbols {
+                // A swiping finger on #+= no longer holds it for Compact Keys.
+                compactKeysHoldController.cancel()
             }
             return true
         case let .words(words)?:

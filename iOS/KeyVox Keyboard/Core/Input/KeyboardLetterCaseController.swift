@@ -15,9 +15,9 @@ enum KeyboardLetterCase: Equatable {
 /// locks caps when caps lock is allowed, and the field's auto-capitalization decides when
 /// the keyboard shifts by itself.
 final class KeyboardLetterCaseController {
-    private enum Timing {
-        static let capsLockTapInterval: TimeInterval = 0.35
-    }
+    /// How soon after a tap on Shift a second tap locks caps; the page key, when it works like
+    /// Shift (`KeyboardSymbolPageReturnTracker`), locks the number page within the same time.
+    static let capsLockTapInterval: TimeInterval = 0.35
 
     private static let attachmentScalar = Unicode.Scalar(UInt16(NSTextAttachment.character))!
     private static let attachmentCharacter = Character(attachmentScalar)
@@ -29,7 +29,7 @@ final class KeyboardLetterCaseController {
         if allowsCapsLock,
            letterCase != .capsLocked,
            let lastShiftTapTimestamp,
-           timestamp - lastShiftTapTimestamp <= Timing.capsLockTapInterval {
+           timestamp - lastShiftTapTimestamp <= Self.capsLockTapInterval {
             letterCase = .capsLocked
             self.lastShiftTapTimestamp = nil
             return

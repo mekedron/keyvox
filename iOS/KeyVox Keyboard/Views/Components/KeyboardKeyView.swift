@@ -401,7 +401,7 @@ final class KeyboardKeyView: UIView {
         case .normal:
             return (
                 fill: KeyboardStyle.keyTintColor(
-                    model.isSpecialKey ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
+                    model.usesSpecialKeyFill ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
                 ),
                 border: KeyboardStyle.keyBorderColor,
                 foreground: KeyboardStyle.keyLabelColor

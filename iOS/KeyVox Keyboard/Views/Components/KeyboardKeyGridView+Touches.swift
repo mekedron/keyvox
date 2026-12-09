@@ -7,8 +7,9 @@ import UIKit
 /// soon as another finger lands (rollover), so overlapping two-thumb taps always type in
 /// the order they landed. Delete repeats while held, as the system keyboard's does, even once
 /// the finger slides off it, or, slid left first, deletes whole words
-/// (`KeyboardKeyGridView+DeleteSwipe`); a finger sliding right from Shift puts back what delete
-/// just deleted (`KeyboardKeyGridView+RestoreSwipe`); a held space bar becomes a cursor
+/// (`KeyboardKeyGridView+DeleteSwipe`); a finger sliding right from Shift, or from the key in its
+/// place on the number and symbol pages, #+= or 123, puts back what delete just deleted
+/// (`KeyboardKeyGridView+RestoreSwipe`); a held space bar becomes a cursor
 /// trackpad, and so does a short slide along it where the user chose that
 /// (`KeyboardSpaceBarSlide`), or else a swipe across it, from one end toward the other, switches
 /// the typing language; the language key beside it switches the language too, or, held, lists the
@@ -116,6 +117,8 @@ extension KeyboardKeyGridView {
                     self?.activateSpaceTrackpad()
                 }
             case .alternateSymbols:
+                // In Shift's place, it puts back what delete deleted as Shift does.
+                pressShiftKey(session)
                 compactKeysHoldController.begin(onCompactKeysTrigger: true) { [weak self] in
                     // Compact Keys opening means the fingers are typing, so a character held back
                     // for the split gesture goes in before the keys change.
@@ -127,6 +130,10 @@ extension KeyboardKeyGridView {
             case .typingLanguage:
                 beginLanguageKeyHold(for: session)
             case .numberSymbols, .abc:
+                if isInShiftPlace(hitKey) {
+                    // 123 on the #+= page, in Shift's place, puts back what delete deleted.
+                    pressShiftKey(session)
+                }
                 beginPageKeyHold(for: session)
             default:
                 break
