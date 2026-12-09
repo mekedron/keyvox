@@ -36,6 +36,10 @@ final class KeyboardSuggestionBarView: UIView {
     /// The room a word slot keeps on each side of a word that fits.
     private static let wordSideInset: CGFloat = 6
 
+    /// The keys' fills, made once so a slot whose state did not change keeps the very same color.
+    private static let keyTint = KeyboardStyle.keyTintColor(KeyboardStyle.keyFillColor)
+    private static let pressedKeyTint = KeyboardStyle.keyTintColor(KeyboardStyle.keyPressedFillColor)
+
     private let stackView = UIStackView()
     private let trailingSlot = UIStackView()
     private let rescuedDictationButton = UIButton(configuration: .plain())
@@ -59,16 +63,21 @@ final class KeyboardSuggestionBarView: UIView {
         addSubview(stackView)
 
         for index in 0..<(3 + Self.emojiSlots) {
-            var configuration = UIButton.Configuration.plain()
-            let sideInset: CGFloat = index < 3 ? Self.wordSideInset : 0
-            configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: sideInset, bottom: 4, trailing: sideInset)
             let button: UIButton
             if index < 3 {
-                configuration.titleLineBreakMode = .byClipping
-                button = KeyboardSuggestionWordButton(configuration: configuration, sideInset: sideInset)
+                let wordButton = KeyboardSuggestionWordButton(sideInset: Self.wordSideInset)
+                wordButton.onStateChange = { [weak self] button in
+                    self?.applyAppearance(to: button)
+                }
+                button = wordButton
             } else {
+                var configuration = UIButton.Configuration.plain()
+                configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
                 configuration.titleLineBreakMode = .byTruncatingTail
                 button = UIButton(configuration: configuration)
+                button.configurationUpdateHandler = { [weak self] button in
+                    self?.applyAppearance(to: button)
+                }
             }
             button.tag = index
             button.addTarget(self, action: #selector(handleTap(_:)), for: .touchUpInside)
@@ -80,9 +89,6 @@ final class KeyboardSuggestionBarView: UIView {
             ))
             button.layer.cornerRadius = KeyboardStyle.keyCornerRadius
             button.layer.borderWidth = KeyboardStyle.keyBorderWidth
-            button.configurationUpdateHandler = { [weak self] button in
-                self?.applyAppearance(to: button)
-            }
             if index >= 3 {
                 let glyphView = KeyboardEmojiGlyphView()
                 glyphView.translatesAutoresizingMaskIntoConstraints = false
@@ -157,7 +163,9 @@ final class KeyboardSuggestionBarView: UIView {
         for (index, button) in buttons.enumerated() where newItems[index] != oldItems[index] {
             let item = newItems[index]
             applyTitle(to: button)
-            button.isEnabled = item != nil
+            if button.isEnabled != (item != nil) {
+                button.isEnabled = item != nil
+            }
             button.accessibilityLabel = item?.text
             applyAppearance(to: button)
         }
@@ -193,17 +201,11 @@ final class KeyboardSuggestionBarView: UIView {
             applyEmoji(item, to: emojiGlyphViews[button.tag - 3])
             return
         }
-        var configuration = button.configuration
-        configuration?.attributedTitle = item.map { item in
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(
-                    ofSize: Self.textPointSize,
-                    weight: item.kind == .autocorrection ? .bold : .medium
-                ),
-            ]
-            return AttributedString(item.text, attributes: AttributeContainer(attributes))
-        }
-        button.configuration = configuration
+        (button as? KeyboardSuggestionWordButton)?.setWord(
+            item?.text,
+            pointSize: Self.textPointSize,
+            weight: item?.kind == .autocorrection ? .bold : .medium
+        )
     }
 
     /// Shows an emoji in its slot, with a soft halo in the keys' label color when it would blend
@@ -230,21 +232,39 @@ final class KeyboardSuggestionBarView: UIView {
 
     private func applyKeyAppearance(to button: UIButton, isShown: Bool) {
         guard isShown else {
-            button.configuration?.baseForegroundColor = .clear
-            button.backgroundColor = .clear
-            button.layer.borderColor = UIColor.clear.cgColor
+            setForeground(.clear, of: button)
+            setBackground(.clear, of: button)
+            setBorder(UIColor.clear.cgColor, of: button)
             return
         }
         let isPressed = button.isHighlighted
-        button.configuration?.baseForegroundColor = isTrackpadModeActive ? .clear : KeyboardStyle.keyLabelColor
-        button.backgroundColor = KeyboardStyle.keyTintColor(
-            isPressed ? KeyboardStyle.keyPressedFillColor : KeyboardStyle.keyFillColor
-        )
-        button.layer.borderColor = isTrackpadModeActive
+        setForeground(isTrackpadModeActive ? .clear : KeyboardStyle.keyLabelColor, of: button)
+        setBackground(isPressed ? Self.pressedKeyTint : Self.keyTint, of: button)
+        setBorder(isTrackpadModeActive
             ? UIColor.clear.cgColor
             : (isPressed ? KeyboardStyle.keyPressedBorderColor : KeyboardStyle.keyBorderColor)
                 .resolvedColor(with: traitCollection)
-                .cgColor
+                .cgColor, of: button)
+    }
+
+    // Each color is set only when it changes: setting a button's configuration, even to what it
+    // already holds, rebuilds and lays the button out again.
+    private func setForeground(_ color: UIColor, of button: UIButton) {
+        if let wordButton = button as? KeyboardSuggestionWordButton {
+            wordButton.wordColor = color
+        } else if button.configuration?.baseForegroundColor != color {
+            button.configuration?.baseForegroundColor = color
+        }
+    }
+
+    private func setBackground(_ color: UIColor, of button: UIButton) {
+        guard button.backgroundColor != color else { return }
+        button.backgroundColor = color
+    }
+
+    private func setBorder(_ color: CGColor, of button: UIButton) {
+        guard button.layer.borderColor != color else { return }
+        button.layer.borderColor = color
     }
 
     @objc

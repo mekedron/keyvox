@@ -27,6 +27,7 @@ final class KeyboardEmojiGlyphView: UIView {
 
     /// Shows `emoji` at `pointSize`, or nothing when nil.
     func show(_ emoji: String?, pointSize: CGFloat) {
+        guard emoji != self.emoji || pointSize != self.pointSize else { return }
         self.emoji = emoji
         self.pointSize = pointSize
         setNeedsLayout()
@@ -35,6 +36,7 @@ final class KeyboardEmojiGlyphView: UIView {
     /// A soft halo of `color` around the emoji, or none when nil, blurred by `radius` as text's
     /// shadow of that blur radius is.
     func setGlow(_ color: UIColor?, radius: CGFloat) {
+        guard color != glowColor || radius != glowRadius else { return }
         glowColor = color
         glowRadius = radius
         setNeedsLayout()
@@ -54,7 +56,7 @@ final class KeyboardEmojiGlyphView: UIView {
         }
         var rect = glyph.rect
         var image = glyph.image
-        if let glowColor, let glowing = Self.glowing(glyph, color: glowColor, radius: glowRadius, scale: scale) {
+        if let glowColor, let glowing = glowing(glyph, color: glowColor, scale: scale) {
             image = glowing.image
             rect = rect.insetBy(dx: -glowing.padding, dy: -glowing.padding)
         }
@@ -63,6 +65,23 @@ final class KeyboardEmojiGlyphView: UIView {
         let x = ((bounds.midX + rect.minX) * scale).rounded() / scale
         let y = ((bounds.midY + rect.minY) * scale).rounded() / scale
         glyphLayer.frame = CGRect(x: x, y: y, width: rect.width, height: rect.height)
+    }
+
+    /// The glowing picture last drawn and what it was drawn from; the view lays out again as the
+    /// bar around it changes, and the same glow is not drawn twice.
+    private var lastGlow: (glyph: KeyboardEmojiGlyph, color: UIColor, radius: CGFloat, scale: CGFloat, image: CGImage, padding: CGFloat)?
+
+    private func glowing(_ glyph: KeyboardEmojiGlyph, color: UIColor, scale: CGFloat) -> (image: CGImage, padding: CGFloat)? {
+        if let lastGlow, lastGlow.glyph === glyph, lastGlow.color == color,
+           lastGlow.radius == glowRadius, lastGlow.scale == scale {
+            return (lastGlow.image, lastGlow.padding)
+        }
+        guard let drawn = Self.glowing(glyph, color: color, radius: glowRadius, scale: scale) else {
+            lastGlow = nil
+            return nil
+        }
+        lastGlow = (glyph, color, glowRadius, scale, drawn.image, drawn.padding)
+        return drawn
     }
 
     /// The emoji's picture drawn with a shadow of `color` and blur `radius`, the way text draws its

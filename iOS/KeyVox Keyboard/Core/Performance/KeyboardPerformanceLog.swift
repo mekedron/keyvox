@@ -16,7 +16,8 @@ import QuartzCore
 /// samples (`recentSampleLimit`) and a count, and the summary of every kind, its 50th and 95th
 /// percentiles and its maximum over those samples, is written now and then to
 /// `Library/KeyVoxPerformance/keyboard-timings.json` in the App Group container, where it can be
-/// copied off a device, carrying on from what the last process wrote. Only durations, counts, and
+/// copied off a device, carrying on from what the last process of the same build wrote; a new build
+/// starts the samples over. Only durations, counts, and
 /// the kind of each moment are kept: never any text, key, or suggestion.
 ///
 /// Every moment is also an interval in the `KeyboardTyping` category of the
@@ -425,7 +426,7 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
         }
         guard let current, let fileURL = resolvedFileURL ?? nil else { return }
         if earlierFile == nil {
-            earlierFile = Self.read(fileURL) ?? [:]
+            earlierFile = Self.read(fileURL, build: Self.build) ?? [:]
         }
         var kinds: [String: Any] = [:]
         for kind in Kind.allCases {
@@ -450,7 +451,7 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
             "updated": ISO8601DateFormatter().string(from: Date()),
             "kinds": kinds,
         ]
-        document["build"] = Bundle.main.infoDictionary?["CFBundleVersion"]
+        document["build"] = Self.build
         document["appVersion"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"]
         document["device"] = Self.deviceModel()
         document["system"] = ProcessInfo.processInfo.operatingSystemVersionString
@@ -468,10 +469,17 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
         try? data.write(to: fileURL, options: .atomic)
     }
 
-    private static func read(_ url: URL) -> [Kind: (count: Int, recent: [Float])]? {
+    /// The build the samples are from, `CFBundleVersion`.
+    private static let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
+
+    /// The kinds the file at `url` holds, or nil when there is none or it is from another build than
+    /// `build`: a new build starts its samples over, so its timings are never mixed with an older
+    /// build's.
+    static func read(_ url: URL, build: String?) -> [Kind: (count: Int, recent: [Float])]? {
         guard let data = try? Data(contentsOf: url),
               let document = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               document["version"] as? Int == 1,
+              document["build"] as? String == build,
               let kinds = document["kinds"] as? [String: [String: Any]] else {
             return nil
         }

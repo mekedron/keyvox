@@ -43,6 +43,20 @@ final class KeyboardKeyView: UIView {
     /// press and its release change the key's fill and border but neither of these.
     private var appliedForegroundColor: UIColor?
     private var appliedGlyphAlpha: CGFloat?
+    private var appliedFillColor: UIColor?
+    private var appliedBorderColor: UIColor?
+    private var appliedPressedShadow: Bool?
+
+    /// The keys' tinted fills, made once: `KeyboardStyle.keyTintColor` makes a new dynamic color
+    /// each call, which made every press set and resolve the key's colors anew.
+    private enum Tints {
+        static let keyFillColor = KeyboardStyle.keyTintColor(KeyboardStyle.keyFillColor)
+        static let keyPressedFillColor = KeyboardStyle.keyTintColor(KeyboardStyle.keyPressedFillColor)
+        static let keyDisabledFillColor = KeyboardStyle.keyTintColor(KeyboardStyle.keyDisabledFillColor)
+        static let specialKeyFillColor = KeyboardStyle.keyTintColor(KeyboardStyle.specialKeyFillColor)
+        static let specialKeyPressedFillColor = KeyboardStyle.keyTintColor(KeyboardStyle.specialKeyPressedFillColor)
+        static let specialKeyDisabledFillColor = KeyboardStyle.keyTintColor(KeyboardStyle.specialKeyDisabledFillColor)
+    }
 
     override var intrinsicContentSize: CGSize {
         CGSize(width: widthUnits * KeyboardStyle.keyUnitWidth, height: KeyboardStyle.keyHeight)
@@ -184,12 +198,19 @@ final class KeyboardKeyView: UIView {
         }
 
         let colors = colorsForCurrentState(model: model, state: state)
-        let resolvedBorderColor = colors.border.resolvedColor(with: traitCollection)
-        let effectiveBorderColor = isTrackpadModeActive ? UIColor.clear : resolvedBorderColor
-        tintOverlay.backgroundColor = colors.fill
-        borderRenderer.strokeColor = effectiveBorderColor.cgColor
-        // A theme or appearance change can change what the same color shows, so those apply it again.
-        if colors.foreground !== appliedForegroundColor || appearance.userInterfaceStyle != previousStyle {
+        // The colors are made once (`Tints`), so the same color is the same object; each is set
+        // again only when it changes, or when a theme or appearance change can change what it shows.
+        let appearanceChanged = appearance.userInterfaceStyle != previousStyle
+        if colors.fill !== appliedFillColor || appearanceChanged {
+            appliedFillColor = colors.fill
+            tintOverlay.backgroundColor = colors.fill
+        }
+        let borderColor = isTrackpadModeActive ? UIColor.clear : colors.border
+        if borderColor !== appliedBorderColor || appearanceChanged {
+            appliedBorderColor = borderColor
+            borderRenderer.strokeColor = borderColor.resolvedColor(with: traitCollection).cgColor
+        }
+        if colors.foreground !== appliedForegroundColor || appearanceChanged {
             appliedForegroundColor = colors.foreground
             titleLabels.forEach { $0.textColor = colors.foreground }
             subtitleLabel.textColor = colors.foreground
@@ -197,11 +218,15 @@ final class KeyboardKeyView: UIView {
             imageView.tintColor = colors.foreground
         }
 
-        let shadow = state == .pressed ? KeyboardStyle.pressedKeyShadow : KeyboardStyle.keyShadow
-        backgroundView.layer.shadowColor = shadow.color.cgColor
-        backgroundView.layer.shadowOpacity = shadow.opacity
-        backgroundView.layer.shadowRadius = shadow.radius
-        backgroundView.layer.shadowOffset = shadow.offset
+        let isPressedShadow = state == .pressed
+        if isPressedShadow != appliedPressedShadow || appearanceChanged {
+            appliedPressedShadow = isPressedShadow
+            let shadow = isPressedShadow ? KeyboardStyle.pressedKeyShadow : KeyboardStyle.keyShadow
+            backgroundView.layer.shadowColor = shadow.color.cgColor
+            backgroundView.layer.shadowOpacity = shadow.opacity
+            backgroundView.layer.shadowRadius = shadow.radius
+            backgroundView.layer.shadowOffset = shadow.offset
+        }
 
         let transform: CGAffineTransform
         switch state {
@@ -218,7 +243,9 @@ final class KeyboardKeyView: UIView {
         let applyBackgroundTransform = {
             self.backgroundView.transform = transform
         }
-        if animated {
+        if backgroundView.transform == transform {
+            // Nothing to move, and starting an animation is not free.
+        } else if animated {
             UIView.animate(withDuration: 0.08, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
                 applyBackgroundTransform()
             }
@@ -344,6 +371,8 @@ final class KeyboardKeyView: UIView {
 
     private func observeBorderAppearanceChanges() {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
+            // A theme change leaves `Appearance` as it was, so the key is applied afresh.
+            self.appliedAppearance = nil
             self.apply(
                 model: self.model,
                 state: self.visualState,
@@ -384,7 +413,7 @@ final class KeyboardKeyView: UIView {
         }
         if model.isActionKey, state == .pressed {
             return (
-                fill: KeyboardStyle.keyTintColor(KeyboardStyle.keyFillColor),
+                fill: Tints.keyFillColor,
                 border: KeyboardStyle.keyBorderColor,
                 foreground: KeyboardStyle.keyLabelColor
             )
@@ -392,33 +421,25 @@ final class KeyboardKeyView: UIView {
         switch state {
         case .disabled:
             return (
-                fill: KeyboardStyle.keyTintColor(
-                    model.isSpecialKey ? KeyboardStyle.specialKeyDisabledFillColor : KeyboardStyle.keyDisabledFillColor
-                ),
+                fill: model.isSpecialKey ? Tints.specialKeyDisabledFillColor : Tints.keyDisabledFillColor,
                 border: KeyboardStyle.keyDisabledBorderColor,
                 foreground: KeyboardStyle.keyDisabledLabelColor
             )
         case .normal:
             return (
-                fill: KeyboardStyle.keyTintColor(
-                    model.usesSpecialKeyFill ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
-                ),
+                fill: model.usesSpecialKeyFill ? Tints.specialKeyFillColor : Tints.keyFillColor,
                 border: KeyboardStyle.keyBorderColor,
                 foreground: KeyboardStyle.keyLabelColor
             )
         case .pressed:
             return (
-                fill: KeyboardStyle.keyTintColor(
-                    model.isSpecialKey ? KeyboardStyle.specialKeyPressedFillColor : KeyboardStyle.keyPressedFillColor
-                ),
+                fill: model.isSpecialKey ? Tints.specialKeyPressedFillColor : Tints.keyPressedFillColor,
                 border: KeyboardStyle.keyPressedBorderColor,
                 foreground: KeyboardStyle.keyLabelColor
             )
         case .trackpadActive:
             return (
-                fill: KeyboardStyle.keyTintColor(
-                    model.isSpecialKey ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
-                ),
+                fill: model.isSpecialKey ? Tints.specialKeyFillColor : Tints.keyFillColor,
                 border: .clear,
                 foreground: KeyboardStyle.keyLabelColor
             )

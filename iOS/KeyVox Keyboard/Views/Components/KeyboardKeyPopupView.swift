@@ -8,6 +8,10 @@ final class KeyboardKeyPopupView: UIView {
     /// The title the label holds and the size it takes.
     private var shownTitle: NSAttributedString?
     private var shownTitleSize = CGSize.zero
+    /// Whether the bubble's colors and shadow are set for the current look, and the size its
+    /// shadow's shape was made for: a press sets them again only when the look or the size changed.
+    private var hasAppliedLook = false
+    private var shadowPathSize: CGSize?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -23,6 +27,7 @@ final class KeyboardKeyPopupView: UIView {
 
     private func observeBorderAppearanceChanges() {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
+            self.hasAppliedLook = false
             self.setNeedsLayout()
             self.layoutIfNeeded()
         }
@@ -36,6 +41,28 @@ final class KeyboardKeyPopupView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         layoutTitle()
+        applyLookIfNeeded()
+    }
+
+    private func applyLookIfNeeded() {
+        if hasAppliedLook == false {
+            hasAppliedLook = true
+            applyLook()
+        }
+        guard shadowPathSize != bounds.size else { return }
+        shadowPathSize = bounds.size
+        // The fill is opaque, so the shadow is the shape of the bubble's rounded corners (circular,
+        // as the layer draws them); giving it that shape saves tracing the bubble every frame.
+        let cornerRadius = min(KeyboardStyle.popupCornerRadius, bounds.width / 2, bounds.height / 2)
+        layer.shadowPath = CGPath(
+            roundedRect: bounds,
+            cornerWidth: cornerRadius,
+            cornerHeight: cornerRadius,
+            transform: nil
+        )
+    }
+
+    private func applyLook() {
         let resolvedFillColor = KeyboardStyle.popupFillColor.resolvedColor(with: traitCollection)
         let resolvedBorderColor = KeyboardStyle.popupBorderColor.resolvedColor(with: traitCollection)
 
@@ -48,15 +75,6 @@ final class KeyboardKeyPopupView: UIView {
         layer.shadowOpacity = KeyboardStyle.popupShadowOpacity
         layer.shadowRadius = KeyboardStyle.popupShadowRadius
         layer.shadowOffset = KeyboardStyle.popupShadowOffset
-        // The fill is opaque, so the shadow is the shape of the bubble's rounded corners (circular,
-        // as the layer draws them); giving it that shape saves tracing the bubble every frame.
-        let cornerRadius = min(KeyboardStyle.popupCornerRadius, bounds.width / 2, bounds.height / 2)
-        layer.shadowPath = CGPath(
-            roundedRect: bounds,
-            cornerWidth: cornerRadius,
-            cornerHeight: cornerRadius,
-            transform: nil
-        )
     }
 
     /// Centers the title at the size it takes, within the content insets, at whole pixels, as the

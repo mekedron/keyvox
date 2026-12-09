@@ -91,6 +91,11 @@ final class KeyboardKeyGridView: UIView {
     /// Every page shown so far in the letter layout showing, and the pages every layout shares,
     /// kept so showing one again does not build it again.
     private var pages: [KeyboardKeyGridPage.Layout: KeyboardKeyGridPage] = [:]
+    /// The letter layouts the keyboard typed in lately, newest first; the pages of the newest
+    /// `keptLetterLayoutCount` stay built, so switching back to the language before is not
+    /// building its keys again.
+    private var recentLetterLayouts: [String] = []
+    private static let keptLetterLayoutCount = 2
     private(set) var currentPage: KeyboardKeyGridPage?
     /// Whether the keyboard may split here, and whether it is split now (`setSplitState`).
     var splitState = KeyboardSplitState.unavailable
@@ -532,11 +537,18 @@ final class KeyboardKeyGridView: UIView {
         }
     }
 
-    /// Lets go of the pages drawn in a letter layout other than the one the keyboard types in now,
-    /// apart from the page showing, which a key flip about to start may still turn over.
+    /// Lets go of the pages drawn in a letter layout other than the one the keyboard types in now
+    /// and the one it typed in before, apart from the page showing, which a key flip about to start
+    /// may still turn over. A letter page of a layout kept takes about a megabyte at most.
     private func releasePagesOfOtherLetterLayouts() {
         let letterLayout = KeyboardLetterRows.current.layoutIdentifier
-        for (layout, page) in pages where layout.letterLayout.map({ $0 != letterLayout }) == true && page !== currentPage {
+        recentLetterLayouts.removeAll { $0 == letterLayout }
+        recentLetterLayouts.insert(letterLayout, at: 0)
+        if recentLetterLayouts.count > Self.keptLetterLayoutCount {
+            recentLetterLayouts.removeLast(recentLetterLayouts.count - Self.keptLetterLayoutCount)
+        }
+        for (layout, page) in pages where layout.letterLayout.map({ recentLetterLayouts.contains($0) == false }) == true
+            && page !== currentPage {
             page.view.removeFromSuperview()
             pages[layout] = nil
         }
