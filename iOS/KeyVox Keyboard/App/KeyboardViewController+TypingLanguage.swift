@@ -70,6 +70,7 @@ extension KeyboardViewController {
     /// that language. Every change of language goes through here, so here the keys on screen turn
     /// over into the new layout's (`KeyboardKeyFlipTransition`), in a wave going `keyFlipDirection`.
     func applyTypingLanguage(keyFlipDirection: KeyboardKeyFlipWave.Direction = .leftToRight) {
+        KeyboardPerformanceLog.shared.noteMemory(.languageSwitch)
         dropPendingSwipes()
         let memory = KeyboardTypingMemory.current
         memory.adoptResetIfNeeded()

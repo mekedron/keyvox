@@ -60,19 +60,23 @@ struct KeyboardKeyPressPerformanceTests {
         controller.adoptTypingLanguageSettings()
         try await Task.sleep(for: .seconds(1))
 
+        if Self.isProfiling {
+            // Time for a profiler to attach.
+            print("KVPRESS profiling.pid \(ProcessInfo.processInfo.processIdentifier)")
+            try await Task.sleep(for: .seconds(6))
+        }
+
         // Letters, in each language, at a fast typist's pace.
-        report("letters.en", try await typeText(Self.englishText, rounds: 3, on: controller))
+        let letterRounds = Self.isProfiling ? 12 : 3
+        report("letters.en", try await typeText(Self.englishText, rounds: letterRounds, on: controller))
         controller.switchTypingLanguage(by: 1)
         try await Task.sleep(for: .seconds(1))
-        report("letters.ru", try await typeText(Self.russianText, rounds: 3, on: controller))
+        report("letters.ru", try await typeText(Self.russianText, rounds: letterRounds, on: controller))
         controller.switchTypingLanguage(by: 1)
         try await Task.sleep(for: .seconds(1))
 
         // Shift turning the letters over and back.
         var shiftTimes: [Double] = []
-        if Self.isProfiling {
-            print("KVPRESS profiling.pid \(ProcessInfo.processInfo.processIdentifier)")
-        }
         for _ in 0..<(Self.isProfiling ? 400 : 40) {
             shiftTimes.append(press(.shift, on: controller))
             try await Task.sleep(for: .milliseconds(60))

@@ -748,6 +748,7 @@ iOS/
 │   │   │   ├── smart_delete_after_word_characters.txt
 │   │   │   └── smart_delete_before_word_characters.txt
 │   │   ├── Performance/
+│   │   │   ├── KeyboardMemoryRelief.swift
 │   │   │   └── KeyboardPerformanceLog.swift
 │   │   ├── Prediction/
 │   │   │   ├── KeyboardEverydayKnownNames.swift
@@ -759,7 +760,8 @@ iOS/
 │   │   │   ├── KeyboardTypingMemory.swift
 │   │   │   └── KeyboardTypingTraits.swift
 │   │   ├── Settings/
-│   │   │   └── KeyboardAppSettingsStore.swift
+│   │   │   ├── KeyboardAppSettingsStore.swift
+│   │   │   └── KeyboardHotDefaults.swift
 │   │   ├── Split/
 │   │   │   ├── KeyboardKeyRowSpans.swift
 │   │   │   ├── KeyboardSplitBottomRowGeometry.swift
@@ -984,6 +986,7 @@ iOS/
 │   │   │   ├── KeyboardToolbarSlotPlanTests.swift
 │   │   │   ├── KeyboardKeyPressPerformanceTests.swift
 │   │   │   ├── KeyboardLaunchPerformanceTests.swift
+│   │   │   ├── KeyboardMemoryMeasurementTests.swift
 │   │   │   ├── KeyboardPerformanceLogTests.swift
 │   │   │   ├── KeyboardTextInputControllerTests.swift
 │   │   │   ├── KeyboardTypingMemoryLanguageTests.swift
@@ -2384,9 +2387,11 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardInstalledModels.swift`
   - Caches the dictation availability the toolbar depends on and the Speak voice readiness that decides whether a Speak tap plays or opens KeyVox Speak setup; the controller rechecks it when the keyboard appears and when the extension host becomes active instead of inspecting disk on every UI update. Each check also reads again whether the Vibes model is installed (`KeyboardModelAvailability.refreshVibesAIInstalled()`), which key presses then read from memory.
 - `KeyVox Keyboard/Core/KeyboardLaunchSignposts.swift`
-  - Signposts on the keyboard's way to the screen, in the `KeyboardLaunch` category of the `com.mekedron.keyvox.keyboard` subsystem: intervals for the controller's init, `viewDidLoad`, `viewWillAppear`, building the presentation views, checking installed models, loading typing memory, and preparing the field, and events for the first layout after the keyboard appears and the frame after it, which a display link marks at every appearance and hands to `KeyboardPerformanceLog`.
+  - Signposts on the keyboard's way to the screen, in the `KeyboardLaunch` category of the `com.mekedron.keyvox.keyboard` subsystem: intervals for the controller's init, `viewDidLoad`, `viewWillAppear`, building the presentation views, checking installed models, loading typing memory, and preparing the field, and events for the first layout after the keyboard appears and the frame after it, which a display link marks at every appearance and hands to `KeyboardPerformanceLog`; the process's first layout is also handed to the log as a launch step.
 - `KeyVox Keyboard/Core/Performance/KeyboardPerformanceLog.swift`
-  - Always-on timings of the moments that make the keyboard feel instant, kept as each kind's newest 512 samples and a count and written now and then, and as the keyboard goes away, to `Library/KeyVoxPerformance/keyboard-timings.json` in the App Group container, carrying on from the file the last process of the same build wrote, a new build starting the samples over: a finger landing until its key shows pressed with its bubble, each kind of key lifting until it has typed or acted, a held delete's repeat, a cursor move on the space bar, a swiped word, the emoji page opening, and a key until the suggestion bar follows it, each from the touch's own timestamp to the end of the main thread's turn that showed it; suggestions, key targets, and swipe decoding worked out off the main thread; the main thread waiting on the engines; main-thread turns of a frame or longer while the keyboard shows; the process starting until its first frame with keys and until the suggestions' engine is ready; each appearance until its first frame; each engine load; and the process's memory footprint. Each moment is also a signpost interval in the `KeyboardTyping` category. It keeps durations, counts, and kinds only, never text.
+  - Always-on timings of the moments that make the keyboard feel instant, kept as each kind's newest 512 samples and a count and written now and then, and as the keyboard goes away, to `Library/KeyVoxPerformance/keyboard-timings.json` in the App Group container, carrying on from the file the last process of the same build wrote, a new build starting the samples over: a finger landing until its key shows pressed with its bubble, each kind of key lifting until it has typed or acted, a held delete's repeat, a cursor move on the space bar, a swiped word, the emoji page opening, and a key until the suggestion bar follows it, each from the touch's own timestamp to the end of the main thread's turn that showed it; suggestions, key targets, and swipe decoding worked out off the main thread; the main thread waiting on the engines; main-thread turns of a frame or longer while the keyboard shows; the process starting until its first frame with keys, until each step on the way there (its first controller made, its view loaded, its views built as it appears, its first layout: `noteLaunchStep(_:)`), and until the suggestions' engine is ready; each appearance until its first frame; each engine load; and the process's memory footprint, with the highest it reached as the file is written (`memoryPeak`) and, a moment after each thing that can grow it (the keyboard appearing, the emoji page and its search, a language switch, a swipe, dictation getting ready, a dictation going in), the footprint and how much that grew it (`noteMemory(_:)`, `memoryAfter…` and `memoryGrowth…`), and how much a memory warning's cleanup freed (`memoryFreedByWarning`), so a footprint near the limit iOS kills the keyboard at can be put down to what grew it. Each moment is also a signpost interval in the `KeyboardTyping` category. It keeps durations, megabytes, counts, and kinds only, never text.
+- `KeyVox Keyboard/Core/Performance/KeyboardMemoryRelief.swift`
+  - Keeps the keyboard well under the memory limit iOS kills it at (about 77 MB on an iPhone 12 Pro). When memory is short, as the dispatch memory pressure source or UIKit's memory warning says, or the footprint is above 50 MB as the keyboard appears or goes away, it lets go of the emoji drawings, the emoji page's emoji and catalog, the emoji searches, and the typing memories read ahead for other languages, has each keyboard controller alive let go of its own, records what was freed, and hands the allocator's free pages back with `malloc_zone_pressure_relief`; as the keyboard goes away it lets go of the emoji drawings and searches, and the controller of its emoji page's emoji while the page is closed.
 - `KeyVox Keyboard/Core/KeyboardOpeningLayout.swift`
   - Resolves the page and keys mode a field opens on: the full-size number pad in a numbers-only field on a display that shows it (`KeyboardDisplay.showsNumberPad`), otherwise full letter keys, or the number page in the user's Compact Keys mode when the field or Open on 123 prefers numbers.
 - `KeyVox Keyboard/Core/KeyboardFieldKeys.swift`
@@ -2475,7 +2480,9 @@ Packages/
   - Extension-side App Group/Darwin client plus stale shared-state reconciliation; reads a dictation's result only from a transcription published since the dictation started.
   - Preserves fresh recording/transcribing state across short heartbeat gaps, but treats a cold state with an expired or missing recording timestamp as stale.
 - `KeyVox Keyboard/Core/Settings/KeyboardAppSettingsStore.swift`
-  - Keyboard-local App Group settings bridge for controls that mirror containing-app settings.
+  - Keyboard-local App Group settings bridge for controls that mirror containing-app settings. The settings each key press reads (the typing traits' settings, Vibes' unlock, trial and chosen style, paragraphs and lists) go through `KeyboardHotDefaults`, read afresh as the keyboard appears (`reloadSettings()`).
+- `KeyVox Keyboard/Core/Settings/KeyboardHotDefaults.swift`
+  - Keeps each App Group setting read for a second, and drops them all at any change of defaults in the process, so a key press asks the preferences system, which can message its daemon, about none of the dozen settings it reads; a change the KeyVox app makes shows within a second.
   - Reads the toolbar layout the containing app saved (`toolbarLayout`) through `KeyboardToolbarLayoutStorage`.
   - Reads the Language Key switch (`isLanguageKeyEnabled`, on when unset) and what a slide along the space bar does (`spaceBarSlide`, Move Cursor when unset or unknown), read with the typing languages each time the keyboard shows.
   - Reads and writes the shared selected Vibe, paragraph, and list-formatting defaults, derives Vibe display text from `StyleRewriteStyle`, evaluates trial access using the shared Vibes trial duration policy, forces the resolved Vibe to `None` when access or Vibes AI install readiness is missing, and posts shared Darwin notifications so the containing app can refresh visible settings.
@@ -2523,7 +2530,7 @@ Packages/
 - `KeyVox Keyboard/Core/Input/KeyboardTouchRouterGestureRecognizer.swift`
   - Forwards every raw key-grid touch for any number of fingers without delaying or cancelling it, so the grid can follow overlapping taps itself.
 - `KeyVox Keyboard/Core/Feedback/KeyboardTextInputHapticPlayer.swift` and `KeyboardTextInputHapticPattern.swift`
-  - Core Haptics player and pattern for the tap felt on letter and character keys, held-key popups, and emoji; the engine runs on its own queue and stops after an idle delay.
+  - Core Haptics player and pattern for the tap felt on letter and character keys, held-key popups, and emoji; one engine for the keyboard process (`KeyboardTextInputHapticPlayer.shared`), shared by every controller the system makes, runs on its own queue and stops after an idle delay.
 - `KeyVox Keyboard/Core/Input/KeyboardCursorTrackpadSupport.swift`
   - Velocity-sensitive cursor-trackpad delta handling used by the space-bar trackpad interaction: a character for each `horizontalStepDistance` at an unhurried pace, up to 2.5 times as far for each as the finger speeds up.
 - `KeyVox Keyboard/Core/Input/KeyboardSpaceLanguageSlide.swift`
@@ -2736,20 +2743,20 @@ Packages/
 - `KeyVox Keyboard/Core/Prediction/KeyboardPersonalVocabularyBuilder.swift`
   - Builds `PersonalVocabulary` from KeyVox Dictionary phrases and the system supplementary lexicon, treating lexicon entries whose input matches their text, ignoring case, as known names and the rest as text replacements.
 - `KeyVox Keyboard/Core/Prediction/KeyboardTypingMemory.swift`
-  - One typing language's memory, loaded from and saved to its `KeyboardTypingMemoryLocation` file off the main thread after a short delay, never saved over a newer reset of every language or of its own, and cleared when the containing app's reset is adopted; `current` is the memory of the language the keyboard types in, shared by every keyboard view while the extension runs and loaded again when the language changes, unless the one let go still has a save to make or write, which is taken back instead. Files are read and decoded off the main thread ahead of need (`prefetch(languages:qos:originalFileURL:defaults:)`): the language the keyboard types in as the controller is made, and the languages a switch goes to next, forward and back, once the keyboard shows and after every switch and save; a memory takes what was read only while its file and reset generation are as they were.
+  - One typing language's memory, loaded from and saved to its `KeyboardTypingMemoryLocation` file off the main thread after a short delay, never saved over a newer reset of every language or of its own, and cleared when the containing app's reset is adopted; `current` is the memory of the language the keyboard types in, shared by every keyboard view while the extension runs and loaded again when the language changes, unless the one let go still has a save to make or write, which is taken back instead. Files are read and decoded off the main thread ahead of need (`prefetch(languages:qos:originalFileURL:defaults:)`): the language the keyboard types in as the controller is made, and the languages a switch goes to next, forward and back, once the keyboard shows and after every switch and save; a memory takes what was read only while its file and reset generation are as they were. What was read ahead is let go when memory is short (`releasePrefetches()`).
 
 ### Keyboard Emoji
 
 - `Packages/KeyVoxEmoji/Sources/KeyVoxEmoji/EmojiCatalog.swift` and `EmojiCatalog+KeyboardSections.swift`
   - Bundled emoji catalog in the system emoji keyboard's categories and order, with names and skin-tone versions, filtered into keyboard sections by the host's drawability check.
 - `Packages/KeyVoxEmoji/Sources/KeyVoxEmoji/EmojiSearch.swift` and `EmojiPredictions.swift`
-  - Word-prefix emoji search with whole-word matches first, and the suggestion-bar emoji for a word, which the search returns first so the two agree, each read from the typing language's folder of `EmojiData` (English, German, Spanish, Spanish (Latin America), French, and Russian), or, for a regional variant without one, its language's (`EmojiDataLocator.swift`); the language a search goes on to after its own words, English for Russian and none for the others, and the results with it (`EmojiSearch.fallbackLanguage(for:)`, `results(for:first:fallback:)`); the data's lines, fields, and words split by their bytes (`EmojiDataText.swift`).
+  - Word-prefix emoji search with whole-word matches first, and the suggestion-bar emoji for a word, which the search returns first so the two agree, each read from the typing language's folder of `EmojiData` (English, German, Spanish, Spanish (Latin America), French, and Russian), or, for a regional variant without one, its language's (`EmojiDataLocator.swift`); the language a search goes on to after its own words, English for Russian and none for the others, and the results with it (`EmojiSearch.fallbackLanguage(for:)`, `results(for:first:fallback:)`); the data's lines, fields, and words split by their bytes (`EmojiDataText.swift`). The suggestion-bar emoji stay in their memory-mapped file, found by a binary search over where each line starts, in the order of the lines' words, rather than read into a dictionary, which took about 5 MB for Russian.
 - `Packages/KeyVoxEmoji/Sources/KeyVoxEmoji/EmojiFrequentlyUsed.swift`
   - Codable Frequently Used ranking with decaying scores, bundled starters that fill what used emoji leave, ordering of other emoji lists by use, and whether any emoji was used.
 - `Packages/KeyVoxEmoji/Sources/KeyVoxEmoji/EmojiTwoPersonTones.swift`
   - Maps two-person emoji versions to and from each person's tone.
 - `KeyVox Keyboard/Core/Emoji/KeyboardEmojiSections.swift`, `KeyboardEmojiSearchIndex.swift`, and `KeyboardEmojiPredictionsIndex.swift`
-  - Shared indexes that read the bundled catalog once, and the search and suggestion-bar emoji of the language the keyboard types in, off the main thread, keeping one language's at a time, the search with the one it goes on to (English's for Russian): the bar's reads the new language's after a switch where the field offers suggestions, otherwise when the search next opens, and the search's when it next opens or when the language switches while searching, finding nothing until then and ignoring requests a later one replaced.
+  - Shared indexes that read the bundled catalog once, and the search and suggestion-bar emoji of the language the keyboard types in, off the main thread, keeping one language's at a time, the search with the one it goes on to (English's for Russian): the bar's reads the new language's after a switch where the field offers suggestions, otherwise when the search next opens, and the search's when it next opens or when the language switches while searching, finding nothing until then and ignoring requests a later one replaced. The catalog and the searches are let go when memory is short, and the searches also as the keyboard goes away, to be read again when next needed (`release()`, `releaseSearches()`).
 - `KeyVox Keyboard/Core/Emoji/KeyboardEmojiSupport.swift`
   - Asks the system emoji font whether it draws an emoji as one picture so the keyboard offers only emoji this phone shows.
 - `KeyVox Keyboard/Core/Emoji/KeyboardEmojiFrequentlyUsedStore.swift` and `KeyboardEmojiSkinToneStore.swift`
@@ -2767,7 +2774,7 @@ Packages/
 - `KeyVox Keyboard/Core/Emoji/KeyboardEmojiSilhouetteRenderer.swift`
   - Draws a two-person emoji, from the shared emoji renderer, with each unchosen person as a solid gray silhouette, attributing outline and clothing pixels to the nearest person and keeping a joining heart in color.
 - `KeyVox Keyboard/Views/Emoji/KeyboardEmojiPageView.swift` and `KeyboardEmojiPageView+SkinTones.swift`
-  - Sideways-scrolling emoji grid over the category bar, showing and typing each emoji in its chosen tone, with held-emoji skin-tone and two-person pickers; shrinks the grid, the gap above the bar, the bar, and the pickers by the size scale `KeyboardRootView` gives it under Display Zoom.
+  - Sideways-scrolling emoji grid over the category bar, showing and typing each emoji in its chosen tone, with held-emoji skin-tone and two-person pickers; shrinks the grid, the gap above the bar, the bar, and the pickers by the size scale `KeyboardRootView` gives it under Display Zoom. Lets go of the emoji it shows, their cells' drawings among them, while closed as the keyboard goes away or memory is short (`releaseEmoji()`), until it next opens.
 - `KeyVox Keyboard/Views/Emoji/KeyboardEmojiCategoryBar.swift` and `KeyboardEmojiCategoryBar+Scrub.swift`
   - The bar with the key back to the typing keys, a button per category, and delete, plus finger scrubbing along the categories, its keys, pictures, label, and circle shrunk by the size scale the emoji page gives it under Display Zoom.
 - `KeyVox Keyboard/Views/Emoji/KeyboardEmojiSearchFieldView.swift`, `KeyboardEmojiSearchResultsView.swift`, and `KeyboardEmojiSearchResultsView+SkinTones.swift`

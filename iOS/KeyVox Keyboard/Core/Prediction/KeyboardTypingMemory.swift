@@ -102,6 +102,12 @@ final class KeyboardTypingMemory {
         }
     }
 
+    /// Lets go of the files read ahead, as when memory is short; a language switched to next reads
+    /// its file as it is asked for.
+    static func releasePrefetches() {
+        prefetches.removeAll()
+    }
+
     /// What was read ahead for `language` from `url` under `generation`, waiting for the read to
     /// finish; nil when nothing was, or the file or its resets changed since it was read.
     private static func takePrefetch(language: String, url: URL, generation: ResetGeneration) -> TypingMemory.Saved? {

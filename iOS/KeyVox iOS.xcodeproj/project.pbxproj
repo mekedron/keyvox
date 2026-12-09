@@ -28,7 +28,6 @@
 		928D300FF612F97300000004 /* KeyVoxModels in Frameworks */ = {isa = PBXBuildFile; productRef = 928D300FF612F97300000002 /* KeyVoxModels */; };
 		9A7000012FA6000100AA0001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 9A7000022FA6000100AA0001 /* ZIPFoundation */; };
 		9B5100012FB1000100AA0001 /* KeyVoxLocalInference in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5100032FB1000100AA0001 /* KeyVoxLocalInference */; };
-		9B5100042FB1000100AA0001 /* KeyVoxLocalInference in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5100032FB1000100AA0001 /* KeyVoxLocalInference */; };
 		9B5100052FB1000100AA0001 /* KeyVoxLocalInference in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5100032FB1000100AA0001 /* KeyVoxLocalInference */; };
 		9B5200012FB2000100AA0001 /* KeyVoxVibesAdapters in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5200032FB2000100AA0001 /* KeyVoxVibesAdapters */; };
 		9B5200042FB2000100AA0001 /* KeyVoxVibesAdapters in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5200032FB2000100AA0001 /* KeyVoxVibesAdapters */; };
@@ -450,7 +449,6 @@
 				AB7E00032FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				C10000012FF0000100AA0001 /* KeyVoxCore in Frameworks */,
 				8EB365C62F9F220100EBD9A2 /* KeyVoxStyleRewrite in Frameworks */,
-				9B5100042FB1000100AA0001 /* KeyVoxLocalInference in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -622,7 +620,6 @@
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */,
-				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,
 			);
 			productName = "KeyVox Keyboard";
 			productReference = 8E7EC04F2F5C28B00080C762 /* KeyVox Keyboard.appex */;

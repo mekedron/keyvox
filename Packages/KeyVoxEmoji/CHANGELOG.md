@@ -11,6 +11,7 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 - Russian (`ru`), this fork's addition: search and bar data from CLDR's Russian annotations, with every form of a noun finding the noun's emoji, also when CLDR writes the noun in another form than its lemma ("слеза" finds what "до слез" does), and the bar's function words from a hand-checked list, as `Tools/KeyVoxEmojiData` describes under "Russian".
 - `EmojiSearch.fallbackLanguage(for:)` names the language a search goes on to after its own words: English for Russian, written in another script, and none for every other language, whose search is unchanged; `results(for:first:fallback:)` adds the fallback's results after the language's own.
 - The search and bar data are split into lines, fields, and words by their bytes, which reads them about a third faster with the same results.
+- `EmojiPredictions` keeps the bar data in its memory-mapped file and finds a word's line by a binary search over where each line starts, in the order of the lines' words, instead of reading every word into a dictionary of strings: Russian's 26,000 words took about 5 MB of the keyboard's memory, and now take about 100 KB of line starts while the file's pages stay clean. Data out of order is put in order, a word on more than one line keeping the last, as the dictionary kept it; the results are the same.
 
 ---
 

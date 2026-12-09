@@ -7,8 +7,12 @@ import QuartzCore
 /// user's own device: a finger landing to its key showing pressed with its bubble, a key lifting to
 /// its text typed, a key to the suggestion bar showing its suggestions, the suggestions' work off
 /// the main thread, the main thread waiting on it, main-thread turns long enough to drop a frame,
-/// the process starting to the first frame with keys and to the suggestions' engine being ready,
-/// and the process's memory footprint.
+/// the process starting to the first frame with keys, to each step on the way there, and to the
+/// suggestions' engine being ready, and the process's memory footprint: as the file is written,
+/// the highest it reached, and a moment after each thing that can grow it (the keyboard appearing,
+/// the emoji page and its search, a language switch, a swipe, dictation getting ready and a
+/// dictation going in), with how much that grew it, and how much a memory warning's cleanup freed,
+/// so a footprint near the limit can be put down to what grew it.
 ///
 /// A moment that ends on screen is measured from the touch's own timestamp, so the time the main
 /// thread took to get to the touch counts, to the end of the main thread's turn that handled it,
@@ -60,6 +64,13 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
         case mainThreadStall
         /// The process starting, until its first keyboard's first frame with keys.
         case launchToFirstFrame
+        /// The process starting, until the steps on the way to its first frame: its first keyboard
+        /// controller made, that controller's view loaded, its views built as it appears, and its
+        /// first layout pass (`noteLaunchStep(_:)`).
+        case launchToControllerInit
+        case launchToViewDidLoad
+        case launchToViewWillAppear
+        case launchToFirstLayout
         /// The keyboard starting to appear, until its first frame with keys, at every appearance.
         case appearToFirstFrame
         /// The process starting, until the suggestions' engine is ready.
@@ -68,9 +79,31 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
         case engineLoad
         /// The process's physical footprint, the figure iOS limits the keyboard by, in megabytes.
         case memoryFootprint
+        /// The highest footprint the process has reached, as the file is written, in megabytes.
+        case memoryPeak
+        /// The footprint a moment after each of these, in megabytes (`noteMemory(_:)`).
+        case memoryAfterAppear
+        case memoryAfterEmojiPage
+        case memoryAfterEmojiSearch
+        case memoryAfterLanguageSwitch
+        case memoryAfterSwipe
+        case memoryAfterDictationPrepare
+        case memoryAfterDictation
+        case memoryAfterMemoryWarning
+        /// How much each of these grew the footprint, from just before it to a moment after, in
+        /// megabytes; none when it shrank.
+        case memoryGrowthAppear
+        case memoryGrowthEmojiPage
+        case memoryGrowthEmojiSearch
+        case memoryGrowthLanguageSwitch
+        case memoryGrowthSwipe
+        case memoryGrowthDictationPrepare
+        case memoryGrowthDictation
+        /// How much a memory warning's cleanup shrank the footprint, in megabytes.
+        case memoryFreedByWarning
 
         /// Whether the kind's samples are megabytes rather than milliseconds.
-        var isMemory: Bool { self == .memoryFootprint }
+        var isMemory: Bool { rawValue.hasPrefix("memory") }
 
         fileprivate var signpostName: StaticString {
             switch self {
@@ -92,10 +125,77 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
             case .predictionWait: "PredictionWait"
             case .mainThreadStall: "MainThreadStall"
             case .launchToFirstFrame: "LaunchToFirstFrame"
+            case .launchToControllerInit: "LaunchToControllerInit"
+            case .launchToViewDidLoad: "LaunchToViewDidLoad"
+            case .launchToViewWillAppear: "LaunchToViewWillAppear"
+            case .launchToFirstLayout: "LaunchToFirstLayout"
             case .appearToFirstFrame: "AppearToFirstFrame"
             case .launchToEngineReady: "LaunchToEngineReady"
             case .engineLoad: "EngineLoad"
             case .memoryFootprint: "MemoryFootprint"
+            case .memoryPeak: "MemoryPeak"
+            case .memoryAfterAppear: "MemoryAfterAppear"
+            case .memoryAfterEmojiPage: "MemoryAfterEmojiPage"
+            case .memoryAfterEmojiSearch: "MemoryAfterEmojiSearch"
+            case .memoryAfterLanguageSwitch: "MemoryAfterLanguageSwitch"
+            case .memoryAfterSwipe: "MemoryAfterSwipe"
+            case .memoryAfterDictationPrepare: "MemoryAfterDictationPrepare"
+            case .memoryAfterDictation: "MemoryAfterDictation"
+            case .memoryAfterMemoryWarning: "MemoryAfterMemoryWarning"
+            case .memoryGrowthAppear: "MemoryGrowthAppear"
+            case .memoryGrowthEmojiPage: "MemoryGrowthEmojiPage"
+            case .memoryGrowthEmojiSearch: "MemoryGrowthEmojiSearch"
+            case .memoryGrowthLanguageSwitch: "MemoryGrowthLanguageSwitch"
+            case .memoryGrowthSwipe: "MemoryGrowthSwipe"
+            case .memoryGrowthDictationPrepare: "MemoryGrowthDictationPrepare"
+            case .memoryGrowthDictation: "MemoryGrowthDictation"
+            case .memoryFreedByWarning: "MemoryFreedByWarning"
+            }
+        }
+    }
+
+    /// Something the keyboard did that can grow its memory, whose footprint the log records a
+    /// moment after it, with how much it grew (`noteMemory(_:)`).
+    enum MemoryEvent: Sendable {
+        /// The keyboard appeared, with its views built.
+        case appear
+        case emojiPage
+        case emojiSearch
+        case languageSwitch
+        /// A swipe decoded, its model loaded the first time.
+        case swipe
+        /// Keyboard dictation's microphone capture got ready.
+        case dictationPrepare
+        /// A dictation's text went in.
+        case dictation
+        /// The system warned the keyboard about its memory, or its footprint grew large
+        /// (`KeyboardMemoryRelief`), and it let go of what it could.
+        case memoryWarning
+
+        var after: Kind {
+            switch self {
+            case .appear: .memoryAfterAppear
+            case .emojiPage: .memoryAfterEmojiPage
+            case .emojiSearch: .memoryAfterEmojiSearch
+            case .languageSwitch: .memoryAfterLanguageSwitch
+            case .swipe: .memoryAfterSwipe
+            case .dictationPrepare: .memoryAfterDictationPrepare
+            case .dictation: .memoryAfterDictation
+            case .memoryWarning: .memoryAfterMemoryWarning
+            }
+        }
+
+        /// The kind its growth goes in, nil for the memory warning, whose cleanup shrinks it.
+        var growth: Kind? {
+            switch self {
+            case .appear: .memoryGrowthAppear
+            case .emojiPage: .memoryGrowthEmojiPage
+            case .emojiSearch: .memoryGrowthEmojiSearch
+            case .languageSwitch: .memoryGrowthLanguageSwitch
+            case .swipe: .memoryGrowthSwipe
+            case .dictationPrepare: .memoryGrowthDictationPrepare
+            case .dictation: .memoryGrowthDictation
+            case .memoryWarning: nil
             }
         }
     }
@@ -122,6 +222,9 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
     static let suggestionBarWindow: CFTimeInterval = 2
     /// How long after a sample the file is written, at most, in seconds.
     static let writeInterval: TimeInterval = 10
+    /// How long after a memory event its footprint is read, in seconds, for the work it started
+    /// off the main thread to have taken its memory.
+    static let memorySettleDelay: TimeInterval = 1.5
 
     static let signposter = OSSignposter(subsystem: "com.mekedron.keyvox.keyboard", category: "KeyboardTyping")
 
@@ -181,6 +284,8 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
     private var watchesStalls = false
     private var appearanceStart: CFTimeInterval?
     private var hasShownFirstFrame = false
+    /// The launch steps already recorded in this process.
+    private var launchStepsRecorded: Set<Kind> = []
     private let hasReadyEngine = OSAllocatedUnfairLock(initialState: false)
 
     init(fileURL: @escaping () -> URL? = { KeyboardPerformanceLog.defaultFileURL() }) {
@@ -281,6 +386,14 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
         turnStart = nil
     }
 
+    /// The process reached `step` (one of the `launchTo…` steps before the first frame), recorded
+    /// the first time only, before the first frame. Call on the main thread.
+    func noteLaunchStep(_ step: Kind) {
+        guard hasShownFirstFrame == false, launchStepsRecorded.insert(step).inserted,
+              let launch = Self.processLaunchAge() else { return }
+        record(step, launch * 1000)
+    }
+
     /// The keyboard went away: stalls stop counting and what was recorded is written now. Call on
     /// the main thread.
     func keyboardDidDisappear() {
@@ -302,6 +415,23 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
             record(.launchToEngineReady, launch * 1000)
         }
         recordMemoryFootprint()
+    }
+
+    /// Records the footprint a moment after `event`, which is starting now, and how much it grew
+    /// meanwhile. Call from any thread as the event starts.
+    func noteMemory(_ event: MemoryEvent) {
+        guard let before = Self.physicalFootprint()?.current else { return }
+        writeQueue.asyncAfter(deadline: .now() + Self.memorySettleDelay) { [weak self] in
+            guard let self, let after = Self.physicalFootprint()?.current else { return }
+            let megabytes = { (bytes: Int64) in Double(bytes) / 1_048_576 }
+            self.record(event.after, megabytes(Int64(after)))
+            let growth = megabytes(Int64(after) - Int64(before))
+            if let kind = event.growth {
+                self.record(kind, max(0, growth))
+            } else {
+                self.record(.memoryFreedByWarning, max(0, -growth))
+            }
+        }
     }
 
     /// Records the process's physical footprint now. Call from any thread.
@@ -418,6 +548,7 @@ final class KeyboardPerformanceLog: @unchecked Sendable {
             // The footprint as it is written, without scheduling another write for it.
             if let footprint {
                 state.kinds[.memoryFootprint, default: KindSamples()].append(Float(Double(footprint.current) / 1_048_576))
+                state.kinds[.memoryPeak, default: KindSamples()].append(Float(Double(footprint.peak) / 1_048_576))
             }
             return state.kinds.mapValues { ($0.count, $0.ordered) }
         }
