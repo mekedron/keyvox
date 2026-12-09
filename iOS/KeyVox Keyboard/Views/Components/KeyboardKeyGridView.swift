@@ -81,6 +81,11 @@ final class KeyboardKeyGridView: UIView {
     var undecidedSwipeSessions: [ObjectIdentifier: KeyboardKeyTouchSession] = [:]
     /// The distance between neighboring letter key centers across a row, in points.
     private(set) var letterKeyPitch: CGFloat = 0
+    /// The distance between the letter rows' centers, in points.
+    private(set) var letterRowPitch: CGFloat = 0
+    /// How likely each letter is next, for the letter keys to take touches near their edges by
+    /// (`KeyboardKeyGridView+KeyTargets`); nil keeps every key to its frame.
+    var keyTargets: AdaptiveKeyTargets?
     let swipeTrailView = KeyboardSwipeTrailView()
 
     /// Every page shown so far in the letter layout showing, and the pages every layout shares,
@@ -609,9 +614,11 @@ final class KeyboardKeyGridView: UIView {
               geometry != lastReportedCharacterGeometry || spaceBarFrames != lastReportedSpaceBarFrames else { return }
         lastReportedCharacterGeometry = geometry
         lastReportedSpaceBarFrames = spaceBarFrames
-        letterKeyPitch = KeyCenterMap(
+        let pitch = KeyCenterMap(
             geometry: geometry.map { PredictionKeyGeometry(character: $0.character, frame: $0.frame) }
-        ).pitch.width
+        ).pitch
+        letterKeyPitch = pitch.width
+        letterRowPitch = pitch.height
         onCharacterGeometryChange?(geometry, spaceBarFrames, bounds.size)
     }
 }

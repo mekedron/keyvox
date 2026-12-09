@@ -212,6 +212,12 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
     }
 
+    /// Whether the letter keys take touches near their edges for the letter the typing most likely
+    /// wants next; read each time the keyboard resolves a field's typing traits.
+    var isAdaptiveKeyTargetsEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.adaptiveKeyTargetsEnabled) as? Bool ?? true
+    }
+
     /// Whether a finger sliding left from delete deletes whole words; read as each finger lands on
     /// delete, so a change in the KeyVox app applies to the next one.
     var isDeleteSwipeEnabled: Bool {

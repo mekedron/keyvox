@@ -30,7 +30,8 @@ enum CompareCommand {
             computer: computer,
             typingLanguage: setup.engine.language,
             layout: setup.layout,
-            contestedTaps: options.contestedTaps.map(ContestedTapPolicy.init(parameters:))
+            contestedTaps: options.contestedTaps.map(ContestedTapPolicy.init(parameters:)),
+            adaptiveKeyTargets: options.adaptiveKeyTargets
         )
 
         var total = 0

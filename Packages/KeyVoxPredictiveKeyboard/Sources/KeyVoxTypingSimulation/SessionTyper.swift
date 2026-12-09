@@ -3,9 +3,10 @@ import KeyVoxPredictiveKeyboard
 
 /// Types a planned sentence through the shipping typing session the way the keyboard
 /// does: every planned tap lands on whichever key it hits (a letter, or shift, delete,
-/// 123, space, or return), a tap on another key close to a letter is resolved the way the
-/// keyboard resolves it, suggestions are requested after every key, and the space after
-/// each word is tapped at the space bar's center. Edits are applied to a text buffer
+/// 123, space, or return), a tap on a letter key near a neighbor goes to the letter the keys'
+/// targets give it when they follow the typing, a tap on another key close to a letter is
+/// resolved the way the keyboard resolves it, suggestions are requested after every key, and the
+/// space after each word is tapped at the space bar's center. Edits are applied to a text buffer
 /// exactly as a keyboard host applies them.
 ///
 /// Apostrophes are not tapped, matching how people type contractions on a letter page and
@@ -31,6 +32,9 @@ public struct SessionTyper {
         public let text: String
         /// In the order the points were asked for.
         public let bars: [SuggestionBar]
+        /// The letters each word's taps left right before the space after it, before any
+        /// autocorrection.
+        public let typedWords: [String]
     }
 
     public enum TypingError: Error, Equatable {
@@ -43,17 +47,27 @@ public struct SessionTyper {
     public let layout: KeyboardLayoutModel
     /// Resolves taps that land on another key just past a letter; nil keeps every key hit.
     public let contestedTaps: ContestedTapPolicy?
+    /// How the letter keys' targets follow the typing (`AdaptiveKeyTargets`); nil keeps every
+    /// letter key to its frame.
+    public let adaptiveKeyTargets: AdaptiveKeyTargets.Parameters?
+    /// The letter keys, by letter, as the targets weigh them.
+    private let targetKeys: [AdaptiveKeyTargets.Key]
 
     public init(
         computer: PredictionComputer,
         typingLanguage: TypingLanguage,
         layout: KeyboardLayoutModel,
-        contestedTaps: ContestedTapPolicy?
+        contestedTaps: ContestedTapPolicy?,
+        adaptiveKeyTargets: AdaptiveKeyTargets.Parameters? = nil
     ) {
         self.computer = computer
         self.typingLanguage = typingLanguage
         self.layout = layout
         self.contestedTaps = contestedTaps
+        self.adaptiveKeyTargets = adaptiveKeyTargets
+        targetKeys = layout.keyFrames
+            .sorted { $0.key < $1.key }
+            .map { AdaptiveKeyTargets.Key(letter: $0.key, frame: $0.value) }
     }
 
     /// Types `words`, each letter tapped at its key's center plus its offset in `taps`
@@ -66,6 +80,7 @@ public struct SessionTyper {
         let session = PredictiveTypingSession(language: typingLanguage)
         var text = ""
         var bars = [SuggestionBar?](repeating: nil, count: points.count)
+        var typedWords: [String] = []
         var latestBar: SuggestionBar?
         func capture(word: Int, letters: Int) throws {
             for (index, point) in points.enumerated() where point == BarPoint(word: word, letters: letters) {
@@ -83,12 +98,17 @@ public struct SessionTyper {
                 }
                 try capture(word: wordIndex, letters: letterIndex + 1)
             }
+            typedWords.append(TypingTextContext(textBeforeCursor: text, rules: typingLanguage.textRules).currentWord)
             latestBar = try press(.space, at: .zero, session: session, text: &text)
         }
-        return TypedSentence(text: text, bars: try zip(points, bars).map { point, bar in
-            guard let bar else { throw TypingError.barPointNotReached(point) }
-            return bar
-        })
+        return TypedSentence(
+            text: text,
+            bars: try zip(points, bars).map { point, bar in
+                guard let bar else { throw TypingError.barPointNotReached(point) }
+                return bar
+            },
+            typedWords: typedWords
+        )
     }
 
     /// The suggestion bar after typing each word of `context` and a space, then the letters
@@ -135,6 +155,24 @@ public struct SessionTyper {
         return try press(resolved, at: touch, session: session, text: &text)
     }
 
+    /// The letter a touch that landed on `letter`'s key types where the keys' targets follow the
+    /// typing, worked out for the text as it is when the finger lands, as the keyboard has it
+    /// worked out by then; the touch itself is recorded where it landed.
+    private func targetedLetter(
+        _ letter: Character,
+        at touch: CGPoint,
+        session: PredictiveTypingSession,
+        text: String
+    ) throws -> Character {
+        guard let adaptiveKeyTargets,
+              let landed = targetKeys.firstIndex(where: { $0.letter == letter }),
+              let request = session.keyTargetsRequest(textBeforeCursor: text),
+              let targets = try computer.adaptiveKeyTargets(for: request, parameters: adaptiveKeyTargets) else {
+            return letter
+        }
+        return targetKeys[targets.targetIndex(forTouchAt: touch, landedOn: landed, keys: targetKeys, pitch: layout.keyPitch)].letter
+    }
+
     private func resolve(
         _ key: KeyboardLayoutModel.Key,
         frame: CGRect,
@@ -144,7 +182,7 @@ public struct SessionTyper {
     ) throws -> KeyboardLayoutModel.Key {
         let otherKey: ContestedTap.OtherKey
         switch key {
-        case .letter: return key
+        case .letter(let letter): return .letter(try targetedLetter(letter, at: touch, session: session, text: text))
         case .accentKey: otherKey = .accentKey
         case .space, .returnKey: otherKey = .wordBoundary
         case .shift, .delete, .numbers: otherKey = .control

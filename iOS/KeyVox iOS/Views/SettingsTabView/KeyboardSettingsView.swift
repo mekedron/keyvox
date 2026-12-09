@@ -2,10 +2,11 @@ import KeyVoxKeyboardThemes
 import SwiftUI
 
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
-/// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then Swipe to Delete
-/// Words and Swipe to Restore Words with how they work, then the Languages row that opens
-/// `KeyboardLanguagesSettingsView`, then the layout options with their descriptions, the Emoji Key
-/// among them, then resetting what the keyboard learned from the user's typing.
+/// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then Adaptive Key
+/// Targets, Swipe to Delete Words, and Swipe to Restore Words with how they work, then the
+/// Languages row that opens `KeyboardLanguagesSettingsView`, then the layout options with their
+/// descriptions, the Emoji Key among them, then resetting what the keyboard learned from the
+/// user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
@@ -23,6 +24,7 @@ struct KeyboardSettingsView: View {
                 VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     KeyboardToolbarCard()
                     typingSection
+                    adaptiveKeyTargetsSection
                     deleteSwipeSection
                     restoreSwipeSection
                     languagesSection
@@ -147,6 +149,19 @@ struct KeyboardSettingsView: View {
                 .font(.appFont(15, variant: .light))
                 .foregroundStyle(.white.opacity(0.7))
                 .padding(.horizontal, AppTheme.cardPadding)
+        }
+    }
+
+    /// The letter keys taking touches near their edges for the letter the typing likely wants next,
+    /// with how it works, since the keys look the same either way.
+    private var adaptiveKeyTargetsSection: some View {
+        AppCard {
+            SettingsRow(
+                icon: "scope",
+                title: KeyboardSettingsCopy.adaptiveKeyTargetsTitle,
+                description: KeyboardSettingsCopy.adaptiveKeyTargetsDescription,
+                isOn: $settingsStore.adaptiveKeyTargetsEnabled
+            )
         }
     }
 

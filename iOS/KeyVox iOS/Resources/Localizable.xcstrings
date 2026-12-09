@@ -463,6 +463,41 @@
         }
       }
     },
+    "Adaptive Key Targets" : {
+      "comment" : "Keyboard settings toggle: the keyboard quietly makes the keys of letters the user is likely to type next a little easier to hit, without changing how the keys look.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adaptive Tastenflächen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Áreas de tecla adaptativas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Áreas de tecla adaptativas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zones de touche adaptatives"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zones de touche adaptatives"
+          }
+        }
+      }
+    },
     "AZERTY" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -1614,6 +1649,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Relâchez pour supprimer."
+          }
+        }
+      }
+    },
+    "Letters you’re likely to type next are a little easier to hit near the edges of their keys. The keys look the same. Delete a letter and the keys go back to normal until the word ends." : {
+      "comment" : "Description under the Adaptive Key Targets toggle: while typing a word, a tap near the edge between two letter keys goes to the letter the keyboard expects next, so those keys are slightly easier to hit; nothing on the keyboard looks different. After the user deletes a letter in a word, this stops until the word is finished.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buchstaben, die du wahrscheinlich als Nächstes tippst, sind am Rand ihrer Tasten etwas leichter zu treffen. Die Tasten sehen gleich aus. Löschst du einen Buchstaben, verhalten sich die Tasten bis zum Ende des Wortes wieder normal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las letras que probablemente escribas a continuación son un poco más fáciles de acertar cerca del borde de sus teclas. Las teclas se ven igual. Si borras una letra, las teclas vuelven a la normalidad hasta que termines la palabra."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las letras que probablemente escribas a continuación son un poco más fáciles de acertar cerca del borde de sus teclas. Las teclas se ven igual. Si borras una letra, las teclas vuelven a la normalidad hasta que termines la palabra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les lettres que vous allez probablement taper ensuite sont un peu plus faciles à atteindre près du bord de leurs touches. Les touches ne changent pas d’apparence. Si vous effacez une lettre, les touches redeviennent normales jusqu’à la fin du mot."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les lettres que vous allez probablement taper ensuite sont un peu plus faciles à atteindre près du bord de leurs touches. Les touches ne changent pas d’apparence. Si vous effacez une lettre, les touches redeviennent normales jusqu’à la fin du mot."
           }
         }
       }

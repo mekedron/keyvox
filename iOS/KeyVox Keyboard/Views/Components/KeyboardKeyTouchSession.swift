@@ -28,6 +28,9 @@ final class KeyboardKeyTouchSession {
     var deleteSwipe: KeyboardDeleteSwipeTracker?
     /// A finger on Shift that may slide right, or did, to put back the words delete just deleted.
     var restoreSwipe: KeyboardRestoreSwipeTracker?
+    /// The letter keys' targets as they were when the finger landed, which its key follows as it
+    /// moves (`KeyboardKeyGridView+KeyTargets`); nil keeps it to the key under it.
+    var keyTargets: AdaptiveKeyTargets?
 
     init(keyView: KeyboardKeyView?, location: CGPoint, timestamp: TimeInterval) {
         self.keyView = keyView

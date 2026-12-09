@@ -136,6 +136,13 @@ public final class PredictiveTypingSession {
     private var pickedText = ""
     /// Drawn when a run of picks starts (`PredictionRequest.pickRun`).
     private var pickRun = 0
+    /// The text before the cursor as the session last saw it, tapped, told, or left by an edit it
+    /// gave, which tells a deletion or a cursor move from typing (`followEditsForKeyTargets`).
+    private var lastSeenText: String?
+    /// Whether the user deleted, or moved the cursor, into the word at the cursor or across letters
+    /// since a word last ended, so the letter keys keep the frames they are drawn with until the
+    /// next word ends (`keyTargetsRequest`): the user is after a word the keys did not expect.
+    private var holdsKeyTargets = false
     /// The corrections the user turned down and the words they keep typing, shared with every
     /// session while the keyboard runs.
     private let memory: TypingMemory
@@ -176,6 +183,7 @@ public final class PredictiveTypingSession {
         } else {
             wordTouches.recordTap(at: location, currentWord: context.currentWord)
         }
+        lastSeenText = textBeforeCursor ?? ""
     }
 
     /// Call after any change the session did not ask for, such as a cursor move.
@@ -213,6 +221,70 @@ public final class PredictiveTypingSession {
         lastTextCount = text.count
         let context = TypingTextContext(textBeforeCursor: textBeforeCursor, textAfterCursor: textAfterCursor, rules: textRules)
         wordTouches.synchronize(currentWord: context.currentWord, restOfWord: context.restOfWord)
+        followEditsForKeyTargets(textBeforeCursor: text, currentWord: context.currentWord)
+    }
+
+    /// Holds the keys' targets back once the user deletes, or moves the cursor back, into a word
+    /// or across letters, or the text changes under the word at the cursor in another way, and
+    /// lets them follow the typing again once a word ends, or the text before the cursor is
+    /// emptied, as a messaging app clears its field after sending.
+    private func followEditsForKeyTargets(textBeforeCursor text: String, currentWord: String) {
+        defer { lastSeenText = text }
+        guard let lastSeenText, text != lastSeenText else { return }
+        if text.isEmpty {
+            holdsKeyTargets = false
+        } else if lastSeenText.hasPrefix(text) {
+            // Deleted, or the cursor moved back; taking away only spaces and punctuation between
+            // words leaves the next word as it was.
+            if currentWord.isEmpty == false
+                || lastSeenText.dropFirst(text.count).contains(where: textRules.isWordCharacter) {
+                holdsKeyTargets = true
+            }
+        } else if currentWord.isEmpty {
+            holdsKeyTargets = false
+        } else if text.hasPrefix(lastSeenText) == false {
+            holdsKeyTargets = true
+        }
+    }
+
+    /// What the letter keys' targets are worked out for at the cursor (`AdaptiveKeyTargets`): the
+    /// letters typed so far of the word ending at the cursor and the words before it. Nil where the
+    /// keys keep the frames they are drawn with: with text selected, with the cursor inside a word,
+    /// right after a swiped word, after a word that was not tapped out here letter by letter (pasted,
+    /// dictated, or reached by moving the cursor), and from a deletion or a cursor move into a word
+    /// until a word ends (`followEditsForKeyTargets`), as the user may be after another word than
+    /// the keys expected.
+    public func keyTargetsRequest(
+        textBeforeCursor: String?,
+        selectedText: String? = nil,
+        textAfterCursor: String? = nil
+    ) -> KeyTargetsRequest? {
+        guard holdsKeyTargets == false, selectedText?.isEmpty != false,
+              endsWithSwipedWord(textBeforeCursor: textBeforeCursor) == false else {
+            return nil
+        }
+        let context = TypingTextContext(
+            textBeforeCursor: textBeforeCursor,
+            textAfterCursor: textAfterCursor,
+            rules: textRules
+        )
+        let word = context.currentWord
+        guard context.restOfWord.isEmpty,
+              word.isEmpty || wordTouches.touches(for: word).count == word.count else {
+            return nil
+        }
+        return KeyTargetsRequest(
+            typedLetters: textRules.straightApostrophes(in: word).lowercased(),
+            previousWords: lookupWords(context.previousWords)
+        )
+    }
+
+    /// Takes `edit`, which ends the word at the cursor, as leaving the text before the cursor as the
+    /// host will once it applies it, so the keys' targets follow the next word.
+    private func endingWord(with edit: TextEdit, textBeforeCursor: String?) -> TextEdit {
+        lastSeenText = String((textBeforeCursor ?? "").dropLast(edit.deleteCount)) + edit.insertText
+        holdsKeyTargets = false
+        return edit
     }
 
     /// Lets changes apply again once the user deletes on past the word typed in their place
@@ -264,6 +336,8 @@ public final class PredictiveTypingSession {
         swipedText = nil
         deletesSwipedWordWhole = false
         pickedText = ""
+        lastSeenText = nil
+        holdsKeyTargets = false
     }
 
     /// Whether the text before the cursor ends with what the last swipe inserted, the space after
@@ -298,6 +372,10 @@ public final class PredictiveTypingSession {
             return nil
         }
         self.swipedText = nil
+        // Deleting the word is a deletion like any other: the keys keep their frames for the word
+        // typed in its place.
+        lastSeenText = String((textBeforeCursor ?? "").dropLast(swipedText.count))
+        holdsKeyTargets = true
         return TextEdit(deleteCount: swipedText.count, insertText: "")
     }
 
@@ -319,7 +397,7 @@ public final class PredictiveTypingSession {
               swipedText?.last?.isWhitespace == false else {
             return nil
         }
-        return TextEdit(deleteCount: 0, insertText: " " + letter)
+        return endingWord(with: TextEdit(deleteCount: 0, insertText: " " + letter), textBeforeCursor: textBeforeCursor)
     }
 
     /// What to suggest for the text around the cursor. A selected word, or one the cursor
@@ -430,6 +508,23 @@ public final class PredictiveTypingSession {
         result: PredictionResult?,
         revision: String? = nil,
         allowsAutocorrection: Bool = true
+    ) -> TextEdit {
+        endingWord(with: boundaryEdit(
+            separator: separator,
+            textBeforeCursor: textBeforeCursor,
+            result: result,
+            revision: revision,
+            allowsAutocorrection: allowsAutocorrection
+        ), textBeforeCursor: textBeforeCursor)
+    }
+
+    /// The edit `wordBoundaryEdit` gives.
+    private func boundaryEdit(
+        separator: String,
+        textBeforeCursor: String?,
+        result: PredictionResult?,
+        revision: String?,
+        allowsAutocorrection: Bool
     ) -> TextEdit {
         if endsWithSwipedWord(textBeforeCursor: textBeforeCursor) {
             swipedText = nil
@@ -567,10 +662,10 @@ public final class PredictiveTypingSession {
         }
         chosenText = nil
         let textBeforeSpace = textBeforeCursor.map { String($0.dropLast()) }
-        return TextEdit(
+        return endingWord(with: TextEdit(
             deleteCount: 1,
             insertText: typesExactly ? character : quotes.text(for: character, after: textBeforeSpace)
-        )
+        ), textBeforeCursor: textBeforeCursor)
     }
 
     /// Whether `character`, typed with no word begun, takes the place of the space the last
@@ -600,6 +695,25 @@ public final class PredictiveTypingSession {
         textAfterCursor: String? = nil,
         result: PredictionResult? = nil,
         allowsAutocorrection: Bool = true
+    ) -> TextEdit {
+        endingWord(with: pickEdit(
+            item,
+            textBeforeCursor: textBeforeCursor,
+            selectedText: selectedText,
+            textAfterCursor: textAfterCursor,
+            result: result,
+            allowsAutocorrection: allowsAutocorrection
+        ), textBeforeCursor: textBeforeCursor)
+    }
+
+    /// The edit `choiceEdit` gives.
+    private func pickEdit(
+        _ item: SuggestionBar.Item,
+        textBeforeCursor: String?,
+        selectedText: String?,
+        textAfterCursor: String?,
+        result: PredictionResult?,
+        allowsAutocorrection: Bool
     ) -> TextEdit {
         let context = TypingTextContext(
             textBeforeCursor: textBeforeCursor,
@@ -691,7 +805,7 @@ public final class PredictiveTypingSession {
         chosenText = nil
         swipedText = word + space
         deletesSwipedWordWhole = true
-        return TextEdit(deleteCount: 0, insertText: leadingSpace + word + space)
+        return endingWord(with: TextEdit(deleteCount: 0, insertText: leadingSpace + word + space), textBeforeCursor: textBeforeCursor)
     }
 
     /// The earlier words in the sentence a swiped word joins, newest first, as `swipeEdit` spaces

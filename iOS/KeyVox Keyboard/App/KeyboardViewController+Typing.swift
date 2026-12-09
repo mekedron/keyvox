@@ -45,6 +45,7 @@ extension KeyboardViewController {
                 synchronizeLetterCase()
                 updateAccentKey()
                 refreshPredictions()
+                updateKeyTargets()
             }
         }
     }
@@ -83,6 +84,7 @@ extension KeyboardViewController {
         synchronizeLetterCase()
         updateAccentKey()
         refreshPredictions()
+        updateKeyTargets()
         updateActiveInsertionVisualState()
     }
 
@@ -97,6 +99,7 @@ extension KeyboardViewController {
             synchronizeLetterCase()
         }
         refreshPredictions()
+        updateKeyTargets()
     }
 
     /// Whether the return key takes taps: always, unless the field turns it on only once it holds
@@ -376,6 +379,7 @@ extension KeyboardViewController {
         synchronizeLetterCase()
         updateAccentKey()
         refreshPredictions()
+        updateKeyTargets()
     }
 
     /// Suggestions are only worked out while they are shown; a word boundary still works out

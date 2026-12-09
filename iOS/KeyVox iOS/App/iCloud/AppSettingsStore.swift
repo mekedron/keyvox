@@ -349,6 +349,14 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Whether the keyboard's letter keys take touches near their edges for the letter the typing
+    /// most likely wants next, while every key is drawn as before; on unless the user turns it off.
+    @Published var adaptiveKeyTargetsEnabled: Bool {
+        didSet {
+            defaults.set(adaptiveKeyTargetsEnabled, forKey: UserDefaultsKeys.adaptiveKeyTargetsEnabled)
+        }
+    }
+
     /// Whether a finger sliding left from the keyboard's delete key deletes whole words, one more
     /// for each step, and sliding back puts them back; on unless the user turns it off.
     @Published var deleteSwipeEnabled: Bool {
@@ -505,6 +513,7 @@ final class AppSettingsStore: ObservableObject {
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
         swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
+        adaptiveKeyTargetsEnabled = defaults.object(forKey: UserDefaultsKeys.adaptiveKeyTargetsEnabled) as? Bool ?? true
         deleteSwipeEnabled = defaults.object(forKey: UserDefaultsKeys.deleteSwipeEnabled) as? Bool ?? true
         let deleteSwipeDistances = KeyboardDeleteSwipeDistances(defaults: defaults)
         deleteSwipeStartDistance = deleteSwipeDistances.start
