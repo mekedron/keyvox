@@ -1057,7 +1057,31 @@ static int compare_pair_capital(const void *a, const void *b) {
             - static_cast<int>((static_cast<const struct LatinCapitalSmallPair *>(b))->capital);
 }
 
+// KeyVox: a direct table for the code points below 0x0600 (Latin-1, the Latin extensions, IPA,
+// Greek and Cyrillic), which the search lowercases at every node it visits; the binary search
+// over SORTED_CHAR_MAP below stays for everything else. Built from SORTED_CHAR_MAP itself, so
+// both give the same answers.
+static const int DIRECT_LOWER_CASE_LIMIT = 0x0600;
+
+struct DirectLowerCaseTable {
+    unsigned short small[DIRECT_LOWER_CASE_LIMIT];
+
+    DirectLowerCaseTable() {
+        for (int c = 0; c < DIRECT_LOWER_CASE_LIMIT; ++c) small[c] = static_cast<unsigned short>(c);
+        for (size_t i = 0; i < NELEMS(SORTED_CHAR_MAP); ++i) {
+            if (SORTED_CHAR_MAP[i].capital < DIRECT_LOWER_CASE_LIMIT) {
+                small[SORTED_CHAR_MAP[i].capital] = SORTED_CHAR_MAP[i].small;
+            }
+        }
+    }
+};
+
+static const DirectLowerCaseTable DIRECT_LOWER_CASE;
+
 /* static */ int CharUtils::latin_tolower(const int c) {
+    if (c >= 0 && c < DIRECT_LOWER_CASE_LIMIT) {
+        return static_cast<int>(DIRECT_LOWER_CASE.small[c]);
+    }
     struct LatinCapitalSmallPair *p =
             static_cast<struct LatinCapitalSmallPair *>(bsearch(&c, SORTED_CHAR_MAP,
                     NELEMS(SORTED_CHAR_MAP), sizeof(SORTED_CHAR_MAP[0]), compare_pair_capital));

@@ -9,6 +9,8 @@ struct KeyboardInstalledModels {
     let isTTSReady: Bool
 
     static func check() -> KeyboardInstalledModels {
+        // The Vibes model is read here too, at the same moments, so key presses read it from memory.
+        KeyboardModelAvailability.refreshVibesAIInstalled()
         let preferredTTSVoiceID = UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID)?
             .string(forKey: UserDefaultsKeys.ttsVoice)
         return KeyboardInstalledModels(

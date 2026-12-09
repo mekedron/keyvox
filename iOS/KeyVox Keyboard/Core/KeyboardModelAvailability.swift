@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum KeyboardModelAvailability {
     private static let supportedTTSVoiceIDs = [
@@ -78,7 +79,33 @@ enum KeyboardModelAvailability {
         return true
     }
 
+    /// Whether Vibes' model is installed. The keyboard asks at every key press (the Vibes button
+    /// shows the selected style), so the default file manager's answer is kept until
+    /// `refreshVibesAIInstalled()`, which the keyboard calls each time it comes on screen or its host
+    /// becomes active again, the moments the model can have been installed or removed in the app.
     static func isVibesAIInstalled(fileManager: FileManager = .default) -> Bool {
+        guard fileManager === FileManager.default else {
+            return checkVibesAIInstalled(fileManager: fileManager)
+        }
+        return vibesAIInstalledCache.withLock { cached in
+            if let cached { return cached }
+            let isInstalled = checkVibesAIInstalled(fileManager: .default)
+            cached = isInstalled
+            return isInstalled
+        }
+    }
+
+    /// Reads again whether Vibes' model is installed and keeps the answer.
+    @discardableResult
+    static func refreshVibesAIInstalled() -> Bool {
+        let isInstalled = checkVibesAIInstalled(fileManager: .default)
+        vibesAIInstalledCache.withLock { $0 = isInstalled }
+        return isInstalled
+    }
+
+    private static let vibesAIInstalledCache = OSAllocatedUnfairLock<Bool?>(initialState: nil)
+
+    private static func checkVibesAIInstalled(fileManager: FileManager) -> Bool {
         guard let rootDirectoryURL = localRewriteModelDirectoryURL(fileManager: fileManager) else {
             return false
         }

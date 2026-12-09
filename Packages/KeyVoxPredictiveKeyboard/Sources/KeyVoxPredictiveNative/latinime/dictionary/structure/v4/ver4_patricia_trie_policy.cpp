@@ -211,8 +211,19 @@ const WordAttributes Ver4PatriciaTriePolicy::getWordAttributesInContext(
     if (wordId == NOT_A_WORD_ID) {
         return WordAttributes();
     }
-    return mBuffers->getLanguageModelDictContent()->getWordAttributes(prevWordIds, wordId,
-            false /* mustMatchAllPrevWords */, mHeaderPolicy);
+    // KeyVox: answered once per word and context in a search (`MultiBigramMap`).
+    if (multiBigramMap) {
+        if (const WordAttributes *const kept =
+                multiBigramMap->findWordAttributes(prevWordIds, wordId)) {
+            return *kept;
+        }
+    }
+    const WordAttributes wordAttributes = mBuffers->getLanguageModelDictContent()->getWordAttributes(
+            prevWordIds, wordId, false /* mustMatchAllPrevWords */, mHeaderPolicy);
+    if (multiBigramMap) {
+        multiBigramMap->keepWordAttributes(prevWordIds, wordId, wordAttributes);
+    }
+    return wordAttributes;
 }
 
 int Ver4PatriciaTriePolicy::getProbabilityOfWord(const WordIdArrayView prevWordIds,

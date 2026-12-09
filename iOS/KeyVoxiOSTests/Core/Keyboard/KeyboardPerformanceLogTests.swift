@@ -74,4 +74,30 @@ struct KeyboardPerformanceLogTests {
         #expect(Set(kinds.keys).isSubset(of: Set(KeyboardPerformanceLog.Kind.allCases.map(\.rawValue))))
         #expect(Set(document.keys).isSubset(of: ["version", "updated", "kinds", "build", "appVersion", "device", "system", "footprintMB", "peakFootprintMB"]))
     }
+
+    @Test func aNewBuildStartsTheSamplesOver() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("keyboard-timings.json")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let olderBuild: [String: Any] = [
+            "version": 1,
+            "build": "older-build",
+            "kinds": ["spaceKeyUp": ["count": 2, "recent": [20.0, 40.0]]],
+        ]
+        try JSONSerialization.data(withJSONObject: olderBuild).write(to: url)
+        #expect(KeyboardPerformanceLog.read(url, build: "older-build")?[.spaceKeyUp]?.count == 2)
+        #expect(KeyboardPerformanceLog.read(url, build: "newer-build") == nil)
+
+        let log = KeyboardPerformanceLog(fileURL: { url })
+        log.record(.spaceKeyUp, 6)
+        log.flush()
+        log.waitForWrites()
+
+        let document = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let kinds = try #require(document["kinds"] as? [String: [String: Any]])
+        let space = try #require(kinds["spaceKeyUp"])
+        #expect(space["count"] as? Int == 1)
+        #expect(space["recent"] as? [Double] == [6])
+    }
 }

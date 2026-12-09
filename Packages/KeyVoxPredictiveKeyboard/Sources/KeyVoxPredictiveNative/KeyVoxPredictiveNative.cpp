@@ -435,6 +435,8 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
 
         keyByCodePoint_.clear();
+        // A search on the old keys answers nothing on the new ones.
+        lastCandidates_ = LastCandidates();
         for (const KVPKKeyGeometry &key : letters) keyByCodePoint_[key.codePoint] = key;
         proximity_ = makeProximity(letters, keyboardWidth, keyboardHeight);
         if (letters.size() == lettersAndSpaceBars.size()) {
@@ -934,7 +936,45 @@ private:
         suggestion->rankProbability = candidate.probability;
     }
 
+    /// The dictionary's candidates for the typed letters, touches and words before. Each key press
+    /// asks for its completions and then its corrections, both from these same candidates, so the
+    /// last answer is kept and handed out again for the same question: the search behind it is
+    /// most of a prediction's time. Call with `mutex_` held.
     std::vector<NativeCandidate> nativeCandidates(
+        const std::string &typed,
+        const std::vector<int> &typedCodePoints,
+        const std::vector<std::string> &previous,
+        const int32_t *touchX,
+        const int32_t *touchY,
+        int32_t touchCount
+    ) {
+        const bool hasTouches = touchX && touchY && touchCount > 0;
+        const auto sameTouches = [&](const std::vector<int32_t> &kept, const int32_t *given) {
+            if (!hasTouches) return kept.empty();
+            return kept.size() == static_cast<size_t>(touchCount)
+                && std::equal(kept.begin(), kept.end(), given);
+        };
+        if (lastCandidates_.isValid && lastCandidates_.typed == typed
+                && lastCandidates_.previous == previous
+                && sameTouches(lastCandidates_.touchX, touchX)
+                && sameTouches(lastCandidates_.touchY, touchY)) {
+            return lastCandidates_.candidates;
+        }
+        std::vector<NativeCandidate> result = searchCandidates(
+            typed, typedCodePoints, previous, touchX, touchY, touchCount
+        );
+        lastCandidates_.isValid = true;
+        lastCandidates_.typed = typed;
+        lastCandidates_.previous = previous;
+        lastCandidates_.touchX = hasTouches
+            ? std::vector<int32_t>(touchX, touchX + touchCount) : std::vector<int32_t>();
+        lastCandidates_.touchY = hasTouches
+            ? std::vector<int32_t>(touchY, touchY + touchCount) : std::vector<int32_t>();
+        lastCandidates_.candidates = result;
+        return result;
+    }
+
+    std::vector<NativeCandidate> searchCandidates(
         const std::string &typed,
         const std::vector<int> &typedCodePoints,
         const std::vector<std::string> &previous,
@@ -1325,6 +1365,16 @@ private:
     JNIEnv environment_;
     std::unique_ptr<Dictionary> dictionary_;
     std::unique_ptr<DicTraverseSession> session_;
+    /// The question `nativeCandidates` last searched for and its answer.
+    struct LastCandidates {
+        bool isValid = false;
+        std::string typed;
+        std::vector<std::string> previous;
+        std::vector<int32_t> touchX;
+        std::vector<int32_t> touchY;
+        std::vector<NativeCandidate> candidates;
+    };
+    LastCandidates lastCandidates_;
     std::unique_ptr<Dictionary> personalDictionary_;
     std::unique_ptr<DicTraverseSession> personalSession_;
     std::unique_ptr<ProximityInfo> proximity_;

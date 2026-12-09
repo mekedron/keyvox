@@ -55,7 +55,13 @@ const WordAttributes LanguageModelDictContent::getWordAttributes(const WordIdArr
         bitmapEntryIndices[i + 1] = nextBitmapEntryIndex;
     }
 
-    const ProbabilityEntry unigramProbabilityEntry = getProbabilityEntry(wordId);
+    // KeyVox: the word's unigram entry is looked up once, both for its flags and as the last
+    // level of the back-off below, which looked it up again (getProbabilityEntry(wordId) is this
+    // same lookup at the root).
+    const TrieMap::Result unigramResult = mTrieMap.get(wordId, bitmapEntryIndices[0]);
+    const ProbabilityEntry unigramProbabilityEntry = unigramResult.mIsValid
+            ? ProbabilityEntry::decode(unigramResult.mValue, mHasHistoricalInfo)
+            : ProbabilityEntry();
     if (mHasHistoricalInfo && unigramProbabilityEntry.getHistoricalInfo()->getCount() == 0) {
         // The word should be treated as a invalid word.
         return WordAttributes();
@@ -64,7 +70,8 @@ const WordAttributes LanguageModelDictContent::getWordAttributes(const WordIdArr
         if (mustMatchAllPrevWords && prevWordIds.size() > static_cast<size_t>(i)) {
             break;
         }
-        const TrieMap::Result result = mTrieMap.get(wordId, bitmapEntryIndices[i]);
+        const TrieMap::Result result =
+                i == 0 ? unigramResult : mTrieMap.get(wordId, bitmapEntryIndices[i]);
         if (!result.mIsValid) {
             continue;
         }
