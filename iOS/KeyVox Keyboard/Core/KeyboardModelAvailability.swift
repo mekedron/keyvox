@@ -21,9 +21,23 @@ enum KeyboardModelAvailability {
     ]
 
     private static func modelsDirectoryURL(fileManager: FileManager) -> URL? {
-        fileManager.containerURL(forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID)?
+        appGroupContainerURL(fileManager: fileManager)?
             .appendingPathComponent("Models", isDirectory: true)
     }
+
+    /// The App Group container. Finding it asks the system, and the keyboard checks the Vibes
+    /// model's files through it at every key press, so the default file manager's answer is kept
+    /// for the rest of the process; the container never moves while the process runs.
+    static func appGroupContainerURL(fileManager: FileManager = .default) -> URL? {
+        guard fileManager === FileManager.default else {
+            return fileManager.containerURL(forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID)
+        }
+        return defaultContainerURL
+    }
+
+    private static let defaultContainerURL = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID
+    )
 
     private static func pocketTTSRootDirectoryURL(fileManager: FileManager) -> URL? {
         modelsDirectoryURL(fileManager: fileManager)?
@@ -43,9 +57,7 @@ enum KeyboardModelAvailability {
     }
 
     static func isInstalled(fileManager: FileManager = .default) -> Bool {
-        guard let containerURL = fileManager.containerURL(
-            forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID
-        ) else {
+        guard let containerURL = appGroupContainerURL(fileManager: fileManager) else {
             return false
         }
 

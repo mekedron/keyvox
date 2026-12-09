@@ -1,16 +1,21 @@
 import CoreGraphics
 import Foundation
 import KeyVoxPredictiveKeyboard
+import os
 
 /// Runs the shared typing session for the keyboard.
 ///
 /// Typing state lives on the main thread; suggestion work runs on a serial background
-/// queue and is published only if no newer request was made while it ran. The text is not
+/// queue and is published only if no newer request was made while it ran. A request the typing
+/// has moved past by the time the queue reaches it is skipped, as is the typo check worked out
+/// ahead for it, so the queue only ever works for the newest text. The text is not
 /// read again when the work finishes: by then the system may be replacing the field's
 /// document state, and reading it mid-replacement reaches freed memory. At a word boundary
 /// the current suggestion result is used, or computed on the spot if it has not arrived
-/// yet, so a fast space never skips an autocorrection. The typo check of the word before
-/// the current one is worked out in the background after each result in the same way.
+/// yet, so a fast space never skips an autocorrection; a result the queue already worked out
+/// and has yet to hand to the main thread is taken as it is, never worked out twice. The typo
+/// check of the word before the current one is worked out in the background after each result
+/// in the same way.
 /// Checks of taps close to a letter key run on an engine of their own, so a key that needs
 /// one, such as delete, never waits for suggestions still being worked out; so do the letter keys'
 /// targets (`AdaptiveKeyTargets`), worked out after every change to the text and as a finger lands
@@ -64,14 +69,21 @@ final class KeyboardPredictionCoordinator {
     private var swipeNumber = 0
     // Owned by `engine.queue`.
     private let everydayKnownNames = KeyboardEverydayKnownNames()
-    // Owned by `engine.queue`.
-    /// Decoded swipes not yet handed over, by number.
-    private var decodedSwipes: [Int: String?] = [:]
+    /// Decoded swipes not yet handed over, by number, written on `engine.queue` and read from the
+    /// main thread without waiting for the queue once the swipe is decoded.
+    private let decodedSwipes = OSAllocatedUnfairLock<[Int: String?]>(initialState: [:])
 
     // Owned by `engine.queue`.
     /// The newest typo check of the word before the current one, worked out ahead of the
     /// word boundary that needs it.
     private var latestRevision: (request: RevisionRequest, revision: String?)?
+    // Owned by `engine.queue`.
+    /// The newest suggestions worked out, which a word boundary waiting on the queue takes rather
+    /// than working them out again while their hand-over to the main thread is still on its way.
+    private var engineResult: PredictionResult?
+    /// The newest request asked for, read from any thread: the engine's queue skips a request
+    /// that is no longer it.
+    private let newestAskedRequest = OSAllocatedUnfairLock<PredictionRequest?>(initialState: nil)
     // Owned by `tapCheckEngine.queue`.
     /// The newest check of a tap close to a letter key, worked out when the finger landed.
     private var latestIntendedLetter: (check: ContestedTapCheck, letter: Character?)?
@@ -143,7 +155,8 @@ final class KeyboardPredictionCoordinator {
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
-            self.decodedSwipes.removeAll()
+            self.engineResult = nil
+            self.decodedSwipes.withLock { $0.removeAll() }
             self.engine.setLanguage(language)
         }
         tapCheckEngine.queue.async { [weak self] in
@@ -170,7 +183,9 @@ final class KeyboardPredictionCoordinator {
     ) {
         let keys = geometry.map { PredictionKeyGeometry(character: $0.character, frame: $0.frame) }
         letterKeys = KeyCenterMap(geometry: keys)
-        engine.queue.async { [engine] in
+        engine.queue.async { [weak self, engine] in
+            // Suggestions worked out for the keys where they were may read the touches otherwise.
+            self?.engineResult = nil
             engine.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
         }
         tapCheckEngine.queue.async { [weak self] in
@@ -189,6 +204,7 @@ final class KeyboardPredictionCoordinator {
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
+            self.engineResult = nil
             let everydayKnownNames = self.everydayKnownNames.resolved(
                 knownNames: vocabulary.knownNames,
                 typingLanguages: typingLanguages
@@ -211,6 +227,7 @@ final class KeyboardPredictionCoordinator {
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
+            self.engineResult = nil
             self.engine.updateLearnedWords(learned)
         }
         tapCheckEngine.queue.async { [weak self] in
@@ -255,6 +272,7 @@ final class KeyboardPredictionCoordinator {
         latestResult = nil
         engine.queue.async { [weak self] in
             self?.latestRevision = nil
+            self?.engineResult = nil
         }
         tapCheckEngine.queue.async { [weak self] in
             self?.latestIntendedLetter = nil
@@ -264,6 +282,7 @@ final class KeyboardPredictionCoordinator {
 
     func clearBar() {
         newestRequest = nil
+        newestAskedRequest.withLock { $0 = nil }
         newestEmojiWord = nil
         publish(.empty, for: nil)
     }
@@ -278,6 +297,7 @@ final class KeyboardPredictionCoordinator {
         let request = session.request(textBeforeCursor: text, selectedText: selected, textAfterCursor: after)
         newestEmojiWord = session.emojiWord(textBeforeCursor: text, selectedText: selected, textAfterCursor: after)
         newestRequest = request
+        newestAskedRequest.withLock { $0 = request }
         if let latestResult, latestResult.request == request {
             publish(Self.bar(for: latestResult, allowsAutocorrection: allowsAutocorrection), for: request)
             return
@@ -285,17 +305,19 @@ final class KeyboardPredictionCoordinator {
         guard request != pendingRequest else { return }
         pendingRequest = request
         engine.queue.async { [weak self] in
-            guard let self, let result = self.compute(request) else { return }
+            guard let self else { return }
+            // Text typed since makes this request's suggestions ones the bar never shows.
+            let result = self.isNewestAsked(request) ? self.resolvedResult(for: request) : nil
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 if self.pendingRequest == request {
                     self.pendingRequest = nil
                 }
-                guard self.newestRequest == request else { return }
+                guard let result, self.newestRequest == request else { return }
                 self.latestResult = result
                 self.publish(Self.bar(for: result, allowsAutocorrection: allowsAutocorrection), for: request)
                 if allowsAutocorrection, request.currentWord.isEmpty == false {
-                    self.prepareRevision(self.session.revisionRequest(textBeforeCursor: text, result: result))
+                    self.prepareRevision(self.session.revisionRequest(textBeforeCursor: text, result: result), for: request)
                 }
             }
         }
@@ -314,13 +336,20 @@ final class KeyboardPredictionCoordinator {
     }
 
     /// Works out the typo check of the word before the current one in the background, so
-    /// the word boundary that needs it does not wait for it.
-    private func prepareRevision(_ request: RevisionRequest?) {
+    /// the word boundary that needs it does not wait for it, unless the text has moved on from
+    /// `suggestions`, the request it was read with, by the time the queue reaches it.
+    private func prepareRevision(_ request: RevisionRequest?, for suggestions: PredictionRequest) {
         guard let request else { return }
         engine.queue.async { [weak self] in
-            guard let self, self.latestRevision?.request != request else { return }
+            guard let self, self.latestRevision?.request != request, self.isNewestAsked(suggestions) else { return }
             _ = self.resolvedRevision(for: request)
         }
+    }
+
+    /// Whether `request` is still the newest the keyboard asked suggestions for. Call from any
+    /// thread.
+    private func isNewestAsked(_ request: PredictionRequest) -> Bool {
+        newestAskedRequest.withLock { $0 == request }
     }
 
     /// The typo check for `request`: the one already worked out when it matches, otherwise
@@ -383,7 +412,7 @@ final class KeyboardPredictionCoordinator {
         }
         let revision = session.revisionRequest(textBeforeCursor: text, result: result)
             .flatMap { revisionRequest in
-                engine.queue.sync { resolvedRevision(for: revisionRequest) }
+                wait(on: engine.queue) { resolvedRevision(for: revisionRequest) }
             }
         return session.wordBoundaryEdit(
             separator: separator,
@@ -413,7 +442,7 @@ final class KeyboardPredictionCoordinator {
         guard let check = contestedTapCheck(at: location, onKeyWithFrame: keyFrame, otherKey: otherKey) else {
             return nil
         }
-        return tapCheckEngine.queue.sync { resolvedIntendedLetter(for: check) }
+        return wait(on: tapCheckEngine.queue) { resolvedIntendedLetter(for: check) }
     }
 
     /// Starts working out `intendedLetter` for a finger that just landed, so the answer is
@@ -496,7 +525,7 @@ final class KeyboardPredictionCoordinator {
         if let latestResult, latestResult.request == request {
             return latestResult
         }
-        let result = engine.queue.sync { compute(request) }
+        let result = wait(on: engine.queue) { resolvedResult(for: request) }
         if let result {
             latestResult = result
         }
@@ -543,13 +572,16 @@ final class KeyboardPredictionCoordinator {
         pendingSwipe = (number, place, deliver)
         engine.queue.async { [weak self] in
             guard let self else { return }
-            let word = (try? self.engine.resolvedComputer()?.swipeWords(
-                for: path,
-                previousWords: previousWords,
-                wordCase: wordCase,
-                limit: 1
-            ))?.first
-            self.decodedSwipes[number] = word
+            let computer = self.engine.resolvedComputer()
+            let word = KeyboardPerformanceLog.shared.measure(.swipeDecode) {
+                (try? computer?.swipeWords(
+                    for: path,
+                    previousWords: previousWords,
+                    wordCase: wordCase,
+                    limit: 1
+                ))?.first
+            }
+            self.decodedSwipes.withLock { $0[number] = word }
             DispatchQueue.main.async { [weak self] in
                 self?.handOverSwipe(number)
             }
@@ -569,7 +601,7 @@ final class KeyboardPredictionCoordinator {
         guard let pending = pendingSwipe else { return }
         pendingSwipe = nil
         engine.queue.async { [weak self] in
-            self?.decodedSwipes[pending.number] = nil
+            self?.decodedSwipes.withLock { $0[pending.number] = nil }
         }
     }
 
@@ -617,7 +649,12 @@ final class KeyboardPredictionCoordinator {
 
     private func handOverSwipe(_ number: Int) {
         guard let pending = pendingSwipe, pending.number == number else { return }
-        let word = engine.queue.sync { decodedSwipes.removeValue(forKey: number) } ?? nil
+        // A swipe still being decoded is waited for; the queue decodes in order, so once it reaches
+        // past the decode, the word is there.
+        if decodedSwipes.withLock({ $0[number] == nil }) {
+            wait(on: engine.queue) {}
+        }
+        let word = decodedSwipes.withLock { $0.removeValue(forKey: number) } ?? nil
         pendingSwipe = nil
         // The cursor or the field moved since the swipe ended, so its word has nowhere to go; the
         // check reads only what the main thread recorded, never the document.
@@ -683,10 +720,10 @@ final class KeyboardPredictionCoordinator {
         let generation = keyTargetsGeneration
         tapCheckEngine.queue.async { [weak self] in
             guard let self else { return }
-            let targets = (try? self.tapCheckEngine.resolvedComputer()?.adaptiveKeyTargets(
-                for: request,
-                parameters: parameters
-            )) ?? nil
+            let computer = self.tapCheckEngine.resolvedComputer()
+            let targets = KeyboardPerformanceLog.shared.measure(.keyTargetsCompute) {
+                (try? computer?.adaptiveKeyTargets(for: request, parameters: parameters)) ?? nil
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self, generation == self.keyTargetsGeneration else { return }
                 self.pendingKeyTargets.remove(request)
@@ -711,7 +748,24 @@ final class KeyboardPredictionCoordinator {
 
     // MARK: - Engine queue
 
-    private func compute(_ request: PredictionRequest) -> PredictionResult? {
-        try? engine.resolvedComputer()?.compute(request)
+    /// The suggestions for `request`: the ones the queue worked out last when they are for it,
+    /// otherwise worked out now. Runs on `engine.queue`.
+    private func resolvedResult(for request: PredictionRequest) -> PredictionResult? {
+        if let engineResult, engineResult.request == request {
+            return engineResult
+        }
+        guard let computer = engine.resolvedComputer(),
+              let result = KeyboardPerformanceLog.shared.measure(.predictionCompute, { try? computer.compute(request) }) else {
+            return nil
+        }
+        engineResult = result
+        return result
+    }
+
+    /// Runs `work` on `queue` and waits for it, timing how long the main thread waited.
+    private func wait<T>(on queue: DispatchQueue, _ work: () -> T) -> T {
+        KeyboardPerformanceLog.shared.measure(.predictionWait) {
+            queue.sync(execute: work)
+        }
     }
 }

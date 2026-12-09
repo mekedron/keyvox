@@ -306,12 +306,20 @@ final class KeyboardViewController: UIInputViewController {
         let signpost = KeyboardLaunchSignposts.begin("ControllerInit")
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
         configureDictationBehavior()
+        prefetchTypingMemory()
         KeyboardLaunchSignposts.end("ControllerInit", signpost)
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         configureDictationBehavior()
+        prefetchTypingMemory()
+    }
+
+    /// Starts reading what the keyboard learned in the language it types in off the main thread, so
+    /// it is ready by the time the views are built as the keyboard appears.
+    private func prefetchTypingMemory() {
+        KeyboardTypingMemory.prefetch(languages: [KeyboardTypingLanguage.current.identifier])
     }
 
     override func didReceiveMemoryWarning() {
@@ -351,6 +359,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        KeyboardPerformanceLog.shared.keyboardWillAppear()
         KeyboardLaunchSignposts.interval("viewWillAppear") {
             // Each step below can update the keyboard; it is updated once, after the last.
             updatingUIOnce(prepareToAppear)
@@ -360,6 +369,10 @@ final class KeyboardViewController: UIInputViewController {
 
     private func prepareToAppear() {
         extensionHostIsActive = true
+        // The views are built first, while what the keyboard learned is still being read off the
+        // main thread (`KeyboardTypingMemory.prefetch`); the suggestions take it next.
+        KeyboardPresentationViewRegistry.removeViewsOfReleasedControllers()
+        ensurePresentationViews()
         KeyboardTypingMemory.current.adoptResetIfNeeded()
         // Opens as the user's settings say until the field is read, which can still ask for 123.
         applyOpeningLayout(prefersNumberPage: appSettingsStore.opensOnNumberPage)
@@ -424,6 +437,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        KeyboardPerformanceLog.shared.keyboardDidDisappear()
         rootContainerView?.keyGridView.resetInteractionState()
         if extensionHostIsActive {
             resetCapsLockStateIfNeeded()

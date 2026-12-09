@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import QuartzCore
 import KeyVoxPredictiveKeyboard
 
 /// A prediction engine with a serial queue of its own for one typing language. It is created the
@@ -38,6 +39,7 @@ final class KeyboardPredictionEngine {
     func resolvedComputer() -> PredictionComputer? {
         if let computer { return computer }
         guard isUnavailable == false else { return nil }
+        let loadStart = CACurrentMediaTime()
         guard let engine = try? PredictiveEngine(language: language) else {
             isUnavailable = true
             return nil
@@ -58,6 +60,7 @@ final class KeyboardPredictionEngine {
             try? computer.updateLearnedWords(learnedWords)
         }
         self.computer = computer
+        KeyboardPerformanceLog.shared.engineDidLoad(milliseconds: (CACurrentMediaTime() - loadStart) * 1000)
         return computer
     }
 

@@ -17,7 +17,10 @@ final class KeyboardKeyView: UIView {
     private let imageView = UIImageView()
     /// The letters under a number pad digit, laid out by hand under the raised title.
     private let subtitleLabel = UILabel()
-    private var titleCenterYConstraints: [NSLayoutConstraint] = []
+    /// How far above the key's middle the title sits: raised over a number pad digit's letters.
+    private var titleCenterOffset: CGFloat = 0
+    /// The size the background's border and shadow paths were made for.
+    private var pathSize: CGSize?
     /// The language the space bar switched to, added the first time it shows.
     private var languageCodeLabel: KeyboardLanguageCodeLabel?
     private lazy var borderRenderer = KeyboardRoundedBorderRenderer(containerView: backgroundView)
@@ -36,6 +39,10 @@ final class KeyboardKeyView: UIView {
     }
 
     private var appliedAppearance: Appearance?
+    /// The label color and glyph alpha the key's labels show, set again only when they change: a
+    /// press and its release change the key's fill and border but neither of these.
+    private var appliedForegroundColor: UIColor?
+    private var appliedGlyphAlpha: CGFloat?
 
     override var intrinsicContentSize: CGSize {
         CGSize(width: widthUnits * KeyboardStyle.keyUnitWidth, height: KeyboardStyle.keyHeight)
@@ -47,7 +54,8 @@ final class KeyboardKeyView: UIView {
         super.init(frame: .zero)
         configureView()
         observeBorderAppearanceChanges()
-        apply(model: model, state: .normal)
+        // Not on screen yet, so there is nothing to animate.
+        apply(model: model, state: .normal, animated: false)
     }
 
     @available(*, unavailable)
@@ -67,9 +75,65 @@ final class KeyboardKeyView: UIView {
     override func layoutSubviews() {
         layoutSubtitle()
         super.layoutSubviews()
+        layoutContent()
+        // The paths follow the key's size, not its title, which changes far more often.
+        guard pathSize != bounds.size else { return }
+        pathSize = bounds.size
         updateBorderPath()
         updateShadowPath()
     }
+
+    /// Lays the key out by hand, as constraints would, since every key is laid out as the keyboard
+    /// appears: the background fills the key, and the title and the symbol take the size they need,
+    /// centered by their alignment rects, the title no closer than 6 points to the key's sides and
+    /// raised by `titleCenterOffset`, each at whole pixels. The language code keeps its constraints.
+    /// Anything that changes what the title or the symbol shows asks for layout again.
+    private func layoutContent() {
+        let size = bounds.size
+        // Placed by its bounds and center, which a pressed key's scale leaves alone.
+        backgroundView.bounds = CGRect(origin: .zero, size: size)
+        backgroundView.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        tintOverlay.frame = CGRect(origin: .zero, size: size)
+        for titleLabel in titleLabels where titleLabel.isHidden == false || titleLabel.attributedText != nil {
+            let fitting = titleLabel.intrinsicContentSize
+            let width = min(fitting.width, max(size.width - Self.titleSideInset * 2, 0))
+            titleLabel.frame = titleLabel.frame(forAlignmentRect: pixelAligned(CGRect(
+                x: (size.width - width) / 2,
+                y: (size.height - fitting.height) / 2 + titleCenterOffset,
+                width: width,
+                height: fitting.height
+            )))
+        }
+        let imageSize = imageView.intrinsicContentSize
+        if imageView.image != nil, imageSize.width >= 0, imageSize.height >= 0 {
+            imageView.frame = imageView.frame(forAlignmentRect: pixelAligned(CGRect(
+                x: (size.width - imageSize.width) / 2,
+                y: (size.height - imageSize.height) / 2,
+                width: imageSize.width,
+                height: imageSize.height
+            )))
+        }
+    }
+
+    /// `rect`, in the key's coordinates, with its origin on the screen's pixels, rounded where the
+    /// window has them, as Auto Layout rounds a view's frame; sizes stay as the views give them. A
+    /// title exactly half a pixel off center may land a pixel from where Auto Layout put it.
+    private func pixelAligned(_ rect: CGRect) -> CGRect {
+        let scale = max(window?.screen.scale ?? traitCollection.displayScale, 1)
+        let origin = window.map { convert(CGPoint.zero, to: $0) } ?? .zero
+        func aligned(_ value: CGFloat, _ offset: CGFloat) -> CGFloat {
+            ((value + offset) * scale).rounded() / scale - offset
+        }
+        return CGRect(
+            x: aligned(rect.minX, origin.x),
+            y: aligned(rect.minY, origin.y),
+            width: rect.width,
+            height: rect.height
+        )
+    }
+
+    /// The least room between the title and the key's sides; a longer title shrinks to fit.
+    private static let titleSideInset: CGFloat = 6
 
     func apply(
         model: KeyboardKeyModel,
@@ -86,6 +150,7 @@ final class KeyboardKeyView: UIView {
         // Keys are applied again whenever the keyboard updates; one that looks the same is left alone.
         guard appearance != appliedAppearance else { return }
         let previousModel = appliedAppearance?.model
+        let previousStyle = appliedAppearance?.userInterfaceStyle
         let isNewModel = previousModel != model
         appliedAppearance = appearance
         self.model = model
@@ -121,13 +186,16 @@ final class KeyboardKeyView: UIView {
         let colors = colorsForCurrentState(model: model, state: state)
         let resolvedBorderColor = colors.border.resolvedColor(with: traitCollection)
         let effectiveBorderColor = isTrackpadModeActive ? UIColor.clear : resolvedBorderColor
-        backgroundView.backgroundColor = .clear
         tintOverlay.backgroundColor = colors.fill
         borderRenderer.strokeColor = effectiveBorderColor.cgColor
-        titleLabels.forEach { $0.textColor = colors.foreground }
-        subtitleLabel.textColor = colors.foreground
-        languageCodeLabel?.setColor(colors.foreground)
-        imageView.tintColor = colors.foreground
+        // A theme or appearance change can change what the same color shows, so those apply it again.
+        if colors.foreground !== appliedForegroundColor || appearance.userInterfaceStyle != previousStyle {
+            appliedForegroundColor = colors.foreground
+            titleLabels.forEach { $0.textColor = colors.foreground }
+            subtitleLabel.textColor = colors.foreground
+            languageCodeLabel?.setColor(colors.foreground)
+            imageView.tintColor = colors.foreground
+        }
 
         let shadow = state == .pressed ? KeyboardStyle.pressedKeyShadow : KeyboardStyle.keyShadow
         backgroundView.layer.shadowColor = shadow.color.cgColor
@@ -158,6 +226,8 @@ final class KeyboardKeyView: UIView {
             applyBackgroundTransform()
         }
         let titleAlpha: CGFloat = isTrackpadModeActive ? 0 : 1
+        guard titleAlpha != appliedGlyphAlpha else { return }
+        appliedGlyphAlpha = titleAlpha
         let applyGlyphVisibility = {
             self.titleLabels.forEach { $0.alpha = titleAlpha }
             self.subtitleLabel.alpha = titleAlpha
@@ -187,17 +257,14 @@ final class KeyboardKeyView: UIView {
         isAccessibilityElement = true
         backgroundColor = .clear
 
-        backgroundView.translatesAutoresizingMaskIntoConstraints = false
         backgroundView.layer.cornerRadius = KeyboardStyle.keyCornerRadius
         backgroundView.layer.masksToBounds = false
-        
-        tintOverlay.translatesAutoresizingMaskIntoConstraints = false
+
         tintOverlay.layer.cornerRadius = KeyboardStyle.keyCornerRadius
         tintOverlay.clipsToBounds = true
         tintOverlay.isUserInteractionEnabled = false
 
         for (index, titleLabel) in titleLabels.enumerated() {
-            titleLabel.translatesAutoresizingMaskIntoConstraints = false
             titleLabel.textAlignment = .center
             titleLabel.adjustsFontSizeToFitWidth = true
             titleLabel.minimumScaleFactor = 0.7
@@ -205,7 +272,6 @@ final class KeyboardKeyView: UIView {
             titleLabel.isHidden = index > 0
         }
 
-        imageView.translatesAutoresizingMaskIntoConstraints = false
         imageView.contentMode = .scaleAspectFit
         imageView.isUserInteractionEnabled = false
 
@@ -219,30 +285,6 @@ final class KeyboardKeyView: UIView {
         addSubview(subtitleLabel)
         addSubview(imageView)
         _ = borderRenderer
-
-        NSLayoutConstraint.activate([
-            backgroundView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            backgroundView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            backgroundView.topAnchor.constraint(equalTo: topAnchor),
-            backgroundView.bottomAnchor.constraint(equalTo: bottomAnchor),
-
-            tintOverlay.leadingAnchor.constraint(equalTo: backgroundView.leadingAnchor),
-            tintOverlay.trailingAnchor.constraint(equalTo: backgroundView.trailingAnchor),
-            tintOverlay.topAnchor.constraint(equalTo: backgroundView.topAnchor),
-            tintOverlay.bottomAnchor.constraint(equalTo: backgroundView.bottomAnchor),
-
-            imageView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            imageView.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-        titleCenterYConstraints = titleLabels.map { $0.centerYAnchor.constraint(equalTo: centerYAnchor) }
-        NSLayoutConstraint.activate(titleCenterYConstraints)
-        NSLayoutConstraint.activate(titleLabels.flatMap { titleLabel in
-            [
-                titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-                titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 6),
-                titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -6),
-            ]
-        })
     }
 
     /// Shows the short code of the language the keyboard types in at the key's bottom right, or
@@ -289,10 +331,7 @@ final class KeyboardKeyView: UIView {
         let showsSubtitle = model.subtitle != nil
             && bounds.height >= KeyboardStyle.numberPadSubtitleMinimumKeyHeight
                 * displayZoomScale
-        let titleOffset = showsSubtitle ? -bounds.height * KeyboardStyle.numberPadTitleRaise : 0
-        for constraint in titleCenterYConstraints where constraint.constant != titleOffset {
-            constraint.constant = titleOffset
-        }
+        titleCenterOffset = showsSubtitle ? -bounds.height * KeyboardStyle.numberPadTitleRaise : 0
         subtitleLabel.isHidden = showsSubtitle == false || model.subtitle?.isEmpty != false
         guard subtitleLabel.isHidden == false else { return }
         subtitleLabel.sizeToFit()

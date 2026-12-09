@@ -28,8 +28,7 @@ enum KeyboardDictationModelStatus {
     }
 
     static func availability(fileManager: FileManager = .default) -> Availability {
-        guard let modelsDirectory = fileManager
-            .containerURL(forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID)?
+        guard let modelsDirectory = KeyboardModelAvailability.appGroupContainerURL(fileManager: fileManager)?
             .appendingPathComponent("Models", isDirectory: true) else {
             return .notInstalled
         }

@@ -145,6 +145,7 @@ extension KeyboardViewController {
         }
         predictionCoordinator.onBarChange = { [weak self] bar in
             self?.rootContainerView?.suggestionBarView.apply(bar)
+            KeyboardPerformanceLog.shared.suggestionBarDidChange()
         }
         predictionCoordinator.onKeyTargetsChange = { [weak self] targets in
             self?.rootContainerView?.keyGridView.keyTargets = targets

@@ -59,6 +59,8 @@ extension KeyboardKeyGridView {
     private func lookAtPendingDeletePress(of session: KeyboardKeyTouchSession) {
         guard let pending = pendingDeletePress, pending.session === session else { return }
         pendingDeletePress = nil
+        // The press deletes now, not when its finger landed a moment ago.
+        touchEventTimestamp = CACurrentMediaTime()
         guard touchSessions.values.contains(where: { $0 === session }) else { return }
         guard let tracker = session.deleteSwipe,
               tracker.pressDeletes(at: session.location, previousLeftward: pending.leftward) == false else {

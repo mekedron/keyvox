@@ -19,7 +19,8 @@ final class KeyboardLetterCaseController {
         static let capsLockTapInterval: TimeInterval = 0.35
     }
 
-    private static let attachmentCharacter = Character(Unicode.Scalar(UInt16(NSTextAttachment.character))!)
+    private static let attachmentScalar = Unicode.Scalar(UInt16(NSTextAttachment.character))!
+    private static let attachmentCharacter = Character(attachmentScalar)
 
     private(set) var letterCase: KeyboardLetterCase = .lowercase
     private var lastShiftTapTimestamp: TimeInterval?
@@ -63,8 +64,12 @@ final class KeyboardLetterCaseController {
         language: TypingLanguage
     ) {
         guard letterCase != .capsLocked else { return }
+        let text = textBeforeCursor ?? ""
         letterCase = Self.shouldAutoCapitalize(
-            textBeforeCursor: (textBeforeCursor ?? "").filter { $0 != Self.attachmentCharacter },
+            // Text without attachments, nearly all of it, is read as it is rather than copied.
+            textBeforeCursor: text.unicodeScalars.contains(Self.attachmentScalar)
+                ? text.filter { $0 != Self.attachmentCharacter }
+                : text,
             autocapitalization: autocapitalization,
             language: language
         ) ? .shifted : .lowercase

@@ -15,7 +15,14 @@ enum KeyboardTypingMemoryLocation {
 
     /// The original file, which holds `originalFileLanguage`'s memory.
     static func fileURL(fileManager: FileManager = .default) -> URL? {
-        fileManager.containerURL(forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID)?
+        fileManager.containerURL(forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID)
+            .map(fileURL(inContainer:))
+    }
+
+    /// The original file in the app group container at `containerURL`, for a process that keeps the
+    /// container it looked up once.
+    static func fileURL(inContainer containerURL: URL) -> URL {
+        containerURL
             .appendingPathComponent("Keyboard", isDirectory: true)
             .appendingPathComponent(fileName)
     }

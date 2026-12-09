@@ -1,7 +1,13 @@
 import UIKit
 
+/// The bubble over a pressed key. It shows at every key press, so it is laid out by hand rather
+/// than with Auto Layout, and a key showing the title the bubble already holds, as a letter
+/// typed twice does, sets and measures nothing again.
 final class KeyboardKeyPopupView: UIView {
     private let titleLabel = UILabel()
+    /// The title the label holds and the size it takes.
+    private var shownTitle: NSAttributedString?
+    private var shownTitleSize = CGSize.zero
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -9,28 +15,10 @@ final class KeyboardKeyPopupView: UIView {
         alpha = 0
         observeBorderAppearanceChanges()
 
-        let contentInsets = KeyboardStyle.popupContentInsets
-
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.font = KeyboardStyle.popupFont
         titleLabel.textColor = KeyboardStyle.popupLabelColor
         titleLabel.textAlignment = .center
         addSubview(titleLabel)
-
-        // The bubble lays out before it is first sized, with no room for the insets. Just below
-        // required, they give way then instead of forcing Auto Layout to break the title's
-        // constraints; every shown bubble is sized to fit them.
-        let insetConstraints = [
-            titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: contentInsets.left),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -contentInsets.right),
-            titleLabel.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: contentInsets.top),
-            titleLabel.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -contentInsets.bottom),
-        ]
-        insetConstraints.forEach { $0.priority = .required - 1 }
-        NSLayoutConstraint.activate([
-            titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-            titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ] + insetConstraints)
     }
 
     private func observeBorderAppearanceChanges() {
@@ -47,6 +35,7 @@ final class KeyboardKeyPopupView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        layoutTitle()
         let resolvedFillColor = KeyboardStyle.popupFillColor.resolvedColor(with: traitCollection)
         let resolvedBorderColor = KeyboardStyle.popupBorderColor.resolvedColor(with: traitCollection)
 
@@ -70,17 +59,40 @@ final class KeyboardKeyPopupView: UIView {
         )
     }
 
+    /// Centers the title at the size it takes, within the content insets, at whole pixels, as the
+    /// constraints the bubble had laid it out: the title stays centered and gives way to the
+    /// insets only before the bubble is first sized.
+    private func layoutTitle() {
+        let insets = KeyboardStyle.popupContentInsets
+        let size = CGSize(
+            width: min(shownTitleSize.width, max(bounds.width - insets.left - insets.right, 0)),
+            height: min(shownTitleSize.height, max(bounds.height - insets.top - insets.bottom, 0))
+        )
+        let scale = max(window?.screen.scale ?? traitCollection.displayScale, 1)
+        titleLabel.frame = CGRect(
+            x: ((bounds.width - size.width) / 2 * scale).rounded() / scale,
+            y: ((bounds.height - size.height) / 2 * scale).rounded() / scale,
+            width: size.width,
+            height: size.height
+        )
+    }
+
     func present(text: String, from keyView: KeyboardKeyView, in container: UIView) {
-        titleLabel.attributedText = keyView.model.attributedTitle(for: text)
+        let title = keyView.model.attributedTitle(for: text)
+        if title != shownTitle {
+            titleLabel.attributedText = title
+            shownTitle = title
+            shownTitleSize = titleLabel.sizeThatFits(
+                CGSize(
+                    width: CGFloat.greatestFiniteMagnitude,
+                    height: CGFloat.greatestFiniteMagnitude
+                )
+            )
+        }
 
         let keyFrame = keyView.convert(keyView.bounds, to: container)
         let contentInsets = KeyboardStyle.popupContentInsets
-        let labelSize = titleLabel.sizeThatFits(
-            CGSize(
-                width: CGFloat.greatestFiniteMagnitude,
-                height: CGFloat.greatestFiniteMagnitude
-            )
-        )
+        let labelSize = shownTitleSize
         let popupSize = CGSize(
             width: max(
                 keyFrame.width * KeyboardStyle.popupWidthMultiplier,

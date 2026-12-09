@@ -8,6 +8,10 @@ import UIKit
 /// otherwise.
 extension KeyboardViewController {
     func openEmojiPage() {
+        KeyboardPerformanceLog.shared.markUntilIdle(
+            .emojiPanel,
+            since: rootContainerView?.keyGridView.touchEventTimestamp ?? CACurrentMediaTime()
+        )
         keypressHaptics.emitKeypressIfEnabled()
         emojiPanel = .browsing
         loadEmojiPage()
