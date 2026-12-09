@@ -36,7 +36,10 @@ extension KeyboardViewController {
             ))
             handleTypingContextChange()
         }
+        // The word is timed from the touch that ended the swipe until it shows.
+        let swipeEnded = rootContainerView?.keyGridView.touchEventTimestamp ?? CACurrentMediaTime()
         predictionCoordinator.decodeSwipe(path, wordCase: swipeWordCase) { [weak self] edit in
+            KeyboardPerformanceLog.shared.markUntilIdle(.swipeWord, since: swipeEnded)
             self?.insertSwipedWord(edit)
         }
     }

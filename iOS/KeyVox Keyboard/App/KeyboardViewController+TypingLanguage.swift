@@ -78,8 +78,19 @@ extension KeyboardViewController {
         rootContainerView?.keyGridView.showCurrentLetterLayout(flipDirection: keyFlipDirection)
         // The emoji search, whose keys just turned over, searches in the new language's words.
         followTypingLanguageInEmojiSearch()
+        prefetchNextTypingMemories()
         // Until the host hands over the field, it is read only once it does.
         guard awaitsFieldState == false else { return }
         restartTypingInCurrentLanguage()
+    }
+
+    /// Reads what the keyboard learned in the languages a switch goes to next, forward and back,
+    /// off the main thread, so switching to one decodes nothing on it
+    /// (`KeyboardTypingMemory.prefetch(languages:qos:)`).
+    func prefetchNextTypingMemories() {
+        let selection = KeyboardTypingLanguage.selection
+        let current = KeyboardTypingLanguage.current.identifier
+        let next = [1, -1].compactMap { selection.language($0, from: current)?.identifier }
+        KeyboardTypingMemory.prefetch(languages: next.filter { $0 != current }, qos: .utility)
     }
 }

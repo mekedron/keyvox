@@ -21,8 +21,10 @@ final class KeyboardDictionaryCasingStore {
         appGroupID: String = KeyVoxIPCBridge.appGroupID
     ) {
         self.fileManager = fileManager
-        dictionaryFileURL = fileManager
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+        let containerURL = appGroupID == KeyVoxIPCBridge.appGroupID
+            ? KeyboardModelAvailability.appGroupContainerURL(fileManager: fileManager)
+            : fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+        dictionaryFileURL = containerURL?
             .appendingPathComponent("KeyVoxCore", isDirectory: true)
             .appendingPathComponent("Dictionary", isDirectory: true)
             .appendingPathComponent("dictionary.json")

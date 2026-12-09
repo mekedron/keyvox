@@ -9,8 +9,9 @@ import UIKit
 /// `InstalledModels` inside it, `TypingMemoryLoad`, and `PrepareField` (reading the field once its
 /// state arrives). Events: `FirstLayout`, the first layout pass after the keyboard appears, and
 /// `FirstFrame`, the display refresh after it, by which that layout is on screen. Emitting them
-/// costs next to nothing while nothing records them, and the frame marker runs only while
-/// something does.
+/// costs next to nothing while nothing records them. The frame marker runs at every appearance, for
+/// one frame, and hands the first frame to `KeyboardPerformanceLog`, which times the launch and the
+/// appearance by it.
 enum KeyboardLaunchSignposts {
     static let signposter = OSSignposter(subsystem: "com.mekedron.keyvox.keyboard", category: "KeyboardLaunch")
 
@@ -39,7 +40,6 @@ enum KeyboardLaunchSignposts {
     /// `controller` is appearing: its next layout pass is the first, and the frame after it the
     /// first on screen.
     static func awaitFirstLayout(of controller: UIViewController) {
-        guard signposter.isEnabled else { return }
         controllerAwaitingLayout = controller
     }
 
@@ -58,6 +58,7 @@ enum KeyboardLaunchSignposts {
         @objc func fire(_ link: CADisplayLink) {
             link.invalidate()
             KeyboardLaunchSignposts.event("FirstFrame")
+            KeyboardPerformanceLog.shared.keyboardShowedFirstFrame()
         }
     }
 }

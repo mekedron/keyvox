@@ -58,6 +58,7 @@ extension KeyboardKeyGridView {
     private func handleTouchesBegan(_ touches: Set<UITouch>, event: UIEvent) {
         guard isKeyboardEnabled else { return }
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
+            touchEventTimestamp = touch.timestamp
             let location = touch.location(in: self)
             // A finger landing ends a delete or restore swipe under way, keeping what it did.
             stopDeleteSwipes()
@@ -89,6 +90,7 @@ extension KeyboardKeyGridView {
             touchSessions[ObjectIdentifier(touch)] = session
             beginSwipeTracking(session, for: touch, onKey: hitKey)
             guard let hitKey else { continue }
+            KeyboardPerformanceLog.shared.markUntilIdle(.keyDown, since: touch.timestamp)
             setVisualState(.pressed, for: hitKey)
             onKeyTouchDown?(activation(hitKey.model.kind, from: session))
 
@@ -136,6 +138,7 @@ extension KeyboardKeyGridView {
         let timestamp = ProcessInfo.processInfo.systemUptime
         for touch in touches {
             guard let session = touchSessions[ObjectIdentifier(touch)] else { continue }
+            touchEventTimestamp = touch.timestamp
             let location = touch.location(in: self)
             session.location = location
             if followSplitGesture(of: touch) {
@@ -161,6 +164,7 @@ extension KeyboardKeyGridView {
                         || keyView(at: location)?.model.kind == .space
                 )
                 if spaceTrackpadController.isActive, let movementDelta = update.movementDelta {
+                    KeyboardPerformanceLog.shared.markUntilIdle(.trackpadMove, since: touch.timestamp)
                     onSpaceTrackpadEvent?(.moved(movementDelta, timestamp: timestamp))
                 }
             case .alternateSymbols:
@@ -224,6 +228,7 @@ extension KeyboardKeyGridView {
 
     private func handleTouchesEnded(_ touches: Set<UITouch>, event: UIEvent) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
+            touchEventTimestamp = touch.timestamp
             endSplitGestureWatch(for: touch)
             guard let session = touchSessions.removeValue(forKey: ObjectIdentifier(touch)) else {
                 continue
@@ -370,6 +375,7 @@ extension KeyboardKeyGridView {
         if allowsSwipeTyping, kind.editsText {
             swipeGate.recordTap(at: ProcessInfo.processInfo.systemUptime)
         }
+        recordTiming(of: kind, isRepeat: isRepeat)
         return onKeyActivated?(activation(kind, from: session, isRepeat: isRepeat, isHeldKeyChoice: isHeldKeyChoice)) ?? false
     }
 
@@ -388,6 +394,34 @@ extension KeyboardKeyGridView {
             isRepeat: isRepeat,
             isHeldKeyChoice: isHeldKeyChoice
         )
+    }
+
+    /// Times a key's press from the touch that made it, or a held delete key's repeat from now,
+    /// until it shows (`KeyboardPerformanceLog`), and a key that changes the text until the
+    /// suggestion bar follows it.
+    private func recordTiming(of kind: KeyboardKeyKind, isRepeat: Bool) {
+        let log = KeyboardPerformanceLog.shared
+        let timestamp = isRepeat ? CACurrentMediaTime() : touchEventTimestamp
+        if kind.editsText {
+            log.noteKeystroke(at: timestamp)
+        }
+        guard isRepeat == false else {
+            if kind == .delete {
+                log.markUntilIdle(.deleteRepeat, since: timestamp)
+            }
+            return
+        }
+        let timing: KeyboardPerformanceLog.Kind
+        switch kind {
+        case .character: timing = .letterKeyUp
+        case .space: timing = .spaceKeyUp
+        case .delete: timing = .deleteKeyUp
+        case .shift: timing = .shiftKeyUp
+        case .numberSymbols, .abc, .alternateSymbols: timing = .pageKeyUp
+        case .returnKey, .emoji, .emojiSearchDone, .restoreFullKeyboard, .nextKeyboard, .typingLanguage:
+            timing = .otherKeyUp
+        }
+        log.markUntilIdle(timing, since: timestamp)
     }
 
     /// Starts timing the finger on its key when the key offers characters when held.

@@ -32,11 +32,7 @@ public struct TypingTextContext: Sendable, Equatable {
         }
         currentWord = String(text[cursor...])
 
-        let earlier = text[..<cursor]
-        let words = earlier[Self.sentenceStart(in: earlier, rules: rules)...]
-            .split { rules.isWordCharacter($0) == false }
-            .map(String.init)
-        previousWords = Array(words.reversed().prefix(3))
+        previousWords = Self.lastWords(3, ofSentenceEndingAt: text[..<cursor], rules: rules)
         let separators = text.reversed().prefix { character in
             (character.isWhitespace && character.isNewline == false) || character.isPunctuation
         }
@@ -51,6 +47,32 @@ public struct TypingTextContext: Sendable, Equatable {
         selectedWord = selected.isEmpty == false && selected.allSatisfy(rules.isWordCharacter) ? selected : nil
         followingText = textAfterCursor ?? ""
         restOfWord = selected.isEmpty ? String(followingText.prefix(while: rules.isWordCharacter)) : ""
+    }
+
+    /// The last `limit` words of the last sentence of `text`, newest first: the words, runs of word
+    /// characters, after the sentence's start (`sentenceStart(in:rules:)`). The text is read back
+    /// from its end only as far as those words reach, so a long sentence costs no more than a short
+    /// one.
+    static func lastWords(_ limit: Int, ofSentenceEndingAt text: Substring, rules: TypingTextRules) -> [String] {
+        var words: [String] = []
+        var index = text.endIndex
+        // The end of the word being read back through, while in one.
+        var wordEnd: Substring.Index?
+        while index > text.startIndex, words.count < limit {
+            let previous = text.index(before: index)
+            if isSentenceBoundary(at: previous, in: text, rules: rules) { break }
+            if rules.isWordCharacter(text[previous]) {
+                if wordEnd == nil { wordEnd = index }
+            } else if let end = wordEnd {
+                words.append(String(text[index..<end]))
+                wordEnd = nil
+            }
+            index = previous
+        }
+        if let end = wordEnd, words.count < limit {
+            words.append(String(text[index..<end]))
+        }
+        return words
     }
 
     /// The words of `text`, across sentences, newest first.
@@ -85,7 +107,14 @@ public struct TypingTextContext: Sendable, Equatable {
         guard last.isWhitespace else { return false }
         let sentence = trimmingEnd(of: beforeOpeningMarks) { $0.isWhitespace && $0.isNewline == false }
         let beforeClosingMarks = trimmingEnd(of: sentence, while: isQuotationMark)
-        return sentenceStart(in: beforeClosingMarks, rules: rules) == beforeClosingMarks.endIndex
+        return lastSentenceStartsAtEnd(of: beforeClosingMarks, rules: rules)
+    }
+
+    /// Whether the last sentence of `text` starts at its end (`sentenceStart(in:rules:)`): the text
+    /// is empty or its last character ends a sentence, which needs no reading further back.
+    static func lastSentenceStartsAtEnd(of text: Substring, rules: TypingTextRules) -> Bool {
+        guard let last = text.indices.last else { return true }
+        return isSentenceBoundary(at: last, in: text, rules: rules)
     }
 
     /// Whether the marks and spaces ending `text` hold `spaced.mark` without `spaced.space` right

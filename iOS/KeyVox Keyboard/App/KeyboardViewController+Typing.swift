@@ -46,6 +46,7 @@ extension KeyboardViewController {
                 updateAccentKey()
                 refreshPredictions()
                 updateKeyTargets()
+                prefetchNextTypingMemories()
             }
         }
     }

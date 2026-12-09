@@ -171,6 +171,9 @@ final class KeyboardKeyGridView: UIView {
     weak var heldKeyTouchSession: KeyboardKeyTouchSession?
     let trackpadActivationFeedback = UIImpactFeedbackGenerator(style: .medium)
     let deleteRepeatController = KeyboardDeleteRepeatController()
+    /// When the touch being handled happened, on `CACurrentMediaTime`'s clock: the moment the
+    /// keyboard's timings start from (`KeyboardPerformanceLog`).
+    var touchEventTimestamp: TimeInterval = 0
     private var lastReportedCharacterGeometry: [KeyboardCharacterKeyGeometry] = []
     private var lastReportedSpaceBarFrames: [CGRect] = []
 

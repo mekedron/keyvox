@@ -94,6 +94,42 @@ struct KeyboardLaunchPerformanceTests {
             }
         }
         reportKeys("key.burst", burstTimes)
+
+        // The same text tapped through the key grid's touches, as fingers type it, at a fast
+        // typist's pace, timed by the keyboard's own performance log from each touch to the end of
+        // the main thread's turn that showed it.
+        KeyboardPerformanceLog.shared.reset()
+        let grid = try #require(typingController.rootContainerView?.keyGridView)
+        for _ in 0..<Self.typingRounds {
+            for character in Self.typedText {
+                try await tap(character, on: grid)
+            }
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        reportLog("touch")
+
+        // Switching between two typing languages, as the language key does: the keys turning over
+        // into the other layout and the suggestions starting over in the other language, timed until
+        // the switch is laid out and committed, with time between switches for the engines to load.
+        let defaults = try #require(UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID))
+        let savedLanguages = defaults.object(forKey: UserDefaultsKeys.keyboardTypingLanguages)
+        let savedActiveLanguage = defaults.object(forKey: UserDefaultsKeys.keyboardActiveTypingLanguage)
+        defaults.set(["en", "ru"], forKey: UserDefaultsKeys.keyboardTypingLanguages)
+        typingController.adoptTypingLanguageSettings()
+        try await Task.sleep(for: .milliseconds(500))
+        var switchTimes: [Duration] = []
+        for _ in 0..<(Self.isProfiling ? 20 : 8) {
+            let start = ContinuousClock.now
+            typingController.switchTypingLanguage(by: 1)
+            typingController.view.window?.layoutIfNeeded()
+            CATransaction.flush()
+            switchTimes.append(ContinuousClock.now - start)
+            try await Task.sleep(for: .milliseconds(700))
+        }
+        reportKeys("languageSwitch", switchTimes)
+        defaults.set(savedLanguages, forKey: UserDefaultsKeys.keyboardTypingLanguages)
+        defaults.set(savedActiveLanguage, forKey: UserDefaultsKeys.keyboardActiveTypingLanguage)
+        typingController.adoptTypingLanguageSettings()
         print("KVPERF footprintMB \(Double(Self.physicalFootprint()) / 1_048_576)")
         dismiss(typingController)
         unmount(typingController)
@@ -258,6 +294,57 @@ struct KeyboardLaunchPerformanceTests {
         controller.view.window?.layoutIfNeeded()
         CATransaction.flush()
         return ContinuousClock.now - start
+    }
+
+    /// A finger on the screen at `point`, in the key grid's coordinates, at `time`.
+    private final class Finger: UITouch {
+        var point: CGPoint
+        var time: TimeInterval
+        weak var grid: UIView?
+
+        init(point: CGPoint, time: TimeInterval, grid: UIView) {
+            self.point = point
+            self.time = time
+            self.grid = grid
+            super.init()
+        }
+
+        override func location(in view: UIView?) -> CGPoint {
+            guard let view, let grid, view !== grid else { return point }
+            return grid.convert(point, to: view)
+        }
+
+        override var timestamp: TimeInterval { time }
+        override var view: UIView? { grid }
+    }
+
+    /// Taps `character`'s key, or the space bar, at its center: lands, holds as a quick tap does,
+    /// lifts, and waits as a fast typist does before the next key, the main thread free meanwhile.
+    private func tap(_ character: Character, on grid: KeyboardKeyGridView) async throws {
+        let key = try #require(grid.keyViews.first { keyView in
+            switch keyView.model.kind {
+            case .space: character == " "
+            case let .character(value): value.lowercased() == String(character)
+            default: false
+            }
+        })
+        let frame = key.convert(key.bounds, to: grid)
+        let finger = Finger(point: CGPoint(x: frame.midX, y: frame.midY), time: CACurrentMediaTime(), grid: grid)
+        grid.touchRouter.onTouchesBegan?([finger], UIEvent())
+        try await Task.sleep(for: .milliseconds(40))
+        finger.time = CACurrentMediaTime()
+        grid.touchRouter.onTouchesEnded?([finger], UIEvent())
+        try await Task.sleep(for: .milliseconds(60))
+    }
+
+    /// Prints the 50th and 95th percentile and the maximum of every kind the performance log timed.
+    private func reportLog(_ name: String) {
+        for (kind, summary) in KeyboardPerformanceLog.shared.summaries().sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            print(String(
+                format: "KVPERF %@.%@ n=%d p50=%.3f p95=%.3f max=%.3f",
+                name, kind.rawValue, summary.count, summary.p50, summary.p95, summary.max
+            ))
+        }
     }
 
     private func reportKeys(_ name: String, _ times: [Duration]) {
