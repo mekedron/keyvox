@@ -181,6 +181,25 @@ struct AppSettingsStoreTests {
         #expect(reopened.deleteSwipeWordDistance == 30)
     }
 
+    @Test func spaceCursorDistancesStartStandardAndPersistForTheKeyboard() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let store = AppSettingsStore(defaults: defaults)
+
+        #expect(store.spaceCursorStartDistance == KeyboardSpaceCursorDistances.standard.start)
+        #expect(store.spaceCursorCharacterDistance == KeyboardSpaceCursorDistances.standard.character)
+        #expect(KeyboardAppSettingsStore(defaults: defaults).spaceCursorDistances == .standard)
+
+        store.spaceCursorStartDistance = 25
+        store.spaceCursorCharacterDistance = 20
+
+        #expect(KeyboardAppSettingsStore(defaults: defaults).spaceCursorDistances
+            == KeyboardSpaceCursorDistances(start: 25, character: 20))
+        let reopened = AppSettingsStore(defaults: defaults)
+        #expect(reopened.spaceCursorStartDistance == 25)
+        #expect(reopened.spaceCursorCharacterDistance == 20)
+    }
+
     @Test func keyboardThemeDefaultsToKeyVoxAndPersistsForTheKeyboard() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)

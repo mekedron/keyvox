@@ -277,6 +277,22 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// How far, in points, a finger slides along the space bar before the cursor follows it, where a
+    /// slide moves the cursor (`KeyboardSpaceCursorDistances`).
+    @Published var spaceCursorStartDistance: Double {
+        didSet {
+            defaults.set(spaceCursorStartDistance, forKey: UserDefaultsKeys.spaceCursorStartDistance)
+        }
+    }
+
+    /// How far, in points, a finger on the space bar trackpad goes for each character the cursor
+    /// moves, at an unhurried pace.
+    @Published var spaceCursorCharacterDistance: Double {
+        didSet {
+            defaults.set(spaceCursorCharacterDistance, forKey: UserDefaultsKeys.spaceCursorCharacterDistance)
+        }
+    }
+
     @Published var keyboardTheme: KeyboardThemeID {
         didSet {
             defaults.set(keyboardTheme.rawValue, forKey: UserDefaultsKeys.keyboardTheme)
@@ -472,6 +488,9 @@ final class AppSettingsStore: ObservableObject {
         keyboardLanguageKeyEnabled = defaults.object(forKey: UserDefaultsKeys.keyboardLanguageKeyEnabled) as? Bool ?? true
         keyboardSpaceBarSlide = defaults.string(forKey: UserDefaultsKeys.keyboardSpaceBarSlide)
             .flatMap(KeyboardSpaceBarSlide.init(rawValue:)) ?? .default
+        let spaceCursorDistances = KeyboardSpaceCursorDistances(defaults: defaults)
+        spaceCursorStartDistance = spaceCursorDistances.start
+        spaceCursorCharacterDistance = spaceCursorDistances.character
         keyboardTheme = KeyboardThemeID.resolved(rawValue: defaults.string(forKey: UserDefaultsKeys.keyboardTheme))
         let restoredCompactKeysEnabled = defaults.object(forKey: UserDefaultsKeys.compactKeysEnabled) as? Bool ?? true
         compactKeysEnabled = restoredCompactKeysEnabled

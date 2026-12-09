@@ -922,9 +922,22 @@ final class KeyboardViewController: UIInputViewController {
         return didHandle
     }
 
+    /// Reads how the user set the space bar to move the cursor as a finger lands on it, before the
+    /// key grid arms the trackpad for it, so a change in the KeyVox app applies to the next finger.
+    func prepareSpaceCursor(for activation: KeyboardKeyActivation) {
+        guard activation.kind == .space, let keyGridView = rootContainerView?.keyGridView else { return }
+        keyGridView.spaceCursorDistances = appSettingsStore.spaceCursorDistances
+    }
+
     func handleSpaceTrackpadEvent(_ event: KeyboardSpaceTrackpadEvent) {
         switch event {
         case .began:
+            // The cursor steps by the distances the finger that started the trackpad landed with.
+            cursorTrackpadInteractor = KeyboardCursorTrackpadInteractor(
+                configuration: KeyboardSpaceTrackpadConfiguration(
+                    cursorDistances: rootContainerView?.keyGridView.spaceCursorDistances ?? .standard
+                )
+            )
             cursorTrackpadInteractor.begin()
             updateUI()
         case let .moved(delta, timestamp):

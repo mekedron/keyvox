@@ -6,7 +6,8 @@ import SwiftUI
 /// what the choice does under it. While the keyboard has more than one language and the language
 /// key is off, the slide switches languages whatever was chosen, so there is always a way to
 /// switch: the choice then shows Switch Language greyed out and says why, and turning the key back
-/// on brings the user's choice back.
+/// on brings the user's choice back. Under the choice, how fast the space bar moves the cursor
+/// (`KeyboardSpaceCursorSpeedView`).
 struct KeyboardLanguageSwitchingCard: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     /// How the keyboard switches with the languages shown and the settings saved.
@@ -26,6 +27,11 @@ struct KeyboardLanguageSwitchingCard: View {
                     .overlay(.white.opacity(0.22))
 
                 spaceBarSlideRow
+
+                Divider()
+                    .overlay(.white.opacity(0.22))
+
+                KeyboardSpaceCursorSpeedView(slideMovesCursor: switching.slideMovesCursor)
             }
         }
     }

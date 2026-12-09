@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import KeyVox_iOS
 
@@ -26,7 +27,7 @@ struct KeyboardSpaceCursorSlideTests {
         // Past the hold's own tolerance, so a tap that drifts types a space, and well short of the
         // swipe across the bar that switches languages.
         #expect(distance >= configuration.activationMovementTolerance)
-        #expect(distance >= 8 && distance <= 12)
+        #expect(distance >= 12 && distance <= 20)
         #expect(configuration.isCursorSlide(CGPoint(x: distance, y: 0)))
         #expect(configuration.isCursorSlide(CGPoint(x: -distance, y: distance - 1)))
         #expect(configuration.isCursorSlide(CGPoint(x: distance - 0.5, y: 0)) == false)
@@ -71,6 +72,82 @@ struct KeyboardSpaceCursorSlideTests {
         interactor.handleMovement(delta: slid.movementDelta ?? .zero, timestamp: 0) { offsets.append($0) }
 
         #expect(offsets == [1])
+    }
+
+    @Test func theStandardSlideMovesTheCursorAsItStarts() {
+        // The slide that starts the trackpad has gone a character's distance already, so the cursor
+        // answers it at once.
+        #expect(KeyboardSpaceCursorDistances.standard.start >= KeyboardSpaceCursorDistances.standard.character)
+    }
+
+    @Test func theUsersDistancesSetWhereTheSlideStartsAndEachCharacter() {
+        let distances = KeyboardSpaceCursorDistances(start: 30, character: 20)
+        let configuration = KeyboardSpaceTrackpadConfiguration(cursorDistances: distances)
+        #expect(configuration.cursorSlideDistance == 30)
+        #expect(configuration.horizontalStepDistance == 20)
+
+        var trackpad = KeyboardSpaceTrackpadSession(configuration: configuration)
+        trackpad.begin(onSpaceKey: true, location: start, startsOnSlide: true)
+        #expect(trackpad.update(location: moved(25), isStillOnSpaceKey: true).activated == false)
+        let slid = trackpad.update(location: moved(30), isStillOnSpaceKey: true)
+        #expect(slid.activated)
+
+        // Slid slowly, the cursor moves a character for each 20 points from where the finger landed.
+        var offsets: [Int] = []
+        var interactor = KeyboardCursorTrackpadInteractor(configuration: configuration)
+        interactor.begin()
+        interactor.handleMovement(delta: slid.movementDelta ?? .zero, timestamp: 0) { offsets.append($0) }
+        interactor.handleMovement(delta: CGPoint(x: 10, y: 0), timestamp: 0.2) { offsets.append($0) }
+        interactor.handleMovement(delta: CGPoint(x: 20, y: 0), timestamp: 0.4) { offsets.append($0) }
+        #expect(offsets == [1, 1, 1])
+    }
+
+    @Test func theDistancesStayWithinWhatTheSettingsOffer() {
+        let tooShort = KeyboardSpaceCursorDistances(start: 1, character: 1)
+        #expect(tooShort.start == KeyboardSpaceCursorDistances.startRange.lowerBound)
+        #expect(tooShort.character == KeyboardSpaceCursorDistances.characterRange.lowerBound)
+
+        let tooLong = KeyboardSpaceCursorDistances(start: 500, character: 500)
+        #expect(tooLong.start == KeyboardSpaceCursorDistances.startRange.upperBound)
+        #expect(tooLong.character == KeyboardSpaceCursorDistances.characterRange.upperBound)
+
+        let notANumber = KeyboardSpaceCursorDistances(start: .nan, character: .nan)
+        #expect(notANumber.start == KeyboardSpaceCursorDistances.startRange.lowerBound)
+        #expect(notANumber.character == KeyboardSpaceCursorDistances.characterRange.lowerBound)
+
+        #expect(KeyboardSpaceCursorDistances.startRange.contains(KeyboardSpaceCursorDistances.standard.start))
+        #expect(KeyboardSpaceCursorDistances.characterRange.contains(KeyboardSpaceCursorDistances.standard.character))
+        #expect(KeyboardSpaceCursorDistances(defaults: nil) == .standard)
+    }
+
+    @Test func aQuickSlideMovesTheCursorFartherButNotWildly() {
+        var offsets: [Int] = []
+        var interactor = KeyboardCursorTrackpadInteractor(configuration: configuration)
+        interactor.begin()
+        interactor.handleMovement(delta: .zero, timestamp: 0) { offsets.append($0) }
+        // A flick across the keyboard: 350 points in a third of a second, in steps a frame apart.
+        var timestamp: TimeInterval = 0
+        for _ in 0..<20 {
+            timestamp += 1.0 / 60.0
+            interactor.handleMovement(delta: CGPoint(x: 17.5, y: 0), timestamp: timestamp) { offsets.append($0) }
+        }
+        let characters = offsets.reduce(0, +)
+        let atAnUnhurriedPace = Int(350 / configuration.horizontalStepDistance)
+        #expect(characters > atAnUnhurriedPace)
+        #expect(CGFloat(characters) <= 350 / configuration.horizontalStepDistance * configuration.maximumCursorVelocityMultiplier)
+        #expect(configuration.maximumCursorVelocityMultiplier <= 3)
+    }
+
+    @MainActor
+    @Test func theControllerTakesNewDistancesForTheNextFinger() {
+        let controller = KeyboardSpaceTrackpadController(configuration: configuration)
+        controller.configuration = KeyboardSpaceTrackpadConfiguration(
+            cursorDistances: KeyboardSpaceCursorDistances(start: 30, character: 20)
+        )
+        controller.begin(onSpaceKey: true, location: start, startsOnSlide: true) {}
+        #expect(controller.update(location: moved(distance + 5), isStillOnSpaceKey: true).activated == false)
+        #expect(controller.update(location: moved(30), isStillOnSpaceKey: true).activated)
+        #expect(controller.end())
     }
 
     @Test func aTapOrSmallRollTypesASpace() {
