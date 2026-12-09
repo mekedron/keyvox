@@ -127,7 +127,10 @@ nouns. In `compare`, a tap on a language's accent key types what the keyboard's 
 (`AccentKey`).
 Without `--language`, plans and scores are English's as before. `swipe-lexicon --language <id>`
 writes a language's swipe lexicon, and `swipe-accuracy --language <id> [--letter-layout <name>]`
-decodes recorded swipes through that language's swipe model on one of its layouts.
+decodes recorded swipes through that language's swipe model on one of its layouts. `bars
+--language <id> --ranked` records the suggestion bar for texts before the cursor, best first, and
+how long each took; `Scripts/bar_probes.py` makes those texts from sentences and scores how often
+the bar offers the word being typed (`KeyVoxTypingModels/README.md`, "Completions in context").
 
 ```bash
 swift run -c release --package-path Tools/KeyVoxTypingHarness KeyVoxTypingHarness \

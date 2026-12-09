@@ -71,11 +71,17 @@ public struct ContextLanguageScorer: Sendable {
         return lift.isFinite ? lift : 0
     }
 
+    /// The words before as the counts are read after them, newest first: with fewer than two,
+    /// the sentence start stands in for the missing earlier word.
+    static func context(of previousWords: [String]) -> [String] {
+        previousWords.count < 2 ? previousWords + [sentenceStart] : previousWords
+    }
+
     private func scoreAndAnalysis(
         of word: String,
         previousWords: [String]
     ) throws -> (score: Score, analysis: WordLanguageAnalysis) {
-        let context = previousWords.count < 2 ? previousWords + [Self.sentenceStart] : previousWords
+        let context = Self.context(of: previousWords)
         let analysis = try analyze(word.lowercased(), context)
         let logProbability: Double
         if context.count >= 2, analysis.precedingTrigramObserved {

@@ -62,6 +62,20 @@ public struct SuggestionCandidateRanker: Sendable {
         return sorted.filter { best.score - $0.score <= Self.maximumShortfall }
     }
 
+    /// Two of `rank`'s results for the same typing as one, as `rank` would rank their candidates
+    /// together: best first, a word both have once, from `ranked`, and every word within
+    /// `maximumShortfall` of the best of both. On equal scores the words of `ranked` come first.
+    public static func merging(_ ranked: [RankedWord], with others: [RankedWord]) -> [RankedWord] {
+        guard others.isEmpty == false else { return ranked }
+        var observed: Set<String> = []
+        let distinct = (ranked + others).filter { observed.insert($0.word.lowercased()).inserted }
+        let sorted = distinct.enumerated()
+            .sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }
+            .map(\.element)
+        guard let best = sorted.first else { return [] }
+        return sorted.filter { best.score - $0.score <= maximumShortfall }
+    }
+
     /// Next-word candidates ordered by context likelihood alone.
     public func rankNextWords(previousWords: [String], candidates: [String]) throws -> [RankedWord] {
         var observed: Set<String> = []

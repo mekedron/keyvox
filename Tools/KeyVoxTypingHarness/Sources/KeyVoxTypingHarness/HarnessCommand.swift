@@ -50,8 +50,12 @@ enum HarnessCommand {
     }
 
     struct BarsOptions {
+        var languageIdentifier = "en"
         var probesPath = ""
         var outputPath = ""
+        /// Whether bars are recorded best first without the typed letters, rather than as the
+        /// Apple keyboard baseline records them.
+        var ranked = false
         var parameters = NoisyChannelCorrector.standardParameters
         /// The user's own words and phrases.
         var personalWords: [String] = []
@@ -190,7 +194,8 @@ enum HarnessCommand {
                                   [--noise <key pitches>] [--seed <value>] [--taps-per-letter <count>]
                                   [--spreads <v,...>] [--weights <v,...>] [--reaches <v,...>]
                                   [--floors <v,...>] [--word-starts <0|1,...>]
-      KeyVoxTypingHarness bars --probes <json-path> --output <json-path> [--param <name>=<value>...]
+      KeyVoxTypingHarness bars --probes <json-path> --output <json-path> [--language <id>] [--ranked]
+                               [--param <name>=<value>...]
                                [--personal <word or phrase,...>] [--known-names <word,...>]
       KeyVoxTypingHarness tune --tune-plan <path>... [--holdout-plan <path>...] [--passes <count>]
       KeyVoxTypingHarness explain [--word <typed>] [--touches "x,y x,y ..."] [--previous <newest,older,...>]
@@ -276,6 +281,8 @@ enum HarnessCommand {
                 switch flag {
                 case "--probes": options.probesPath = try Self.value(after: flag, in: &remaining)
                 case "--output": options.outputPath = try Self.value(after: flag, in: &remaining)
+                case "--language": options.languageIdentifier = try Self.value(after: flag, in: &remaining)
+                case "--ranked": options.ranked = true
                 case "--param":
                     try Self.applyParameter(try Self.value(after: flag, in: &remaining), to: &options.parameters)
                 case "--personal":

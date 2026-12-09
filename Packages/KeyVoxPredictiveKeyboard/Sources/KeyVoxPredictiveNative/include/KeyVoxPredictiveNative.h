@@ -13,6 +13,9 @@ enum {
     KVPK_MAX_SUGGESTIONS = 8,
     KVPK_MAX_TWO_WORD_SUGGESTIONS = 32,
     KVPK_MAX_WORD_BYTES = 128,
+    /// How many of the likeliest words under a first letter an engine keeps for
+    /// `KVPKEngineContextCompletions` once a word begins with the letter.
+    KVPK_CONTEXT_COMPLETION_LETTER_WORDS = 1024,
 };
 
 typedef enum KVPKPredictionMode {
@@ -123,6 +126,30 @@ bool KVPKEngineSetPersonalWords(
 bool KVPKEngineWordsWithPrefix(
     KVPKEngineRef engine,
     const char *prefix,
+    int32_t maxCount,
+    KVPKPredictionResult *result
+);
+
+/// The bundled dictionary's words that start with `prefix` (lowercase) and that the context
+/// model finds likeliest after `previousWord` and `olderWord`, likeliest first, at most
+/// `maxCount` and at most KVPK_MAX_SUGGESTIONS. Only the `breadth` words under the prefix the
+/// dictionary finds likeliest on their own are scored, `prefix` itself among them when it is a
+/// word, which is left out; each is scored as `KVPKEngineAnalyzeWord` reads it and
+/// ContextLanguageScorer weighs it: its three-word sequence when `olderWord` is given and the
+/// counts saw it, else its word pair, else the word's frequency, backed off by a factor of 0.4
+/// for each missing level. Each suggestion's `rankProbability` is that log-probability. The
+/// words before are lowercase, with the sentence start written as "<s>"; empty strings stand
+/// for missing words. The engine keeps the KVPK_CONTEXT_COMPLETION_LETTER_WORDS likeliest words
+/// under each first letter it is asked about, and reads the words from them while they hold
+/// `breadth` under the prefix, walking the dictionary under the prefix otherwise, so the answer
+/// is the same either way. Words the dictionary marks as not a word or as blocked are never
+/// offered, as with `KVPKEngineWordsWithPrefix`.
+bool KVPKEngineContextCompletions(
+    KVPKEngineRef engine,
+    const char *prefix,
+    const char *previousWord,
+    const char *olderWord,
+    int32_t breadth,
     int32_t maxCount,
     KVPKPredictionResult *result
 );
