@@ -267,6 +267,12 @@ final class KeyboardAppSettingsStore {
             .flatMap(KeyboardSpaceBarSlide.init(rawValue:)) ?? .default
     }
 
+    /// How the space bar moves the cursor; read as each finger lands on the space bar, so a change
+    /// in the KeyVox app applies to the next one.
+    var spaceCursorDistances: KeyboardSpaceCursorDistances {
+        KeyboardSpaceCursorDistances(defaults: defaults)
+    }
+
     /// The typing language the keyboard last typed in.
     var lastTypingLanguage: String? {
         get { defaults?.string(forKey: UserDefaultsKeys.keyboardActiveTypingLanguage) }

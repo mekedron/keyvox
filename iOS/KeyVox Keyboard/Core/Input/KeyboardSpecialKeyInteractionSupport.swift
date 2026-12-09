@@ -8,6 +8,10 @@ enum KeyboardSpaceTrackpadEvent {
     case cancelled
 }
 
+/// How the space bar becomes a trackpad and moves the cursor. A finger on it moves the cursor a
+/// character for each `horizontalStepDistance` it goes at an unhurried pace, and up to
+/// `maximumCursorVelocityMultiplier` times as far for each as it speeds up, so a quick slide still
+/// crosses a long line while a slow one steps where it points.
 nonisolated struct KeyboardSpaceTrackpadConfiguration {
     var activationHoldDuration: TimeInterval
     var horizontalStepDistance: CGFloat
@@ -24,14 +28,14 @@ nonisolated struct KeyboardSpaceTrackpadConfiguration {
 
     init(
         activationHoldDuration: TimeInterval = 0.35,
-        horizontalStepDistance: CGFloat = 9,
+        horizontalStepDistance: CGFloat = CGFloat(KeyboardSpaceCursorDistances.standard.character),
         activationMovementTolerance: CGFloat = 8,
-        minimumCursorVelocityMultiplier: CGFloat = 0.65,
-        maximumCursorVelocityMultiplier: CGFloat = 5,
-        minimumCursorAccelerationVelocity: CGFloat = 70,
-        maximumCursorAccelerationVelocity: CGFloat = 520,
+        minimumCursorVelocityMultiplier: CGFloat = 1,
+        maximumCursorVelocityMultiplier: CGFloat = 2.5,
+        minimumCursorAccelerationVelocity: CGFloat = 150,
+        maximumCursorAccelerationVelocity: CGFloat = 700,
         cursorVelocitySamplingFloor: TimeInterval = 1.0 / 240.0,
-        cursorSlideDistance: CGFloat = 10
+        cursorSlideDistance: CGFloat = CGFloat(KeyboardSpaceCursorDistances.standard.start)
     ) {
         self.activationHoldDuration = activationHoldDuration
         self.horizontalStepDistance = horizontalStepDistance
@@ -42,6 +46,16 @@ nonisolated struct KeyboardSpaceTrackpadConfiguration {
         self.maximumCursorAccelerationVelocity = maximumCursorAccelerationVelocity
         self.cursorVelocitySamplingFloor = cursorVelocitySamplingFloor
         self.cursorSlideDistance = cursorSlideDistance
+    }
+
+    /// The trackpad with the distances the user set: a slide of `start` along the space bar starts
+    /// it, and the cursor moves a character for each `character` the finger goes at an unhurried
+    /// pace.
+    init(cursorDistances: KeyboardSpaceCursorDistances) {
+        self.init(
+            horizontalStepDistance: CGFloat(cursorDistances.character),
+            cursorSlideDistance: CGFloat(cursorDistances.start)
+        )
     }
 
     /// Whether a finger `delta` away from where it landed on the space bar has slid along it far
@@ -182,15 +196,17 @@ nonisolated struct KeyboardSpaceTrackpadSession {
 }
 
 final class KeyboardSpaceTrackpadController {
+    /// How the next finger that lands on the space bar starts the trackpad; a change applies from
+    /// the next `begin`, never to a finger already down.
+    var configuration: KeyboardSpaceTrackpadConfiguration
     private var session: KeyboardSpaceTrackpadSession
-    private let activationHoldDuration: TimeInterval
     private var activationTimer: Timer?
     private var currentLocation: CGPoint = .zero
     private var activationHandler: (() -> Void)?
 
     init(configuration: KeyboardSpaceTrackpadConfiguration = KeyboardSpaceTrackpadConfiguration()) {
+        self.configuration = configuration
         session = KeyboardSpaceTrackpadSession(configuration: configuration)
-        activationHoldDuration = configuration.activationHoldDuration
     }
 
     var isActive: Bool {
@@ -208,10 +224,11 @@ final class KeyboardSpaceTrackpadController {
         cancelTimer()
         currentLocation = location
         activationHandler = onSpaceKey ? onActivate : nil
+        session = KeyboardSpaceTrackpadSession(configuration: configuration)
         session.begin(onSpaceKey: onSpaceKey, location: location, startsOnSlide: startsOnSlide)
 
         guard onSpaceKey else { return }
-        let timer = Timer(timeInterval: activationHoldDuration, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: configuration.activationHoldDuration, repeats: false) { [weak self] _ in
             self?.activateIfNeeded()
         }
         activationTimer = timer

@@ -126,6 +126,7 @@ iOS/
 │   │   │   ├── KeyboardLanguageSwitching.swift
 │   │   │   ├── KeyboardLetterLayoutName.swift
 │   │   │   ├── KeyboardSpaceBarSlide.swift
+│   │   │   ├── KeyboardSpaceCursorDistances.swift
 │   │   │   ├── KeyboardTypingLanguageName.swift
 │   │   │   └── KeyboardTypingLanguageSelection.swift
 │   │   ├── KeyboardToolbar/
@@ -403,6 +404,7 @@ iOS/
 │   │   │   ├── DictationSettingsView+General.swift
 │   │   │   ├── DictationSettingsView+Model.swift
 │   │   │   ├── DictationSettingsView.swift
+│   │   │   ├── KeyboardDistanceSettings.swift
 │   │   │   ├── KeyboardLanguageSwitchingCard.swift
 │   │   │   ├── KeyboardLanguageSwitchVideo.swift
 │   │   │   ├── KeyboardLanguagesCard.swift
@@ -414,6 +416,7 @@ iOS/
 │   │   │   ├── KeyboardSettingsCopy.swift
 │   │   │   ├── KeyboardSettingsSection.swift
 │   │   │   ├── KeyboardSettingsView.swift
+│   │   │   ├── KeyboardSpaceCursorSpeedView.swift
 │   │   │   ├── KeyVoxSpeakSettingsCopy.swift
 │   │   │   ├── KeyVoxSpeakSettingsView+SpeakAnywhere.swift
 │   │   │   ├── KeyVoxSpeakSettingsView+Timeout.swift
@@ -1695,6 +1698,8 @@ Packages/
   - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language iOS shows the bundle in, matched from the user's preferred languages, else the language it was written in (`systemFallbackLanguage`), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`); the keyboard switches languages only with more than one selected (`switchesLanguages`), which the language key, the space bar's swipe, and the Languages settings' switch note all follow. Compiled into the containing app, the keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardSpaceBarSlide.swift`
   - What a slide sideways along the keyboard's space bar does: moves the cursor, the default, or switches the typing language. Compiled into the containing app, the keyboard extension, tests, and the Transcription AU, which builds the app's settings store.
+- `KeyVox iOS/App/KeyboardLanguages/KeyboardSpaceCursorDistances.swift`
+  - How the space bar moves the cursor, in points, as the user set it: how far a slide along it goes before the cursor follows (5–40, 15 unless changed) and how far the finger goes for each character at an unhurried pace (4–30, 14 unless changed), kept within those ranges and read from the App Group. Compiled into the containing app, the keyboard extension, tests, and the Transcription AU, which builds the app's settings store.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardLanguageSwitching.swift`
   - How the keyboard switches languages from the user's settings, so there is always a way with more than one language: the language key shows while it is on with more than one language; the space bar's swipe switches languages when the user chose it or whenever the key is off with more than one language (`isSlideChoiceOverridden`), and otherwise a slide moves the cursor if the user chose that; with one language nothing switches. The keyboard and the Languages settings both follow it. Compiled into the containing app, the keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/AppSettingsStore+KeyboardTypingLanguages.swift`
@@ -2261,7 +2266,11 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsContent.swift`
   - The keyboard's language settings, shared by the Languages settings screen and the onboarding keyboard language step: the Languages card, then the Layout card, then, on the settings screen only, `KeyboardLanguageSwitchingCard`; while more than one language is selected, the centered yellow warning line saying how to switch as the settings say (`InlineWarningRow`, `KeyboardLanguagesSettingsCopy.switchHint(for:)`) sits below them, and the language switch video above them while a swipe across the space bar switches languages, both following the languages checked in the open language list so they are in place before it closes. Owns the full-screen keyboard language list presentation.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguageSwitchingCard.swift`
-  - The card that sets how the keyboard switches languages: the Language Key switch, then Slide on Space Bar, a segmented choice of Move Cursor or Switch Language with what the choice does under it; while the key is off with more than one language, the choice shows Switch Language greyed out with a line saying why (`KeyboardLanguageSwitching`).
+  - The card that sets how the keyboard switches languages: the Language Key switch, then Slide on Space Bar, a segmented choice of Move Cursor or Switch Language with what the choice does under it; while the key is off with more than one language, the choice shows Switch Language greyed out with a line saying why (`KeyboardLanguageSwitching`); then Cursor Speed (`KeyboardSpaceCursorSpeedView`).
+- `KeyVox iOS/Views/SettingsTabView/KeyboardSpaceCursorSpeedView.swift`
+  - Cursor Speed under Slide on Space Bar: Start Moving After, while a slide moves the cursor, and Each Character (`KeyboardSpaceCursorDistances`), a field to try them in, and a button back to the standard distances once either differs.
+- `KeyVox iOS/Views/SettingsTabView/KeyboardDistanceSettings.swift`
+  - The pieces the keyboard's distance settings share, the delete swipe's and the space bar cursor's: a slider titled with its distance in points and described under it, a field to try the distances in, and the yellow button back to the standard ones.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguageSwitchVideo.swift`
   - The looping `LanguageSwitchHint.mov` above the cards of the keyboard's Languages settings while more than one language is selected and a swipe across the space bar switches them, with no card of its own: a swipe across the space bar flipping the keys to the next language, sized so the keyboard's panel takes the cards' width and its clear margin reaches past them, except that in a scroll view wider than it is tall (such as the unfolded iPhone Duo) the panel is kept no taller than 40% of the scroll view's height and centered, with a VoiceOver description and no caption.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsCopy.swift`
@@ -2499,11 +2508,11 @@ Packages/
 - `KeyVox Keyboard/Core/Feedback/KeyboardTextInputHapticPlayer.swift` and `KeyboardTextInputHapticPattern.swift`
   - Core Haptics player and pattern for the tap felt on letter and character keys, held-key popups, and emoji; the engine runs on its own queue and stops after an idle delay.
 - `KeyVox Keyboard/Core/Input/KeyboardCursorTrackpadSupport.swift`
-  - Velocity-sensitive cursor-trackpad delta handling used by the space-bar trackpad interaction.
+  - Velocity-sensitive cursor-trackpad delta handling used by the space-bar trackpad interaction: a character for each `horizontalStepDistance` at an unhurried pace, up to 2.5 times as far for each as the finger speeds up.
 - `KeyVox Keyboard/Core/Input/KeyboardSpaceLanguageSlide.swift`
   - Decides whether a finger lifting off the space bar swiped across it to switch the typing language: sideways at least half the space bar's own width, more sideways than up or down, and never once the cursor trackpad took it; right is the next language, left the previous.
 - `KeyVox Keyboard/Core/Input/KeyboardSpecialKeyInteractionSupport.swift`
-  - The space bar's cursor trackpad (`KeyboardSpaceTrackpadSession`, `KeyboardSpaceTrackpadController`): started by a finger held still for 0.35 seconds or, where a slide moves the cursor, at once by a slide 10 points sideways and more sideways than up or down (`cursorSlideDistance`, `isCursorSlide`), even once it crosses onto the next key, the cursor then following the whole way from where the finger landed; any other move past 8 points first types a space; and the held delete key's repeat (`KeyboardDeleteRepeatController`).
+  - The space bar's cursor trackpad (`KeyboardSpaceTrackpadSession`, `KeyboardSpaceTrackpadController`): started by a finger held still for 0.35 seconds or, where a slide moves the cursor, at once by a slide sideways, 15 points unless the user changes it, and more sideways than up or down (`cursorSlideDistance`, `isCursorSlide`), even once it crosses onto the next key, the cursor then following the whole way from where the finger landed; any other move past 8 points first types a space; the controller takes a new configuration for each finger, built from the user's distances (`init(cursorDistances:)`); and the held delete key's repeat (`KeyboardDeleteRepeatController`).
 - `KeyVox Keyboard/Core/Input/KeyboardLanguageKeyMenu.swift`
   - The languages the language key lists while held: the short codes the space bar shows, in switching order, with the language in use over the key as a centered `HeldKeyCharacters.Offer`, and how many places from it each one is.
 - `KeyVox Keyboard/Core/Input/KeyboardSplitGesture.swift`

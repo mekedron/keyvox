@@ -138,6 +138,10 @@ final class KeyboardKeyGridView: UIView {
     /// Whether a short slide along the space bar starts the cursor trackpad at once, as well as a
     /// hold, as the user chose (`KeyboardLanguageSwitching`), where the trackpad is allowed.
     var allowsSpaceCursorSlide = false
+    /// How far a finger slides along the space bar before the cursor follows it, and how far it goes
+    /// for each character, as the keyboard read the user's settings when the finger landed
+    /// (`onKeyTouchDown`).
+    var spaceCursorDistances = KeyboardSpaceCursorDistances.standard
     /// Whether the bottom row shows the language key beside the space bar
     /// (`KeyboardLanguageSwitching`), from the user's settings as the keyboard first reads them, so
     /// the first page built already has it; a change shows at the next page shown (`showPage`).

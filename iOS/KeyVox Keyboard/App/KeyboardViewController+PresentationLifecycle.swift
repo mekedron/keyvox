@@ -118,6 +118,7 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onKeyTouchDown = { [weak self] activation in
             self?.deferDictationPreparation()
             self?.prepareContestedTap(activation)
+            self?.prepareSpaceCursor(for: activation)
         }
         rootContainerView.keyGridView.onNextKeyboardTouch = { [weak self] touchView, event in
             self?.handleInputModeList(from: touchView, with: event)

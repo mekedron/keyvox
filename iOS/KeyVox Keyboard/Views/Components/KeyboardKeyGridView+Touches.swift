@@ -98,6 +98,9 @@ extension KeyboardKeyGridView {
             case .space:
                 trackpadOriginKeyView = hitKey
                 trackpadActivationFeedback.prepare()
+                spaceTrackpadController.configuration = KeyboardSpaceTrackpadConfiguration(
+                    cursorDistances: spaceCursorDistances
+                )
                 spaceTrackpadController.begin(
                     onSpaceKey: allowsSpaceTrackpad,
                     location: location,

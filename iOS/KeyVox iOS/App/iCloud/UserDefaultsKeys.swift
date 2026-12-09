@@ -47,6 +47,12 @@ nonisolated enum UserDefaultsKeys {
     static let keyboardLanguageKeyEnabled = "KeyVox.KeyboardLanguageKeyEnabled"
     /// What sliding sideways along the keyboard's space bar does (`KeyboardSpaceBarSlide`).
     static let keyboardSpaceBarSlide = "KeyVox.KeyboardSpaceBarSlide"
+    /// How far, in points, a finger slides along the space bar before the cursor follows it, where a
+    /// slide moves the cursor.
+    static let spaceCursorStartDistance = "KeyVox.SpaceCursorStartDistance"
+    /// How far, in points, a finger on the space bar trackpad goes for each character the cursor
+    /// moves.
+    static let spaceCursorCharacterDistance = "KeyVox.SpaceCursorCharacterDistance"
     /// The typing language the keyboard last typed in, by identifier, written by the keyboard.
     static let keyboardActiveTypingLanguage = "KeyVox.KeyboardActiveTypingLanguage"
     /// How many times the user reset what the keyboard learned from their typing.
