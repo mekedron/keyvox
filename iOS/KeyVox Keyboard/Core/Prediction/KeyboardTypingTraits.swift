@@ -17,6 +17,12 @@ struct KeyboardTypingTraits: Equatable {
     /// predictions, the user's settings allow swiping, and the typing language has a swipe model.
     let allowsSwipeTyping: Bool
     let allowsAutocorrection: Bool
+    /// The letter keys take touches near their edges for the letter the typing most likely wants
+    /// next (`AdaptiveKeyTargets`): the field allows predictions and expects words, neither an
+    /// address, a username, nor text it turns autocorrection off for, and the user's settings
+    /// allow it. The user's own Auto-Correction setting leaves it alone; it has a setting of its
+    /// own.
+    let allowsAdaptiveKeyTargets: Bool
     let autocapitalization: UITextAutocapitalizationType
     /// A quick second tap on shift locks caps.
     let allowsCapsLock: Bool
@@ -32,6 +38,7 @@ struct KeyboardTypingTraits: Equatable {
         showsSuggestions: true,
         allowsSwipeTyping: true,
         allowsAutocorrection: true,
+        allowsAdaptiveKeyTargets: true,
         autocapitalization: .sentences,
         allowsCapsLock: true,
         allowsPeriodShortcut: true,
@@ -44,6 +51,7 @@ struct KeyboardTypingTraits: Equatable {
         showsSuggestions: Bool,
         allowsSwipeTyping: Bool,
         allowsAutocorrection: Bool,
+        allowsAdaptiveKeyTargets: Bool,
         autocapitalization: UITextAutocapitalizationType,
         allowsCapsLock: Bool,
         allowsPeriodShortcut: Bool,
@@ -54,6 +62,7 @@ struct KeyboardTypingTraits: Equatable {
         self.showsSuggestions = showsSuggestions
         self.allowsSwipeTyping = allowsSwipeTyping
         self.allowsAutocorrection = allowsAutocorrection
+        self.allowsAdaptiveKeyTargets = allowsAdaptiveKeyTargets
         self.autocapitalization = autocapitalization
         self.allowsCapsLock = allowsCapsLock
         self.allowsPeriodShortcut = allowsPeriodShortcut
@@ -99,6 +108,10 @@ struct KeyboardTypingTraits: Equatable {
             && isAddressLike == false
             && proxy.autocorrectionType != .no
             && settings.isAutoCorrectionEnabled
+        allowsAdaptiveKeyTargets = allowsPredictions
+            && isAddressLike == false
+            && proxy.autocorrectionType != .no
+            && settings.isAdaptiveKeyTargetsEnabled
         autocapitalization = settings.isAutoCapitalizationEnabled
             ? proxy.autocapitalizationType ?? .sentences
             : .none

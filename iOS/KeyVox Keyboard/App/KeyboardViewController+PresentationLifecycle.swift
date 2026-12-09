@@ -119,6 +119,7 @@ extension KeyboardViewController {
             self?.deferDictationPreparation()
             self?.prepareContestedTap(activation)
             self?.prepareSpaceCursor(for: activation)
+            self?.prepareKeyTargets(for: activation)
         }
         rootContainerView.keyGridView.onNextKeyboardTouch = { [weak self] touchView, event in
             self?.handleInputModeList(from: touchView, with: event)
@@ -144,6 +145,9 @@ extension KeyboardViewController {
         }
         predictionCoordinator.onBarChange = { [weak self] bar in
             self?.rootContainerView?.suggestionBarView.apply(bar)
+        }
+        predictionCoordinator.onKeyTargetsChange = { [weak self] targets in
+            self?.rootContainerView?.keyGridView.keyTargets = targets
         }
         rootContainerView.keyGridView.onCompactKeysRequested = { [weak self] in
             self?.handleCompactKeysRequest() ?? false
@@ -197,6 +201,8 @@ extension KeyboardViewController {
         indicatorDriver.onUpdate = nil
         predictionCoordinator.onBarChange = nil
         predictionCoordinator.clearBar()
+        predictionCoordinator.onKeyTargetsChange = nil
+        rootContainerView?.keyGridView.keyTargets = nil
         rootContainerView?.logoBarView.applyPlaybackProgress(0)
 
         if let rootContainerView {

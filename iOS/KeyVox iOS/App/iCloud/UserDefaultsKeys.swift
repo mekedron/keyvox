@@ -25,6 +25,9 @@ nonisolated enum UserDefaultsKeys {
     static let shiftCapsLockEnabled = "KeyVox.ShiftCapsLockEnabled"
     static let predictiveTextEnabled = "KeyVox.PredictiveTextEnabled"
     static let swipeTypingEnabled = "KeyVox.SwipeTypingEnabled"
+    /// Whether the keyboard's letter keys take touches near their edges for the letter the typing
+    /// most likely wants next.
+    static let adaptiveKeyTargetsEnabled = "KeyVox.AdaptiveKeyTargetsEnabled"
     /// Whether a finger sliding left from the keyboard's delete key deletes whole words.
     static let deleteSwipeEnabled = "KeyVox.DeleteSwipeEnabled"
     /// How far, in points, a finger slides left from delete before it deletes its first word.

@@ -74,8 +74,10 @@ extension KeyboardKeyGridView {
             }
 
             // A greyed-out return key takes no taps, as the system keyboard's does, and while the
-            // space bar is a trackpad no other finger presses a key.
-            let hitKey = keyView(at: location).flatMap {
+            // space bar is a trackpad no other finger presses a key. A letter key near a neighbor
+            // may give the touch to it (`KeyboardKeyGridView+KeyTargets`).
+            let keyTargets = landingKeyTargets
+            let hitKey = targetedKeyView(at: location, targets: keyTargets).flatMap {
                 isEnabled($0) && spaceTrackpadController.isActive == false ? $0 : nil
             }
             let session = KeyboardKeyTouchSession(
@@ -83,6 +85,7 @@ extension KeyboardKeyGridView {
                 location: location,
                 timestamp: touch.timestamp
             )
+            session.keyTargets = keyTargets
             touchSessions[ObjectIdentifier(touch)] = session
             beginSwipeTracking(session, for: touch, onKey: hitKey)
             guard let hitKey else { continue }
@@ -172,7 +175,7 @@ extension KeyboardKeyGridView {
                 }
                 guard session.hasTyped == false,
                       spaceTrackpadController.isActive == false,
-                      let hitKey = keyView(at: location),
+                      let hitKey = targetedKeyView(at: location, targets: session.keyTargets),
                       isEnabled(hitKey),
                       hitKey !== session.keyView,
                       hitKey.model.isSpecialKey == false || session.kind.map(Self.isCharacter) == false else {
@@ -390,9 +393,10 @@ extension KeyboardKeyGridView {
     /// Starts timing the finger on its key when the key offers characters when held.
     private func beginHeldKey(for session: KeyboardKeyTouchSession) {
         cancelHeldKey()
-        // Fingers that have started to split or join the keyboard open no held key's popup.
+        // Fingers that have started to split or join the keyboard open no held key's popup. A held
+        // key is the key under the finger, whichever neighbor took its touch.
         guard splitGestureDetector.hasStarted == false,
-              let keyView = session.keyView,
+              let keyView = heldKeyView(for: session),
               let offerKey = keyView.model.heldOfferKey,
               let offer = heldKeyController.offer(forKey: offerKey) else {
             return
@@ -404,6 +408,7 @@ extension KeyboardKeyGridView {
             // split gesture goes in first, and the key offers what it shows after it: a letter
             // typed at the start of a sentence leaves this key in lowercase.
             self.endSplitGestureWatchForTyping()
+            self.pressHeldKey(keyView, for: session)
             let offer = keyView.model.heldOfferKey.flatMap(self.heldKeyController.offer(forKey:)) ?? offer
             let layout = self.openHeldKeyPopup(offer, from: keyView)
             self.endSwipeCandidacy(of: session)

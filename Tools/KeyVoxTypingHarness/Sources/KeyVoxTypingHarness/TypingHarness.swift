@@ -25,6 +25,10 @@ struct TypingHarness {
                 try SwipeGateCommand.run(options)
             case .regressionCases(let options):
                 try RegressionCasesCommand.run(options)
+            case .targets(let options):
+                try TargetsCommand.run(options)
+            case .targetLetters(let options):
+                try TargetLettersCommand.run(options)
             }
         } catch {
             FileHandle.standardError.write(Data("\(error)\n".utf8))

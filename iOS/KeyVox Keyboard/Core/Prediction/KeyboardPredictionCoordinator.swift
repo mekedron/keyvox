@@ -12,7 +12,10 @@ import KeyVoxPredictiveKeyboard
 /// yet, so a fast space never skips an autocorrection. The typo check of the word before
 /// the current one is worked out in the background after each result in the same way.
 /// Checks of taps close to a letter key run on an engine of their own, so a key that needs
-/// one, such as delete, never waits for suggestions still being worked out. A swipe is decoded on
+/// one, such as delete, never waits for suggestions still being worked out; so do the letter keys'
+/// targets (`AdaptiveKeyTargets`), worked out after every change to the text and as a finger lands
+/// on a letter, for the letters after it, and handed to the key grid, which reads them as the next
+/// finger lands without waiting for anything. A swipe is decoded on
 /// the suggestion engine's queue; anything typed before its word arrives waits for it first, so
 /// words and keys go in the order they were made. A decoded word is checked against where it was
 /// swiped without reading the text: the field and the text around the cursor read when the swipe
@@ -23,6 +26,9 @@ import KeyVoxPredictiveKeyboard
 /// word with no autocorrection, since space ends a word just swiped in as it was swiped.
 final class KeyboardPredictionCoordinator {
     var onBarChange: ((SuggestionBar) -> Void)?
+    /// Called on the main thread with the letter keys' targets for the text as it is now, or nil
+    /// while the keys keep the frames they are drawn with (`updateKeyTargets(parameters:)`).
+    var onKeyTargetsChange: ((AdaptiveKeyTargets?) -> Void)?
     /// The emoji the suggestion bar shows for a word, in the order to show them.
     var emojiForWord: (String) -> [String] = { _ in [] }
 
@@ -70,6 +76,23 @@ final class KeyboardPredictionCoordinator {
     /// The newest check of a tap close to a letter key, worked out when the finger landed.
     private var latestIntendedLetter: (check: ContestedTapCheck, letter: Character?)?
 
+    /// How the letter keys' targets follow the typing, as the keyboard last allowed them; nil while
+    /// the keys keep their frames.
+    private var keyTargetsParameters: AdaptiveKeyTargets.Parameters?
+    /// What the keys' targets are for now, read at the last change to the text or cursor.
+    private var keyTargetsRequest: KeyTargetsRequest?
+    /// The targets worked out for the latest requests, oldest first, nil where the keys keep their
+    /// frames.
+    private var workedOutKeyTargets: [(request: KeyTargetsRequest, targets: AdaptiveKeyTargets?)] = []
+    /// The requests on the tap-check engine's queue.
+    private var pendingKeyTargets: Set<KeyTargetsRequest> = []
+    /// Counts the changes that make targets worked out before them stale: of language, of the
+    /// user's words, and of how the targets follow the typing.
+    private var keyTargetsGeneration = 0
+    /// How many worked-out targets are kept, enough for the letters a few fingers may land on
+    /// ahead of the text.
+    private static let keptKeyTargets = 8
+
     /// A tap close to a letter key and the text it landed in; the same check gets the same
     /// answer.
     private struct ContestedTapCheck: Equatable {
@@ -116,6 +139,7 @@ final class KeyboardPredictionCoordinator {
         letterKeys = nil
         latestResult = nil
         clearBar()
+        forgetKeyTargets()
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
@@ -161,6 +185,7 @@ final class KeyboardPredictionCoordinator {
     /// on the suggestion engine's queue and handed to the tap-check engine from there.
     func updateVocabulary(_ vocabulary: PersonalVocabulary, typingLanguages: [String]) {
         latestResult = nil
+        forgetKeyTargets()
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
@@ -177,14 +202,19 @@ final class KeyboardPredictionCoordinator {
         }
     }
 
-    /// Call whenever what the keyboard learned from the user's typing changes. Only suggestions
-    /// use it; a tap close to a letter key is judged by dictionary and personal words alone.
+    /// Call whenever what the keyboard learned from the user's typing changes. Suggestions and the
+    /// letter keys' targets use it, so a learned word's letters keep their keys; a tap close to a
+    /// letter key is judged by dictionary and personal words alone.
     func updateLearnedWords(_ learned: LearnedVocabulary) {
         latestResult = nil
+        forgetKeyTargets()
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
             self.engine.updateLearnedWords(learned)
+        }
+        tapCheckEngine.queue.async { [weak self] in
+            self?.tapCheckEngine.updateLearnedWords(learned)
         }
     }
 
@@ -552,6 +582,8 @@ final class KeyboardPredictionCoordinator {
         placeAfterSwipedWord = nil
         session.forgetSwipedWord()
         dropPendingSwipe()
+        keyTargetsRequest = nil
+        onKeyTargetsChange?(nil)
     }
 
     /// Where a swiped word would go, as read at the last change to the text or cursor.
@@ -599,6 +631,82 @@ final class KeyboardPredictionCoordinator {
         placeAfterSwipedWord = nil
         pending.deliver(edit)
         placeAfterSwipedWord = currentPlace
+    }
+
+    // MARK: - Key targets
+
+    /// Hands on the letter keys' targets for the text as it is now (`onKeyTargetsChange`): at once
+    /// when they are worked out already, as they usually are once a finger has landed on the letter
+    /// just typed (`prepareKeyTargets(afterTyping:)`), and otherwise nil at once and the targets as
+    /// soon as the tap-check engine has worked them out, unless the text changed again. Nil
+    /// `parameters`, or text where the session keeps the keys to their frames
+    /// (`PredictiveTypingSession.keyTargetsRequest`), hands on nil. Call after every change to the
+    /// text or cursor, and when what allows the targets changes.
+    func updateKeyTargets(parameters: AdaptiveKeyTargets.Parameters?) {
+        if parameters != keyTargetsParameters {
+            keyTargetsParameters = parameters
+            forgetKeyTargets()
+        }
+        let request = parameters == nil ? nil : session.keyTargetsRequest(
+            textBeforeCursor: textBeforeCursor(),
+            selectedText: selectedText(),
+            textAfterCursor: textAfterCursor()
+        )
+        keyTargetsRequest = request
+        guard let request else {
+            onKeyTargetsChange?(nil)
+            return
+        }
+        if let workedOut = workedOutKeyTargets.last(where: { $0.request == request }) {
+            onKeyTargetsChange?(workedOut.targets)
+        } else {
+            onKeyTargetsChange?(nil)
+            workOutKeyTargets(for: request)
+        }
+    }
+
+    /// Starts working out the keys' targets for the text once `letter`, which a finger just landed
+    /// on, is typed, so a finger landing soon after, even before the letter goes in, finds them
+    /// ready.
+    func prepareKeyTargets(afterTyping letter: Character) {
+        guard let keyTargetsRequest, letter.isLetter else { return }
+        workOutKeyTargets(for: keyTargetsRequest.appending(letter))
+    }
+
+    private func workOutKeyTargets(for request: KeyTargetsRequest) {
+        guard let parameters = keyTargetsParameters,
+              pendingKeyTargets.contains(request) == false,
+              workedOutKeyTargets.contains(where: { $0.request == request }) == false else {
+            return
+        }
+        pendingKeyTargets.insert(request)
+        let generation = keyTargetsGeneration
+        tapCheckEngine.queue.async { [weak self] in
+            guard let self else { return }
+            let targets = (try? self.tapCheckEngine.resolvedComputer()?.adaptiveKeyTargets(
+                for: request,
+                parameters: parameters
+            )) ?? nil
+            DispatchQueue.main.async { [weak self] in
+                guard let self, generation == self.keyTargetsGeneration else { return }
+                self.pendingKeyTargets.remove(request)
+                self.workedOutKeyTargets.append((request, targets))
+                if self.workedOutKeyTargets.count > Self.keptKeyTargets {
+                    self.workedOutKeyTargets.removeFirst(self.workedOutKeyTargets.count - Self.keptKeyTargets)
+                }
+                if request == self.keyTargetsRequest {
+                    self.onKeyTargetsChange?(targets)
+                }
+            }
+        }
+    }
+
+    /// Drops every target worked out or being worked out, which a change of language, of the user's
+    /// words, or of how the targets follow the typing leaves stale.
+    private func forgetKeyTargets() {
+        keyTargetsGeneration += 1
+        pendingKeyTargets.removeAll()
+        workedOutKeyTargets.removeAll()
     }
 
     // MARK: - Engine queue

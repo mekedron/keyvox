@@ -66,8 +66,8 @@ final class TypingRegressionTests: XCTestCase {
         }
     }
 
-    /// Types in `language` on its default letter layout with the shipping settings and no
-    /// words of the user's.
+    /// Types in `language` on its default letter layout with the shipping settings, the letter
+    /// keys' targets following the typing as they do on the keyboard, and no words of the user's.
     private static func typer(for language: String) throws -> SessionTyper {
         let engine = try PredictiveEngine(language: TypingLanguage.bundled(identifier: language))
         let layout = KeyboardLayoutModel(language: engine.language)
@@ -81,7 +81,8 @@ final class TypingRegressionTests: XCTestCase {
             computer: computer,
             typingLanguage: engine.language,
             layout: layout,
-            contestedTaps: ContestedTapPolicy(parameters: ContestedTapPolicy.standardParameters)
+            contestedTaps: ContestedTapPolicy(parameters: ContestedTapPolicy.standardParameters),
+            adaptiveKeyTargets: AdaptiveKeyTargets.standardParameters
         )
     }
 

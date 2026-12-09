@@ -24,6 +24,8 @@ public final class PredictionComputer: @unchecked Sendable {
     private var vocabulary = PersonalVocabulary.empty
     private var forms = PersonalWordForms.empty
     private var learned = LearnedVocabulary.empty
+    /// The user's words and learned words, lowercased and sorted, as the native search has them.
+    private var personalWordKeys: [String] = []
     /// Swipe decoding, loaded the first time a swipe needs it.
     let swipeDecoding = SwipeDecoding()
 
@@ -126,7 +128,25 @@ public final class PredictionComputer: @unchecked Sendable {
     /// Searched in lowercase; `PersonalWordForms` and `LearnedVocabulary` decide how the words
     /// are written.
     private func searchPersonalWords(vocabulary: PersonalVocabulary, learned: LearnedVocabulary) throws {
-        try engine.setPersonalWords(Array(Set(vocabulary.words.map(PersonalVocabulary.key) + learned.keys)).sorted())
+        let keys = Array(Set(vocabulary.words.map(PersonalVocabulary.key) + learned.keys)).sorted()
+        lock.lock()
+        personalWordKeys = keys
+        lock.unlock()
+        try engine.setPersonalWords(keys)
+    }
+
+    /// The user's words and learned words that begin with `prefix`, lowercased.
+    func personalWords(startingWith prefix: String) -> [String] {
+        lock.lock()
+        let keys = personalWordKeys
+        lock.unlock()
+        var low = 0
+        var high = keys.count
+        while low < high {
+            let middle = (low + high) / 2
+            if keys[middle] < prefix { low = middle + 1 } else { high = middle }
+        }
+        return Array(keys[low...].prefix { $0.hasPrefix(prefix) })
     }
 
     public func compute(_ request: PredictionRequest) throws -> PredictionResult {

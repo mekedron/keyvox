@@ -899,3 +899,159 @@ by the trainers on the held-out simulation buckets 8-9, as in "Measured on simul
 
 Russian was not typed through `Tools/KeyVoxTypingHarness`'s plans or against Apple's Russian keyboard;
 its typing regression cases are 30 held-out simulation sentences (seed 1, noise 0.25).
+
+## Adaptive key targets
+
+The keyboard's letter keys take touches near their edges for the letter the typing most likely
+wants next (`AdaptiveKeyTargets` in `KeyVoxPredictiveKeyboard`, Adaptive Key Targets in the
+keyboard's settings): a key whose letter is likely takes a band of an unlikely neighbor's edge,
+while every key is drawn as before. Each letter key within reach of a touch scores a Gaussian
+finger's log-likelihood of the touch around its center, in key pitches, plus the weighed
+log-likelihood of its letter coming next, from the words the letters typed so far begin, scored
+after the words before them. A key takes a touch only within `maximumReach` of its own frame and
+only from a key whose letter is less likely, and every letter keeps `letterFloor` of the
+likelihood spread over the keys. On the score only the spread squared times the weight matters,
+so the spread stays at 0.2 key pitches, near the spreads the simulator was calibrated to (see "The
+simulator"), and the weight is what was tuned.
+
+Two harness commands measure it, with the letter keys at their frames ("plain keys") and with each
+setting of the targets asked for:
+
+- `targets` types a plan's sentences through the typing session as `compare` types them, the
+  targets worked out for the text as it is when each finger lands, as the keyboard has them by
+  then, and counts the letters typed wrong and the words typed with a wrong letter before
+  autocorrection, and the words right after it; for every word, and by how often the language
+  writes it: common dictionary words, rare ones (written less than once in a million words), and
+  words the dictionary lacks, mostly names, the words a typist means that the keys least expect.
+- `target-letters` taps every letter of many more words many times, each after the word's earlier
+  letters typed right and the sentence's words before it, and counts the taps that typed another
+  letter, by the same kinds of words; it shows what the targets do to each letter of a rare word or
+  one the dictionary lacks, without autocorrection or earlier slips in the way.
+
+```bash
+cd Tools/KeyVoxTypingHarness
+swift run -c release KeyVoxTypingHarness targets --corpus <sentences.txt>... --language ru \
+  --sentences 200 --noise 0.25 --seed 1 --weights 0.5,1,1.5,2,3 --reaches 0.2,0.3,0.4
+swift run -c release KeyVoxTypingHarness target-letters --corpus <sentences.txt>... --language ru \
+  --sentences 3000 --noise 0.2 --taps-per-letter 10 --weights 1,1.5,2 --reaches 0.3,0.4
+```
+
+`compare` types with the targets too, as the keyboard does, unless given `--no-adaptive-targets`;
+the `compare` results above were measured before the keyboard had them.
+
+The sentences were text no typing data here was built from: the Leipzig Corpora Collection's
+10,000-sentence samples (CC BY) `eng_news_2023_10K` with `eng-com_web-public_2018_10K`,
+`rus_news_2023_10K` with `rus-ru_web-public_2019_10K`, and `deu_news_2023_10K`,
+`spa_news_2023_10K`, and `fra_news_2023_10K`, one sentence a line with the line numbers cut off; a
+plan takes the sentences every word of which the language's keys type. They are news and web text,
+with more names and longer words than the Tatoeba sentences typing is otherwise measured on, so
+fewer words come out right here than in the plans above. Measured on December 9, 2026 on an Apple
+silicon Mac, release builds.
+
+### Choosing the weight and reach
+
+`targets`, 200 sentences, noise 0.25, seed 1, floor 0.1 (English: 3,320 words, 15,806 letters;
+Russian: 2,567 words, 14,861 letters), letters typed wrong before autocorrection and words right
+after it:
+
+| Weight, reach | en letters wrong | en final words right | ru letters wrong | ru final words right |
+| --- | --- | --- | --- | --- |
+| plain keys | 6.97% | 95.72% | 8.26% | 92.91% |
+| 0.5, 0.3 | 4.85% | 95.90% | 5.69% | 93.10% |
+| 1, 0.2 | 4.45% | 95.99% | 5.15% | 93.22% |
+| 1, 0.3 | 3.94% | 96.08% | 4.34% | 93.38% |
+| 1, 0.4 | 3.93% | 96.08% | 4.35% | 93.38% |
+| 1.5, 0.3 | 3.78% | 96.11% | 4.24% | 93.42% |
+| 1.5, 0.4 | 3.60% | 96.08% | 4.17% | 93.38% |
+| 2, 0.3 | 3.80% | 96.11% | 4.23% | 93.46% |
+| 3, 0.3 | 3.92% | 96.02% | 4.42% | 93.46% |
+| 3, 0.4 | 4.03% | 95.84% | 4.62% | 93.30% |
+
+Above a weight of 1 the plans gain little, and the letters of words the dictionary lacks begin to
+suffer. `target-letters` over 3,000 sentences at noise 0.2, 10 taps a letter, the share of taps
+that typed another letter:
+
+| Weight, reach | en common | en rare | en unknown | ru common | ru rare | ru unknown |
+| --- | --- | --- | --- | --- | --- | --- |
+| plain keys | 2.07% | 2.14% | 2.10% | 2.30% | 2.26% | 2.23% |
+| 1, 0.3 | 0.85% | 0.97% | 1.96% | 0.90% | 0.92% | 1.52% |
+| 1, 0.4 | 0.85% | 0.97% | 1.97% | 0.90% | 0.92% | 1.53% |
+| 1.5, 0.3 | 0.85% | 1.05% | 2.21% | 0.89% | 0.96% | 1.62% |
+| 1.5, 0.4 | 0.84% | 1.08% | 2.43% | 0.88% | 0.97% | 1.72% |
+| 2, 0.3 | 0.89% | 1.16% | 2.39% | 0.93% | 1.05% | 1.74% |
+| 2, 0.4 | 0.90% | 1.31% | 2.87% | 0.94% | 1.12% | 1.97% |
+
+(2,187,110 common, 86,410 rare, and 85,200 unknown English letter taps; 1,794,990, 287,800, and
+200,650 Russian.) A weight of 1 is the heaviest that leaves the letters of words the dictionary
+lacks no worse than plain keys, in both languages; with it the reach rarely binds, and 0.3 key
+pitches (12 points of a 40-point pitch: the 6-point gap and 6 points of a 34-point key, under a
+fifth of it) keeps every band well under half a key. A floor of 0.05 or 0.2 in place of 0.1 moved
+the letters wrong by about 0.1 points (weight 1.5, reach 0.3: English 3.78%, 3.78%, and 3.88%,
+Russian 4.17%, 4.24%, and 4.33% at 0.05, 0.1, and 0.2). The shipping setting is spread 0.2,
+weight 1, reach 0.3, floor 0.1, with a word's first letter left alone.
+
+### A word's first letter
+
+Weighing a word's first letter by the words before alone (`appliesAtWordStart`), at weight 1 and
+reach 0.3, `targets` at noise 0.25 typed 3.65% of English letters wrong against 3.94% without it
+and 96.17% of the words right against 96.08%, and 4.17% of Russian letters against 4.34% and
+93.61% against 93.38%; `target-letters` at noise 0.2 over 1,000 English sentences typed 0.76% of
+common words' letters wrong against 0.88%, 1.07% of rare words' against 1.02%, and 1.81% of unknown
+words' against 1.79%, and over 1,000 Russian sentences 0.83% against 0.89%, 0.89% against 0.88%,
+and 1.51% against 1.50%. Working out a word's first letter took about ten times as long, as every
+letter of the layout has words under it: 11 to 20 ms on average and 90 to 200 ms at the 99th
+percentile, against 1 to 3 ms and 8 to 25 ms after a letter, with other harness processes running.
+The tap-check engine that works the targets out also judges the taps on space, delete, and the keys
+beside the letters that a lifting finger waits for, so the first letter is left to the keys' frames:
+the gain is small, and rare words do not share it.
+
+### Measured with the shipping setting
+
+`targets`, 200 sentences, seed 1: letters typed wrong before autocorrection, words typed with a
+wrong letter, and words right after autocorrection:
+
+| Language, noise | Letters wrong, plain / targets | Words mistyped | Final words right |
+| --- | --- | --- | --- |
+| en, 0.15 | 0.12% (19) / 0.07% (11) | 0.57% / 0.30% | 98.43% (3,268) / 98.37% (3,266) |
+| en, 0.2 | 2.02% (320) / 1.00% (158) | 8.52% / 3.95% | 97.80% (3,247) / 97.77% (3,246) |
+| en, 0.25 | 6.97% (1,101) / 3.94% (623) | 26.36% / 14.04% | 95.72% (3,178) / 96.08% (3,190) |
+| en, 0.3 | 15.92% (2,517) / 10.57% (1,670) | 50.21% / 31.14% | 91.66% (3,043) / 91.90% (3,051) |
+| ru, 0.15 | 0.13% (19) / 0.06% (9) | 0.74% / 0.35% | 96.81% (2,485) / 96.77% (2,484) |
+| ru, 0.2 | 2.22% (330) / 0.98% (145) | 11.53% / 4.64% | 95.71% (2,457) / 95.83% (2,460) |
+| ru, 0.25 | 8.26% (1,227) / 4.34% (645) | 33.23% / 16.44% | 92.91% (2,385) / 93.38% (2,397) |
+| ru, 0.3 | 18.98% (2,821) / 13.42% (1,995) | 56.99% / 37.87% | 87.46% (2,245) / 87.92% (2,257) |
+| de, 0.25, 150 sentences | 7.81% (909) / 4.59% (534) | 30.96% / 16.87% | 94.47% (1,898) / 95.02% (1,909) |
+| es, 0.25, 150 sentences | 6.70% (1,068) / 3.71% (591) | 25.95% / 13.63% | 96.27% (3,172) / 96.48% (3,179) |
+| fr, 0.25, 150 sentences | 6.72% (905) / 3.76% (507) | 26.28% / 13.78% | 96.49% (2,640) / 96.82% (2,649) |
+
+The targets about halve the letters typed wrong and the words typed with a wrong letter in every
+language. Autocorrection already puts most such words right, so the words right after it gain 0.2
+to 0.6 points where fingers miss more often, and at noise 0.15 and 0.2, where it fixes nearly every
+slip, move by a word or two either way: there the targets now and then type a likely letter in place
+of the one meant and leave another real word, which autocorrection keeps, as "grins" typed "grind",
+or a rare word's letter, as "pilosebaceous" typed "pulosebaceous", both at noise 0.15. Rare
+dictionary words' letters went wrong about as often as common words' and gained as much; the
+letters of words the dictionary lacks went wrong no more often than with plain keys (English 7.96%
+against 8.37% at noise 0.25, Russian 7.72% against 8.94%), as the keys keep their frames once the
+letters begin no word the keyboard knows.
+
+Working out the targets after a letter took 0.8 to 2.6 ms on average, 0.2 to 0.4 ms at the median,
+4 to 25 ms at the 99th percentile, and at most 60 ms, over every prefix of the plans' first 40
+sentences in each language, with other harness processes running.
+
+### The typing regression check
+
+`TypingRegressionTests` types with the shipping setting, so the recorded outcomes changed where the
+targets typed another letter than the plain keys; the cases' taps are drawn at noise 0.3, so many
+land near an edge. Of the 210 cases, the text of 26 changed. In 12 it came closer to the sentence:
+10 words wrong before came out right ("höflich" became the meant "unmöglich", "lo oyendo"
+"lloviendo" in both of Spanish's regions, "person e" "personne" in both of French's, "wr" "se",
+"ij" "ihn", "до ой" "домой", "по давили" "поставили", and a stray "to" went) and 2 doubled spaces
+went. In 4 it went farther: German "brei", a rare word, typed "bei"; English "the", after a far slip,
+typed "tvs", a word, which is kept; and Spanish "guardarás", in both regions, typed "gus" and
+corrected to "guardar". In the other 10 the words are written otherwise or wrong either way: a
+French elided word typed with the accent key's apostrophe "’" where the corrector had restored a
+slip with the dictionary's "'" (5), German "wars" and Russian "найдет" kept as tapped where a slip
+had been corrected to "war's" and "найдёт" (2), and 3 words wrong either way. Most of the other
+changes are the bar's typed letters, now the letters meant ("ппрст" became "пррст", "mrfv" "merc",
+"tdsti" "testi"), and the suggestions for them.

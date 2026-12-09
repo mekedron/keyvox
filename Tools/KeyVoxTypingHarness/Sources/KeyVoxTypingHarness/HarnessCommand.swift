@@ -39,6 +39,8 @@ enum HarnessCommand {
         var parameters = NoisyChannelCorrector.standardParameters
         /// Nil types every tap on the key it hits.
         var contestedTaps: ContestedTapPolicy.Parameters? = ContestedTapPolicy.standardParameters
+        /// How the letter keys' targets follow the typing; nil keeps every letter key to its frame.
+        var adaptiveKeyTargets: AdaptiveKeyTargets.Parameters? = AdaptiveKeyTargets.standardParameters
         /// The user's own words and phrases.
         var personalWords: [String] = []
         /// Names the system knows, such as contact names.
@@ -94,6 +96,52 @@ enum HarnessCommand {
         var fixturesPath = ""
     }
 
+    struct TargetsOptions {
+        var source = PlanSource()
+        /// Whether the letter keys are also typed at their frames, as the baseline.
+        var includesPlainKeys = true
+        var spreads = [AdaptiveKeyTargets.standardParameters.touchStandardDeviation]
+        var weights = [AdaptiveKeyTargets.standardParameters.languageWeight]
+        var reaches = [AdaptiveKeyTargets.standardParameters.maximumReach]
+        var floors = [AdaptiveKeyTargets.standardParameters.letterFloor]
+        var wordStarts = [AdaptiveKeyTargets.standardParameters.appliesAtWordStart]
+
+        /// Every combination of the values given.
+        var settings: [AdaptiveKeyTargets.Parameters] {
+            spreads.flatMap { spread in
+                weights.flatMap { weight in
+                    reaches.flatMap { reach in
+                        floors.flatMap { floor in
+                            wordStarts.map { wordStart in
+                                AdaptiveKeyTargets.Parameters(
+                                    touchStandardDeviation: spread,
+                                    languageWeight: weight,
+                                    maximumReach: reach,
+                                    letterFloor: floor,
+                                    appliesAtWordStart: wordStart
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    struct TargetLettersOptions {
+        /// The corpus, language, sentence count, noise, and seed, and the settings of the targets.
+        var targets = TargetsOptions()
+        /// How many times each letter is tapped.
+        var tapsPerLetter = 20
+
+        var corpusPaths: [String] { targets.source.corpusPaths }
+        var languageIdentifier: String { targets.source.languageIdentifier ?? "en" }
+        var sentenceLimit: Int { targets.source.sentenceLimit }
+        var noiseInKeyPitches: Double { targets.source.noiseInKeyPitches }
+        var seed: UInt64 { targets.source.seed }
+        var settings: [AdaptiveKeyTargets.Parameters] { targets.settings }
+    }
+
     struct ExplainOptions {
         var typedWord = ""
         var touches: [CGPoint] = []
@@ -118,6 +166,8 @@ enum HarnessCommand {
     case swipeAccuracy(SwipeAccuracyOptions)
     case swipeGate(SwipeGateOptions)
     case regressionCases(RegressionCasesOptions)
+    case targets(TargetsOptions)
+    case targetLetters(TargetLettersOptions)
 
     static let usage = """
     usage:
@@ -129,8 +179,17 @@ enum HarnessCommand {
       KeyVoxTypingHarness compare --plan <path> [--apple <results-json>] [--disagreements <tsv-path>]
                                   [--param <name>=<value>...]
                                   [--no-contested-taps | --contested-param <name>=<value>...]
+                                  [--no-adaptive-targets | --targets-param <name>=<value>...]
                                   [--personal <word or phrase,...>] [--known-names <word,...>]
                                   [--texts <json-path>]
+      KeyVoxTypingHarness targets (--corpus <path>... [--language <id>] | --plan <path>)
+                                  [--sentences <count>] [--noise <key pitches>] [--seed <value>]
+                                  [--spreads <v,...>] [--weights <v,...>] [--reaches <v,...>]
+                                  [--floors <v,...>] [--word-starts <0|1,...>] [--no-plain]
+      KeyVoxTypingHarness target-letters --corpus <path>... [--language <id>] [--sentences <count>]
+                                  [--noise <key pitches>] [--seed <value>] [--taps-per-letter <count>]
+                                  [--spreads <v,...>] [--weights <v,...>] [--reaches <v,...>]
+                                  [--floors <v,...>] [--word-starts <0|1,...>]
       KeyVoxTypingHarness bars --probes <json-path> --output <json-path> [--param <name>=<value>...]
                                [--personal <word or phrase,...>] [--known-names <word,...>]
       KeyVoxTypingHarness tune --tune-plan <path>... [--holdout-plan <path>...] [--passes <count>]
@@ -190,6 +249,11 @@ enum HarnessCommand {
                 case "--param":
                     try Self.applyParameter(try Self.value(after: flag, in: &remaining), to: &options.parameters)
                 case "--no-contested-taps": options.contestedTaps = nil
+                case "--no-adaptive-targets": options.adaptiveKeyTargets = nil
+                case "--targets-param":
+                    guard var targets = options.adaptiveKeyTargets else { throw HarnessError.invalidValue(flag) }
+                    try Self.applyTargetsParameter(try Self.value(after: flag, in: &remaining), to: &targets)
+                    options.adaptiveKeyTargets = targets
                 case "--contested-param":
                     guard var contestedTaps = options.contestedTaps else { throw HarnessError.invalidValue(flag) }
                     try Self.applyContestedParameter(try Self.value(after: flag, in: &remaining), to: &contestedTaps)
@@ -330,6 +394,44 @@ enum HarnessCommand {
                 throw HarnessError.usage
             }
             self = .swipeGate(options)
+        case "targets":
+            var options = TargetsOptions()
+            while let flag = remaining.popFirst() {
+                if try Self.parseSource(flag, into: &options.source, remaining: &remaining) { continue }
+                switch flag {
+                case "--spreads": options.spreads = try Self.values(after: flag, in: &remaining)
+                case "--weights": options.weights = try Self.values(after: flag, in: &remaining)
+                case "--reaches": options.reaches = try Self.values(after: flag, in: &remaining)
+                case "--floors": options.floors = try Self.values(after: flag, in: &remaining)
+                case "--word-starts": options.wordStarts = try Self.values(after: flag, in: &remaining).map { $0 != 0 }
+                case "--no-plain": options.includesPlainKeys = false
+                default: throw HarnessError.unknownFlag(flag)
+                }
+            }
+            guard options.source.corpusPaths.isEmpty == false || options.source.planPath != nil else {
+                throw HarnessError.usage
+            }
+            self = .targets(options)
+        case "target-letters":
+            var options = TargetLettersOptions()
+            while let flag = remaining.popFirst() {
+                if flag != "--plan", try Self.parseSource(flag, into: &options.targets.source, remaining: &remaining) { continue }
+                switch flag {
+                case "--spreads": options.targets.spreads = try Self.values(after: flag, in: &remaining)
+                case "--weights": options.targets.weights = try Self.values(after: flag, in: &remaining)
+                case "--reaches": options.targets.reaches = try Self.values(after: flag, in: &remaining)
+                case "--floors": options.targets.floors = try Self.values(after: flag, in: &remaining)
+                case "--word-starts": options.targets.wordStarts = try Self.values(after: flag, in: &remaining).map { $0 != 0 }
+                case "--taps-per-letter":
+                    guard let count = Int(try Self.value(after: flag, in: &remaining)), count > 0 else {
+                        throw HarnessError.invalidValue(flag)
+                    }
+                    options.tapsPerLetter = count
+                default: throw HarnessError.unknownFlag(flag)
+                }
+            }
+            guard options.corpusPaths.isEmpty == false else { throw HarnessError.usage }
+            self = .targetLetters(options)
         case "regression-cases":
             var options = RegressionCasesOptions()
             while let flag = remaining.popFirst() {
@@ -411,6 +513,36 @@ enum HarnessCommand {
             throw HarnessError.invalidValue("--contested-param \(assignment)")
         }
         parameters[keyPath: keyPath] = value
+    }
+
+    private static func applyTargetsParameter(
+        _ assignment: String,
+        to parameters: inout AdaptiveKeyTargets.Parameters
+    ) throws {
+        let parts = assignment.split(separator: "=", maxSplits: 1).map(String.init)
+        let keyPaths: [String: WritableKeyPath<AdaptiveKeyTargets.Parameters, Double>] = [
+            "touchStandardDeviation": \.touchStandardDeviation,
+            "languageWeight": \.languageWeight,
+            "maximumReach": \.maximumReach,
+            "letterFloor": \.letterFloor,
+        ]
+        guard parts.count == 2, let value = Double(parts[1]) else {
+            throw HarnessError.invalidValue("--targets-param \(assignment)")
+        }
+        if parts[0] == "appliesAtWordStart" {
+            parameters.appliesAtWordStart = value != 0
+            return
+        }
+        guard let keyPath = keyPaths[parts[0]] else { throw HarnessError.invalidValue("--targets-param \(assignment)") }
+        parameters[keyPath: keyPath] = value
+    }
+
+    /// The comma-separated numbers after `flag`.
+    private static func values(after flag: String, in remaining: inout ArraySlice<String>) throws -> [Double] {
+        try value(after: flag, in: &remaining).split(separator: ",").map { part in
+            guard let number = Double(part) else { throw HarnessError.invalidValue(flag) }
+            return number
+        }
     }
 
     private static func value(
